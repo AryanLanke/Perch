@@ -38,6 +38,7 @@ log = logging.getLogger(__name__)
 
 SAC_BLOCKED = 0xC0E90002  # STATUS_SYSTEM_INTEGRITY_POLICY_VIOLATION
 WARM_TIMEOUT_SECONDS = 90.0       # a model load takes 6-25 s on this PC; longer means stuck
+UNLOAD_TIMEOUT_SECONDS = 30.0     # an unload answers at once; the runner ends behind it
 RESTART_GAP_SECONDS = 180.0       # OllamaKeeper starts Ollama again at most this often
 VISION_KEEP_ALIVE = "1m"          # how long the full (vision) model stays after describe_screen
 # Sent with every request to Red's own Ollama. num_batch 512 (Ollama's -b/-ub 1024): 0.5 GB less committed
@@ -385,6 +386,27 @@ class OllamaClient:
         except Exception as e:
             self._stalled(e)
             raise
+
+    def unload(self) -> None:
+        """Take the model out of memory (and VRAM) now: red/light.py's unload rules.
+
+        `keep_alive: 0` with no prompt only ends the runner; a model that isn't loaded isn't loaded
+        first (Ollama answers done_reason "unload" at once). The text-only entry and the full vision
+        model share their blobs and one runner, so unloading either frees both (measured 2026-11-15,
+        Ollama 0.40.11).
+        """
+        _post_json(f"{self.base_url}/api/generate", {"model": self.model, "keep_alive": 0},
+                   timeout=UNLOAD_TIMEOUT_SECONDS)
+
+    def loaded(self) -> bool | None:
+        """Whether Ollama has this model in memory now (/api/ps); None when it doesn't answer."""
+        try:
+            with urllib.request.urlopen(f"{self.base_url}/api/ps", timeout=5) as r:
+                models = json.load(r).get("models") or []
+        except (urllib.error.URLError, OSError, ValueError):
+            return None
+        names = {self.model, self.vision_model}
+        return any(m.get("name") in names or m.get("model") in names for m in models)
 
     def has_model(self) -> bool:
         try:

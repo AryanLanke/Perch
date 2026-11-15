@@ -130,6 +130,9 @@ class Settings:
     # Talk and tools in one model call, with the conversation kept in the model's cache
     # (red/understand.py). RED_ONE_CALL=off goes back to the router call, then the chat call.
     one_call: bool = True
+    # How long the language model stays loaded after the last words (red/light.py ModelHold):
+    # always, talking, or a time like 15m. "" is the tier's default (15m with a graphics card, 5m without).
+    keep_loaded: str = ""
 
     @property
     def bin_dir(self) -> Path:
@@ -321,7 +324,19 @@ def load_settings(home: Path | None = None) -> Settings:
         tray=_switchable("RED_TRAY", "on"),
         chat_first=(_env("RED_CHAT_FIRST") or "on").lower() not in {"off", "0", "false", "no"},
         one_call=(_env("RED_ONE_CALL") or "on").lower() not in {"off", "0", "false", "no"},
+        keep_loaded=_keep_loaded(),
     )
+
+
+KEEP_LOADED_RE = re.compile(r"(always|talking|\d+(\.\d+)?\s*[smh])")
+
+
+def _keep_loaded() -> str:
+    """RED_KEEP_LOADED: always, talking, or a time (15m, 90s, 1h); unset is "" (the tier's default)."""
+    text = (_env("RED_KEEP_LOADED") or "").strip().lower()
+    if text and not KEEP_LOADED_RE.fullmatch(text):
+        raise ValueError(f"RED_KEEP_LOADED must be always, talking or a time like 15m, got {text!r}")
+    return text.replace(" ", "")
 
 
 def _seconds(name: str, default: float, low: float, high: float) -> float:
