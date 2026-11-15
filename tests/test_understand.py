@@ -290,6 +290,16 @@ def test_prime_reads_the_prompt_only_when_another_prompt_replaced_it():
     assert one.warm()
 
 
+def test_after_an_unload_the_prime_reads_the_prompt_although_no_other_prompt_went_out():
+    one, _, llm = make_one({"hi": {SAY: "Hey."}})
+    with speaking_to(Stream()):
+        one.understand("hi")
+    assert one.warm() and one.prime() is False
+    sent = len(llm.calls)
+    assert one.prime(reloaded=True) is True    # the unload emptied Ollama's cache
+    assert len(llm.calls) == sent + 1 and one.warm()
+
+
 def test_reserve_context_grows_ollamas_context_once_before_the_model_loads():
     llm = OneLLM({})
     llm.options = {"num_ctx": 4096}

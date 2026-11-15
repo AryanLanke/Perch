@@ -228,9 +228,9 @@ def test_reload_model_warms_then_primes_the_one_call(world):
     app, *_ = make_app(world)
     calls = []
     app.router.llm.warm = lambda: calls.append("warm")
-    app.chat.one = SimpleNamespace(prime=lambda: calls.append("prime"))
+    app.chat.one = SimpleNamespace(prime=lambda reloaded=False: calls.append(("prime", reloaded)))
     app.reload_model()
-    assert calls == ["warm", "prime"]
+    assert calls == ["warm", ("prime", True)]          # its cache went with the unload
 
 
 def test_reload_model_skips_the_prime_when_the_turn_already_asked(world):
@@ -243,7 +243,7 @@ def test_reload_model_skips_the_prime_when_the_turn_already_asked(world):
         calls.append("warm")
         llm.requests += 1                                  # the user's sentence went out meanwhile
     llm.warm = warm
-    app.chat.one = SimpleNamespace(prime=lambda: calls.append("prime"))
+    app.chat.one = SimpleNamespace(prime=lambda reloaded=False: calls.append(("prime", reloaded)))
     app.reload_model()
     assert calls == ["warm"]
 

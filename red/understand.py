@@ -259,13 +259,17 @@ class OneCall:
         count = getattr(self.llm, "requests", None)
         self._mine = count if isinstance(count, int) else None
 
-    def prime(self) -> bool:
+    def prime(self, *, reloaded: bool = False) -> bool:
         """Have the model read the prompt now (one token, thrown away), unless it already holds it.
 
         After another prompt (a tool's own call, the memory learner) the next turn would read all
         of it again (3.5 s); primed, it only reads back to the last point Ollama kept (about 0.75 s).
-        Returns True when it primed.
+        `reloaded`: the model was unloaded and loaded again, so its cache is empty although no other
+        prompt went out (an unload isn't one); without this the wake's load skipped the prime and the
+        first turn read the whole prompt cold (A2c3, ollama.log). Returns True when it primed.
         """
+        if reloaded:
+            self._mine = None
         if self.llm is None or self.warm():
             return False
         system = self.system()

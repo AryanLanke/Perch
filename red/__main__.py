@@ -605,7 +605,7 @@ class VoiceApp:
         one = getattr(self.chat, "one", None)
         # The turn may have asked already (its own request reads the prompt): priming would only wait.
         if one is not None and getattr(llm, "requests", None) == before:
-            one.prime()
+            one.prime(reloaded=True)
 
     # --- one command ---------------------------------------------------------
 
