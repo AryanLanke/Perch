@@ -30,10 +30,12 @@ class PC:
         self.unloaded = 0
         self.loaded = threading.Event()
         self.fail_unload = False
+        self.last_input = None             # the clock time of the last keyboard or mouse input; None: unknown
         self.hold = ModelHold(keep, unload=self.unload, load=self.loaded.set, foreground=lambda: self.front,
                               gpu_by_pid=lambda: dict(self.vram), own_pids=lambda: [RUNNER],
                               exe_of=self.exes.get, requests=lambda: self.requests,
-                              busy=lambda: self.busy, clock=lambda: self.now)
+                              busy=lambda: self.busy, clock=lambda: self.now,
+                              input_idle=lambda: None if self.last_input is None else self.now - self.last_input)
 
     def unload(self):
         if self.fail_unload:
@@ -245,3 +247,76 @@ def test_keep_model_warm_skips_the_ping_while_unloaded():
     stop.set()
     thread.join(2)
     assert calls
+
+
+# --- coming back to the PC (A2c3) ----------------------------------------------------------------------
+
+def away_then_back(pc, unload_at=900, away_until=1500):
+    """The user stops talking at 0, keeps working until 600, leaves; the idle rule unloads at 900."""
+    pc.last_input = 600
+    assert "nobody talked" in pc.at(unload_at)
+    assert pc.at(unload_at + 5) is None and not pc.hold.wanted()      # away: still unloaded
+    pc.last_input = away_until                                       # back: a key or the mouse
+    return pc.at(away_until + 2)
+
+
+def test_coming_back_after_an_idle_unload_loads_it_before_they_speak():
+    pc = PC(keep=900)
+    assert away_then_back(pc) is None
+    assert pc.hold.wanted() and pc.loaded.wait(2) and pc.hold.comebacks == 1
+    pc.hold._loading.join(2)
+    assert pc.at(1502 + 899) is None                                 # the idle time starts again
+    assert "nobody talked" in pc.at(1502 + 900)                      # they didn't talk: given back again
+
+
+def test_working_at_the_pc_all_along_waits_for_the_wake():
+    pc = PC(keep=900)
+    pc.last_input = 899                                              # typing, not talking
+    assert pc.at(900) is not None
+    for t in range(905, 1200, 5):
+        pc.last_input = t - 1
+        assert pc.at(t) is None
+    assert not pc.hold.wanted() and pc.hold.comebacks == 0
+
+
+def test_never_on_coming_back_to_a_game_or_after_a_gpu_unload():
+    pc = PC(keep=900)
+    pc.last_input = 600
+    pc.at(900)
+    pc.at(905)
+    pc.front = SimpleNamespace(kind="game", exe="eldenring.exe", full_screen=True)   # back, into a game
+    pc.last_input = 1500
+    assert pc.at(1502) is None and not pc.hold.wanted()
+
+    pc = PC(keep=900)
+    pc.vram[400] = 2 * GB                                            # another program on the graphics card
+    pc.exes[400] = "blender.exe"
+    pc.last_input = 600
+    pc.at(900)
+    pc.at(905)
+    pc.vram[RUNNER] = 0                                              # unloaded: Red holds no VRAM now
+    pc.last_input = 1500
+    assert pc.at(1502) is None and not pc.hold.wanted()
+
+    pc = PC(keep=900)
+    pc.front = SimpleNamespace(kind="game", exe="eldenring.exe", full_screen=True)
+    pc.last_input = 0
+    assert "a game" in pc.at(5)                                      # unloaded for the game
+    pc.front = SimpleNamespace(kind="editor", exe="code.exe", full_screen=False)
+    pc.at(600)
+    pc.last_input = 900
+    assert pc.at(902) is None and not pc.hold.wanted()              # the wake loads it, not coming back
+
+
+def test_not_with_only_while_talking_or_always_or_without_the_input_clock():
+    pc = PC(keep=TALKING_GRACE_SECONDS)
+    pc.last_input = 0
+    pc.at(TALKING_GRACE_SECONDS)
+    pc.at(300)
+    pc.last_input = 400
+    assert pc.at(402) is None and not pc.hold.wanted()
+
+    pc = PC(keep=900)                                                # no GetLastInputInfo: as before
+    pc.at(900)
+    pc.at(1500)
+    assert not pc.hold.wanted() and pc.hold.comebacks == 0
