@@ -80,3 +80,18 @@ def test_talk_route_is_chat():
     from red.router import Router
     route = Router.talk_route()
     assert route.is_none and not route.destructive and route.args["reply"]
+
+
+@pytest.mark.parametrize("text", ["Blink Crazy by Lisa Raffin", "Midnight City by M83", "Clocks by Coldplay.",
+                                  "Shape of You by Ed Sheeran"])
+def test_a_bare_title_by_an_artist_is_a_song(text):
+    from red.gate import is_song_by
+    assert is_song_by(text) and needs_router(text)
+
+
+@pytest.mark.parametrize("text", ["I just finished The Hobbit by Tolkien", "have you read Dune by Frank Herbert",
+                                  "that movie by Nolan was long", "a painting by Monet",
+                                  "this is a really long sentence that goes on and on, said by me"])
+def test_talk_about_a_work_or_a_long_sentence_is_not_a_song(text):
+    from red.gate import is_song_by
+    assert not is_song_by(text)

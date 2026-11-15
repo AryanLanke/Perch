@@ -89,6 +89,29 @@ def _clean(text: str) -> str:
     return " ".join(text.split())
 
 
+def is_song_by(text: str) -> bool:
+    """A short "<title> by <artist>" and nothing else: a song to play (the one call's hint).
+
+    "Blink Crazy by Lisa Raffin" (2026-11-09, said after a misheard "play ..."). Given only the
+    general "use a tool if one fits", the one call talked about the song 4 times in 5 (2026-11-14);
+    told it's a song, 10 of 10. Talk about a book or a film by someone is not a song.
+    """
+    words = _clean(text)
+    m = re.search(r"^([\w' -]{2,40}?)\s+by [a-z]", words)
+    if len(words.split()) > 8 or not m:
+        return False
+    # "I just finished The Hobbit by Tolkien", "have you read Dune by Herbert": talk about a work.
+    return not (_TALK_LEAD.match(m.group(1)) or _ABOUT_A_WORK.search(m.group(1)))
+
+
+_TALK_LEAD = re.compile(
+    r"(?:i|i'm|im|i've|ive|i'd|we|we're|my|our|so|and|but|just|also|have you|did you|do you|are you|"
+    r"what|who|which|how|why|when|where|is there|it's|its|that's|thats|there's|theres)\b")
+_ABOUT_A_WORK = re.compile(
+    r"\b(?:read|reading|finished|finishing|watched|watching|seen|saw|heard|listened|listening|"
+    r"written|wrote|painted|directed|made|built|book|novel|film|movie|painting|poem|article|paper)\b")
+
+
 def needs_router(text: str) -> bool:
     """True when `text` might be a command or a question about the world (so it is routed).
 
@@ -104,8 +127,8 @@ def needs_router(text: str) -> bool:
         return True
     if _FACT_QUESTION.search(words):
         return True
-    # "Blink Crazy by Lisa Raffin": a short "<title> by <artist>" is a song (2026-11-09, said after a
-    # misheard "play ...").
+    # "Blink Crazy by Lisa Raffin": a short "<title> by <artist>" may be a song (2026-11-09, said
+    # after a misheard "play ..."). Looser than is_song_by: the model decides.
     if len(words.split()) <= 8 and re.search(r"^[\w' -]{2,40}\bby [a-z]", words):
         return True
     # "Can you X?", "could you X", "please X": a request for something, unless X is talk.

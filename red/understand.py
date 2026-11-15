@@ -47,6 +47,7 @@ PROMPT_ALLOWANCE = 2_500       # characters for the persona, the user's tuning a
 CONTEXT_STEP = 2_048
 TOOL_TEMPERATURE = 0.2         # it may be a command: a steadier pick than talk's 0.75
 TOOL_HINT = "If they ask you to do something one of your tools does, call the tool; otherwise say your reply."
+SONG_HINT = "That is a song title and its artist on their own: they want it played, so call play_online."
 NOTE_CHARS = 400               # a note quotes at most this much of what was said
 
 TOOLS_PART = """
@@ -179,7 +180,7 @@ class OneCall:
         if self.notes:
             head = "Since your last reply: " + " ".join(self.notes) + "\n\n"
         context = self.chat.turn_context(said, taste=not tools)
-        tail = f"\n({TOOL_HINT})" if tools else ""
+        tail = f"\n({_hint(said)})" if tools else ""
         return f"{head}{context}The user says: {said}{tail}"
 
     def note(self, said: str, reply: str) -> None:
@@ -351,6 +352,13 @@ class OneCall:
 
 
 _TAG = re.compile(r"^\s*\[[a-z]{2,12}\]\s*", re.IGNORECASE)
+
+
+def _hint(said: str) -> str:
+    """The reminder after a possible command. Only in the user message, so the cached system
+    prompt stays the same."""
+    from .gate import is_song_by
+    return SONG_HINT if is_song_by(said) else TOOL_HINT
 
 
 def _untagged(value):

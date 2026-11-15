@@ -147,6 +147,17 @@ def test_a_tool_call_is_parsed_and_checked_and_nothing_is_spoken():
     assert llm.calls[0]["user"].endswith(f"The user says: play some lofi\n({TOOL_HINT})")
 
 
+def test_a_bare_song_by_its_artist_gets_the_play_hint_and_talk_about_a_book_does_not():
+    from red.understand import SONG_HINT
+    one, _, llm = make_one({})
+    with speaking_to(Stream()):
+        one.understand("Blink Crazy by Lisa Raffin")
+        one.understand("I just finished The Hobbit by Tolkien")
+    assert llm.calls[0]["user"].endswith(f"\n({SONG_HINT})")
+    assert llm.calls[1]["user"].endswith(f"\n({TOOL_HINT})")
+    assert llm.calls[0]["system"] == llm.calls[1]["system"]      # the hint never touches the cached prompt
+
+
 def test_a_feeling_tag_never_reaches_a_tools_args():
     one, _, _ = make_one({"play lofi": {"tool": "play_online", "args": {"query": "[happy] lofi"}}})
     assert one.understand("play lofi").route.args == {"query": "lofi"}
