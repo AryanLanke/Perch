@@ -8,6 +8,7 @@ from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from fakes import FakeAsk, FakeRunner, FakeStartfile
@@ -1218,6 +1219,30 @@ def test_a_transcriber_without_hear_gets_the_context_too(world):
     app.handle("hotkey")
     app.handle("hotkey")
     assert app.voice.transcriber.contexts == [None, "Opening Downloads."]
+
+
+# --- the microphone level (A2e2, plan.md A2e step 7) ---------------------------------------
+
+def test_a_quiet_microphone_is_mentioned_once_after_a_reply(world):
+    from red import mic_level
+    n = mic_level.RECENT
+    app, speaker, *_ = make_app(world, *(["Open my downloads."] * (n + 1)))
+    quiet = (np.sin(np.arange(16000) / 5.0) * 0.05).astype(np.float32)
+    app.voice.record = lambda **kw: quiet
+    for _ in range(n + 1):
+        app.handle("hotkey")
+    assert speaker.said.count(mic_level.ADVICE) == 1
+    assert speaker.said[-3:] == ["Opening Downloads.", mic_level.ADVICE, "Opening Downloads."]
+
+
+def test_a_good_microphone_is_never_mentioned(world):
+    from red import mic_level
+    n = mic_level.RECENT
+    app, speaker, *_ = make_app(world, *(["Open my downloads."] * n))
+    app.voice.record = lambda **kw: (np.sin(np.arange(16000) / 5.0) * 0.4).astype(np.float32)
+    for _ in range(n):
+        app.handle("hotkey")
+    assert mic_level.ADVICE not in speaker.said
 
 
 def test_a_transcriber_without_hear_never_asks(world):

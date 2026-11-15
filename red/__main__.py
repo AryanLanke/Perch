@@ -386,6 +386,9 @@ class VoiceApp:
         self._in_turn = False           # a trigger is being handled (the button then waits for it)
         self._recording = False         # the microphone is recording a command right now
         self._last_said = ""            # Red's last reply, to catch its own echo
+        from .mic_level import MicLevel
+        cache = getattr(settings, "cache_dir", None)
+        self.mic_level = MicLevel(cache / "mic-level.json" if cache else None)   # "your microphone is quiet"
         self._spoke_at = 0.0            # when Red last stopped talking (time.monotonic)
         self._names: tuple[list[str], list[str]] | None = None   # (companion names, contacts), read once
         self._held = ""                 # a sentence Red asked "For me?" about, waiting for the answer
@@ -972,6 +975,7 @@ class VoiceApp:
             last = "I didn't hear anything. Could you say it again?"
             self._say(last)
             return last, tool, True
+        self.mic_level.heard(audio)
         self._state("thinking", "")
         heard = early if early is not None else self._hear(audio)
         text = self._clean(heard.text)
@@ -1180,6 +1184,9 @@ class VoiceApp:
         self.executor.last_later = None
         timer.mark("speak")
         timer.log(text, route.tool)
+        advice = None if self._interrupted else self.mic_level.advice()
+        if advice:
+            self._say(advice)                   # once a week at most (red/mic_level.py)
         if self._interrupted:
             # Cut off by "Hey Red": listen for what you say next, right away.
             self._interrupted = False
