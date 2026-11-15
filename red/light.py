@@ -20,6 +20,7 @@ TRIM_GAP_SECONDS.
 from __future__ import annotations
 
 import ctypes
+import os
 import logging
 import sys
 import threading
@@ -185,6 +186,7 @@ class ModelHold:
     gpu_by_pid: Callable[[], dict[int, int]] = dict
     own_pids: Callable[[], list[int]] = list
     exe_of: Callable[[int], str] = lambda pid: ""
+    red_pids: Callable[[], list[int]] = lambda: [os.getpid()]      # Red's own processes (its Whisper)
     requests: Callable[[], int | None] = lambda: None
     busy: Callable[[], bool] = lambda: False
     input_idle: Callable[[], float | None] = lambda: None
@@ -320,7 +322,10 @@ class ModelHold:
         own = set(self.own_pids())
         if own_on_gpu and sum(vram.get(p, 0) for p in own) < GPU_MIN:   # the model isn't on the GPU (Lite)
             return None
-        big = [(pid, b) for pid, b in vram.items() if pid not in own and b >= OTHER_GPU_MIN]
+        # Red itself is never "another program": a Whisper on the GPU (1.15 GB) lives in Red's process,
+        # and counting it gave everything back 2 s after every sentence (2026-11-15, red.log 03:08:36).
+        mine = own | set(self.red_pids())
+        big = [(pid, b) for pid, b in vram.items() if pid not in mine and b >= OTHER_GPU_MIN]
         for pid, b in sorted(big, key=lambda x: -x[1]):
             exe = (self.exe_of(pid) or "").lower()
             if exe in NOT_GPU_APPS:

@@ -320,3 +320,16 @@ def test_not_with_only_while_talking_or_always_or_without_the_input_clock():
     pc.at(900)
     pc.at(1500)
     assert not pc.hold.wanted() and pc.hold.comebacks == 0
+
+
+def test_reds_own_whisper_on_the_gpu_is_never_another_program():
+    """red.log 03:08:36: 'pythonw.exe is using 1.2 GB of the graphics card' was Red's own Whisper."""
+    pc = PC(keep=900)
+    red = 77
+    pc.hold.red_pids = lambda: [red]
+    pc.vram[red] = int(1.2 * GB)
+    pc.exes[red] = "pythonw.exe"
+    assert pc.at(60) is None and pc.unloaded == 0
+    pc.vram[500] = int(1.2 * GB)                                     # a real other program still counts
+    pc.exes[500] = "blender.exe"
+    assert "blender.exe" in pc.at(65)
