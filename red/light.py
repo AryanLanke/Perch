@@ -129,7 +129,7 @@ class RunnerTrim:
 KEEP_DEFAULT_GPU = "15m"       # Standard and Plus
 KEEP_DEFAULT_CPU = "5m"        # Lite: the model is in RAM there, which every app wants
 TALKING_GRACE_SECONDS = 45.0   # "only while talking": the memory learner reads the chat 20 s after it
-BUSY_GRACE_SECONDS = 5.0       # a game in front unloads only this long after the last words (plus
+BUSY_GRACE_SECONDS = 2.0       # a game in front unloads only this long after the last words (plus
                                # one tick: within 10 s, plan.md 1g)
 OTHER_GPU_MIN = 1 << 30        # another program with this much VRAM wants the graphics card
 NOT_GPU_APPS = frozenset({"dwm.exe"})   # Windows' compositor always holds some
