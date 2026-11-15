@@ -49,6 +49,8 @@ GRAVITY = 3200.0           # pixels per second squared when dropped
 HOVER_SECONDS = 1.6
 NOTICE_SECONDS = 0.9
 GREETING_SECONDS = 1.6
+SLIDE_IN_SECONDS = 0.35    # called while hidden: from behind the screen's edge to all the way out
+SLIDE_OUT_SECONDS = 0.25   # another companion named: this one slides off before the other slides in
 EMOTION_HOLD = 4.0         # an emotion lingers this long after Red stops talking
 FAST, NORMAL, SLOW = 33, 100, 500      # timer intervals (ms): animating, awake, asleep
 SIDE_PAD = 24
@@ -257,6 +259,7 @@ def _window_class():
             self.side = "right"                          # edge, left, right (bottom corners) or top
             self.anims: dict[str, float] = {}
             self.hover_kind: str | None = None           # wave, smile, curious or shy (HOVER_LOOKS)
+            self.handover: tuple[str, float] | None = None   # (the named companion, when it slides in)
             self.load(sprites)
             self._restore()
             self._state_seen = self._state_stamp()
@@ -486,7 +489,7 @@ def _window_class():
                 self.last_activity = now
                 self.cancel_idle()
                 if not self.isVisible() and not self.hidden_for_fullscreen:
-                    self.show()                          # "Hide until Red talks"
+                    self.come_out()                      # hidden ("Hey Red"): it slides out and waves
             if previous == "sleeping" and state != "idle":
                 self.until["notice"] = now + NOTICE_SECONDS
             if state == "listening" and previous in ("idle", "sleeping"):
@@ -563,7 +566,7 @@ def _window_class():
             self._next_reply()
             self.last_activity = now
             if not self.isVisible() and not self.hidden_for_fullscreen:
-                self.show()
+                self.come_out()
             self._speed(FAST)
             self.tick()
 
@@ -594,7 +597,7 @@ def _window_class():
             self.bubble_until = float("inf")
             self.last_activity = now
             if not self.isVisible() and not self.hidden_for_fullscreen:
-                self.show()
+                self.come_out()
             self._speed(FAST)
             self.tick()
 
@@ -762,6 +765,7 @@ def _window_class():
             hovered = "hover" in self.until and look.state == "idle"
             look.emotion = None if hovered else self.turn_emotion
 
+            self._finish_handover(now)                   # may switch the pictures, so before the frame
             if look.falling:
                 self._fall(now)                          # may land, so before the frame is picked
             self._idle_life(now)
@@ -775,7 +779,8 @@ def _window_class():
             self.shown = shown
 
             busy = (look.dragging or look.falling or look.state in ("speaking", "greeting") or self.until
-                    or self._typing(now) or self.animating(now) or self.walk is not None)
+                    or self._typing(now) or self.animating(now) or self.walk is not None
+                    or self.handover is not None)
             self._speed(FAST if busy else SLOW if look.state == "sleeping" else NORMAL)
             self.update()
 
@@ -825,7 +830,7 @@ def _window_class():
             if not isinstance(saved, dict):
                 return
             if saved.get("companion"):
-                self._on_companion(str(saved["companion"]))
+                self._on_companion(str(saved["companion"]), slide=False)   # the app chose: at once
             if saved.get("size") in SIZES and saved["size"] != self.size_name:
                 self.set_size_name(saved["size"])
             if saved.get("side") in SIDES and saved["side"] != self.side:
@@ -1147,11 +1152,71 @@ def _window_class():
                     log.exception("Couldn't switch the companion everywhere")
             self.switch(companion)
 
-        def _on_companion(self, companion: str) -> None:
-            """The companion event (a voice command or the app): follow it."""
+        def _on_companion(self, companion: str, slide: bool = True) -> None:
+            """The companion event (a voice command, "Hey Asha", the menu): follow it. On screen, the
+            one there slides off and the named one slides in waving (plan 1b); hidden, while it's
+            being carried, or with `slide` off (the app's own setting), the look just changes."""
             if (companion and companion != self.companion and self.models_dir is not None
                     and companion in available_companions(self.models_dir)):
+                if slide and self.isVisible() and not (self.look.dragging or self.look.falling):
+                    self.hand_over(companion)
+                else:
+                    self.handover = None
+                    self.switch(companion)
+
+        # --- coming out and handing over (plan 1b, B4) ------------------------------
+
+        def come_out(self) -> None:
+            """Hidden, and called ("Hey Red", the hotkey, Red talking): it slides out from its edge
+            and waves, on screen in SLIDE_IN_SECONDS."""
+            now = self.clock()
+            if self.hidden_for_fullscreen:
+                return
+            self.anims.pop("slide_out", None)
+            if not self.isVisible():
+                self.perch()
+                self.show()
+            self.animate("slide_in")
+            self.until["greeting"] = now + GREETING_SECONDS
+            self._speed(FAST)
+
+        def hand_over(self, companion: str) -> None:
+            """Another companion was named: this one waves and slides off, then the other slides in."""
+            now = self.clock()
+            if self.handover is None:
+                self.animate("slide_out")
+                self.until["greeting"] = now + GREETING_SECONDS     # a wave goodbye as it goes
+                self.handover = (companion, now + SLIDE_OUT_SECONDS)
+            else:
+                self.handover = (companion, self.handover[1])       # named again: the newest wins
+            self._speed(FAST)
+            self.tick()
+
+        def _finish_handover(self, now: float) -> None:
+            if self.handover is None or now < self.handover[1]:
+                return
+            companion, self.handover = self.handover[0], None
+            self.anims.pop("slide_out", None)
+            if companion != self.companion:
                 self.switch(companion)
+            self.come_out()
+
+        def slide_offset(self, now: float, h: float) -> float:
+            """How far the picture is still behind the screen's edge, in pixels (0 = all the way out)."""
+            age = self.anim_age("slide_out", now, SLIDE_OUT_SECONDS + 1.0)
+            if age is not None and self.handover is not None:
+                t = min(1.0, age / SLIDE_OUT_SECONDS)
+                return h * t * t                                      # eases in: off it goes
+            age = self.anim_age("slide_in", now, SLIDE_IN_SECONDS)
+            if age is not None:
+                t = min(1.0, age / SLIDE_IN_SECONDS)
+                return h * (1 - t) ** 3                               # eases out: settles on the edge
+            return 0.0
+
+        def out_at(self) -> float | None:
+            """When the last slide-in is (or was) all the way out, on the window's clock."""
+            start = self.anims.get("slide_in")
+            return None if start is None else start + SLIDE_IN_SECONDS
 
         def set_size_name(self, name: str) -> None:
             if name not in SIZES or name == self.size_name:
@@ -1201,10 +1266,7 @@ def _window_class():
             self.look.state = "idle"
             self.look.since = now
             self.last_activity = now
-            self.until["greeting"] = now + GREETING_SECONDS
-            self.show()
-            self.perch()
-            self.animate("land")
+            self.come_out()
             self._react("happy")                          # it is glad to be called
             self._speed(FAST)
             self.tick()
@@ -1277,6 +1339,7 @@ def _window_class():
                 dx += 5 * unit * math.sin(age * 70) * math.exp(-age * 7)
             if self.walk is not None:                    # hop-walking along the edge
                 dy += inward * idle.HOP_HEIGHT * unit * self.walk.hop_at(now)
+            dy -= inward * self.slide_offset(now, h)     # sliding out from (or off behind) its edge
             edge_y = 0.0 if self.hanging else self.height()   # it stretches and squashes from the edge
             p.save()
             p.translate(left + w / 2 + dx, edge_y + dy)

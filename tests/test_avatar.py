@@ -1218,6 +1218,8 @@ def test_switching_from_the_menu_goes_through_the_host_and_the_event_follows(app
     assert asked == ["remy"] and w.companion == "red"        # the host does the switching...
     events.emit("companion", id="remy")                      # ...and tells everyone, the look included
     app.processEvents()
+    window.clock.t += 0.3                                    # red slides off, then remy slides in
+    w.tick()
     assert w.companion == "remy"
     events.emit("companion", id="nobody")                    # a companion without a look: nothing happens
     app.processEvents()
@@ -1319,6 +1321,95 @@ def test_summon_hides_it_and_then_brings_it_back_waving(window):
         seen.add(as_peek(w.frame_name))
     assert {"peek_wave_1", "peek_wave_2", "peek_wave_3"} <= seen          # it waves
     assert not w.grab().isNull()
+
+
+def _sprite_rows(w):
+    """The rows of the window's picture that have any opaque pixel (what's out from behind the edge)."""
+    image = w.grab().toImage()
+    rows = 0
+    for y in range(0, image.height(), 2):
+        if any(image.pixelColor(x, y).alpha() > 40 for x in range(0, image.width(), 3)):
+            rows += 1
+    return rows
+
+
+def test_called_while_hidden_it_slides_out_from_its_edge_and_waves(window):
+    """B4: "Hey Red" with the companion hidden. The listening state comes; it's on screen at once
+    and all the way out in SLIDE_IN_SECONDS (<= 1 s), waving."""
+    from red.avatar import window as win
+    w = window.window
+    w.hide()
+    window.clock.t += 5
+    w._apply("listening", "Listening...")
+    assert w.isVisible()
+    h = w.pixmaps[w.frame_name].height() / w.pixmaps[w.frame_name].devicePixelRatio()
+    assert w.slide_offset(window.clock.t, h) == pytest.approx(h)     # still behind the edge
+    start = window.clock.t
+    offsets, seen = [], set()
+    while window.clock.t < start + 1.0:
+        window.clock.t += 0.05
+        w.tick()
+        offsets.append(w.slide_offset(window.clock.t, h))
+        seen.add(as_peek(w.frame_name))
+    assert offsets == sorted(offsets, reverse=True)                  # only ever comes out
+    assert w.slide_offset(start + win.SLIDE_IN_SECONDS, h) == pytest.approx(0.0, abs=1e-6)
+    assert w.out_at() - start <= 1.0 and win.SLIDE_IN_SECONDS <= 0.5
+    assert {"peek_wave_1", "peek_wave_2"} & seen                     # it waves
+    assert window.played == []                                       # silently: the chime is enough
+
+
+def test_the_slide_is_drawn_from_behind_the_edge(window):
+    w = window.window
+    w.hide()
+    window.clock.t += 5
+    w.come_out()
+    window.clock.t += 0.05
+    w.tick()
+    early = _sprite_rows(w)
+    window.clock.t += 1.0
+    w.tick()
+    assert 0 < early < _sprite_rows(w)                               # more of it shows as it comes out
+
+
+def test_an_already_visible_companion_doesnt_slide_again(window):
+    w = window.window
+    window.clock.t += 5
+    w._apply("listening", "Listening...")
+    assert w.out_at() is None                                        # it was on screen: no slide
+
+
+def test_naming_another_companion_hands_over_with_a_slide(window, tmp_path):
+    """"Hey Remy" while Red is on screen: Red waves and slides off, then Remy slides in waving."""
+    from red.avatar import window as win
+    make_sprites(tmp_path / "models" / "companion" / "remy")
+    make_sprites(tmp_path / "models" / "companion" / "asha")
+    w = window.window
+    start = window.clock.t
+    w._on_companion("remy")
+    assert w.companion == "red" and w.handover is not None           # red is on its way off
+    window.clock.t += 0.1
+    w._on_companion("asha")                                          # named again: the newest wins
+    window.clock.t = start + win.SLIDE_OUT_SECONDS
+    w.tick()
+    assert w.companion == "asha" and w.handover is None
+    h = w.pixmaps[w.frame_name].height() / w.pixmaps[w.frame_name].devicePixelRatio()
+    assert w.slide_offset(window.clock.t, h) == pytest.approx(h)     # asha starts behind the edge
+    assert w.out_at() - start <= 1.0                                 # and is all the way out within 1 s
+    window.clock.t += 0.1
+    w.tick()
+    assert as_peek(w.frame_name).startswith("peek_wave")
+
+
+def test_hidden_or_carried_the_look_just_changes(window, tmp_path):
+    make_sprites(tmp_path / "models" / "companion" / "remy")
+    w = window.window
+    w.hide()
+    w._on_companion("remy")
+    assert w.companion == "remy" and w.handover is None
+    w.show()
+    w.look.dragging = True
+    w._on_companion("red")
+    assert w.companion == "red" and w.handover is None
 
 
 def test_summon_does_nothing_over_a_full_screen_app(window):
