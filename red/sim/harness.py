@@ -288,6 +288,11 @@ class SimWorld:
     def say(self, meant: str, heard: str | None = None, follow_up: bool | None = None) -> Turn:
         """The user says `meant`; Whisper hears `heard` (default: the same). Returns what happened."""
         heard = meant if heard is None else heard
+        one = getattr(self.chat, "one", None)
+        if one is not None and getattr(self.settings, "one_call", False):
+            # Between turns the real Red's keeper (VoiceApp._keep_cache) reads the one-call prompt
+            # back into the model's cache; the sim does the same, outside the turn's timing.
+            one.prime()
         turn = Turn(meant=meant, heard=heard, companion=self.active())
         self.transcriber.queue = [heard]
         self.calls.clear()
