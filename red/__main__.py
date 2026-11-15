@@ -380,6 +380,9 @@ class VoiceApp:
         self._spoke_at = 0.0            # when Red last stopped talking (time.monotonic)
         self._names: tuple[list[str], list[str]] | None = None   # (companion names, contacts), read once
         self._held = ""                 # a sentence Red asked "For me?" about, waiting for the answer
+        # When the model leaves memory and comes back (red/light.py ModelHold); None: always loaded.
+        self.model_hold = None
+        self._typed_turns = 0           # chat-window messages running now (red/chat_window.py)
 
     # --- starting and stopping ------------------------------------------------
 
@@ -554,7 +557,7 @@ class VoiceApp:
 
         def loop() -> None:
             while not stop.wait(CACHE_CHECK_SECONDS):
-                if self._in_turn or one.warm():
+                if self._in_turn or one.warm() or not self.model_wanted():
                     continue
                 try:
                     if one.prime():
@@ -565,10 +568,47 @@ class VoiceApp:
         thread.start()
         return thread
 
+    # --- the model in memory (red/light.py) -----------------------------------
+
+    def use_hold(self, hold) -> None:
+        """Let a ModelHold give the model's memory back between turns, and load it on the wake."""
+        self.model_hold = hold
+        hold.busy = self.model_busy
+        hold.load = self.reload_model
+
+    def model_wanted(self) -> bool:
+        hold = self.model_hold
+        return hold is None or hold.wanted()
+
+    def model_busy(self) -> bool:
+        return self._in_turn or self._typed_turns > 0
+
+    def wake_model(self) -> None:
+        """The user called Red: if the model was unloaded, it loads now, while they're still talking."""
+        hold = self.model_hold
+        if hold is not None:
+            try:
+                hold.wake()
+            except Exception:  # noqa: BLE001 - the turn's own request loads it anyway
+                log.exception("Couldn't start loading the model")
+
+    def reload_model(self) -> None:
+        """Load the model, then read the one call's prompt into its cache (2 s on the GPU here)."""
+        llm = self.router.llm
+        before = getattr(llm, "requests", None)
+        warm = getattr(llm, "warm", None)
+        if warm is not None:
+            warm()
+        one = getattr(self.chat, "one", None)
+        # The turn may have asked already (its own request reads the prompt): priming would only wait.
+        if one is not None and getattr(llm, "requests", None) == before:
+            one.prime()
+
     # --- one command ---------------------------------------------------------
 
     def handle(self, source: str) -> None:
         """Called by the listener (on its own thread) for each hotkey press or wake word."""
+        self.wake_model()               # before the lock: a reminder being spoken mustn't delay the load
         with self._turn:
             self._handle(source)
 
@@ -1261,14 +1301,17 @@ CACHE_CHECK_SECONDS = 3.0           # how often the one call's cache is checked 
 
 
 def keep_model_warm(llm, stop: threading.Event, every: float = KEEP_WARM_SECONDS,
-                    prime: Callable[[], object] | None = None):
+                    prime: Callable[[], object] | None = None,
+                    wanted: Callable[[], bool] | None = None):
     """Load the model now, then keep it loaded until `stop` is set.
 
     `prime`, if given, runs once after the first load: routing a throwaway
     command makes the model read Red's long tool list now, so the first real
-    command doesn't pay for it. Returns the background thread, or None when
-    the client can't do this (your own OpenAI-compatible server manages its
-    own models). If Red crashes, Ollama still unloads the model after keep_alive.
+    command doesn't pay for it. `wanted()` False (red/light.py gave the model's
+    memory back) skips the ping until it's True again. Returns the background
+    thread, or None when the client can't do this (your own OpenAI-compatible
+    server manages its own models). If Red crashes, Ollama still unloads the
+    model after keep_alive.
     """
     warm = getattr(llm, "warm", None)
     if warm is None:
@@ -1278,7 +1321,8 @@ def keep_model_warm(llm, stop: threading.Event, every: float = KEEP_WARM_SECONDS
         primed = prime is None
         while True:
             try:
-                warm()
+                if wanted is None or wanted():
+                    warm()
                 if not primed:
                     primed = True
                     prime()
@@ -1302,7 +1346,21 @@ def keep_model_warm(llm, stop: threading.Event, every: float = KEEP_WARM_SECONDS
     return thread
 
 
-def _voice_mode(settings: Settings, router: Router, registry) -> int:
+def _model_hold(settings: Settings, llm, light):
+    """The unload rules (red/light.py ModelHold) for Red's own Ollama, ticked on `light`'s thread."""
+    if light is None or not hasattr(llm, "unload"):
+        return None
+    try:
+        from .light import make_hold
+        hold = make_hold(settings, llm, getattr(light, "runner_trim", None))
+    except Exception:  # noqa: BLE001 - Red still works; the model just stays loaded
+        log.exception("Couldn't set up the unload rules")
+        return None
+    light.hold = hold
+    return hold
+
+
+def _voice_mode(settings: Settings, router: Router, registry, light=None) -> int:
     try:
         voice = load_voice(settings)
     except ImportError as e:
@@ -1331,13 +1389,17 @@ def _voice_mode(settings: Settings, router: Router, registry) -> int:
     if one_call:
         from .understand import reserve_context
         reserve_context(router.llm, router)       # before the model loads: a new size would load it again
+    hold = _model_hold(settings, router.llm, light)     # the model leaves memory when it isn't needed
     if not _keep_alive_is_zero(settings.llm_keep_alive):
         # With the one call, VoiceApp primes its own prompt (_keep_cache); the router's would only replace it.
-        keep_model_warm(router.llm, stop, prime=None if one_call else (lambda: router.route("hello")))
+        keep_model_warm(router.llm, stop, prime=None if one_call else (lambda: router.route("hello")),
+                        wanted=hold.wanted if hold is not None else None)
 
     def worker(overlay) -> None:
         app = VoiceApp(settings, router, registry, voice, overlay,
                        log_path=settings.command_log_path)
+        if hold is not None:
+            app.use_hold(hold)
         apps.append(app)
         attach = getattr(overlay, "attach_speaker", None)      # the companion's mouth follows the voice
         if attach is not None:
@@ -1639,7 +1701,7 @@ def main(argv: list[str] | None = None) -> int:
                 if reminders is not None and reminders.on_due is _print_reminder:
                     reminders.on_due = None
             return 0
-        return _voice_mode(settings, router, registry)
+        return _voice_mode(settings, router, registry, light=light_watch)
     finally:
         if light_watch is not None:
             light_watch.stop()

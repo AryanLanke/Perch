@@ -254,6 +254,16 @@ def test_typed_chat_and_spoken_share_one_conversation():
     assert app.chat.history().endswith("User: how are you doing today\nRed: Ha, nice.")
 
 
+def test_a_typed_message_wakes_the_model_and_keeps_it_while_it_runs():
+    app = make_app({"echo hi": [Route("echo", {"text": "hi"}, False)]})
+    seen = []
+    app._typed_turns = 0
+    app.wake_model = lambda: seen.append(("wake", app._typed_turns))
+    app.executor.registry.get("echo").run = lambda text="": seen.append(("run", app._typed_turns)) or "Echo."
+    assert cw.typed_turn(app, "echo hi") == "Echo."
+    assert seen == [("wake", 0), ("run", 1)] and app._typed_turns == 0
+
+
 def test_typed_destructive_still_asks():
     app = make_app({"danger": [Route("danger", {}, True)]}, answers=["no"])
     assert cw.typed_turn(app, "danger") == "Cancelled."

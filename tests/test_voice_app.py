@@ -5,6 +5,7 @@ import json
 import threading
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -202,6 +203,49 @@ def test_command_flow_states_and_reply(world):
     assert "You said: Open my downloads." in out
     assert len(world["start"].calls) == 1 and asked == []
     assert log_lines(world)[0]["command"] == "Open my downloads."
+
+
+def test_the_wake_loads_an_unloaded_model_and_the_turn_keeps_it(world):
+    from red.light import ModelHold
+    app, speaker, overlay, asked, out = make_app(world, "Open my downloads.")
+    events = []
+    hold = ModelHold(300, unload=lambda: events.append("unload"), load=lambda: events.append("load"),
+                     clock=lambda: 1000.0)
+    hold.loaded = False                                    # given back while nobody talked
+    app.use_hold(hold)
+    app.reload_model = lambda: events.append(("load", app.model_busy()))
+    hold.load = app.reload_model
+    assert not app.model_wanted()
+    world["registry"].get("open_folder").run = lambda **kw: events.append(("run", hold.tick())) or "Opening."
+    app.handle("hotkey")
+    hold._loading.join(2)
+    assert events[0][0] == "load"                          # started at the wake, before the sentence
+    assert ("run", None) in events                         # no unload during the turn
+    assert app.model_wanted() and hold.loads == 1 and not app.model_busy()
+
+
+def test_reload_model_warms_then_primes_the_one_call(world):
+    app, *_ = make_app(world)
+    calls = []
+    app.router.llm.warm = lambda: calls.append("warm")
+    app.chat.one = SimpleNamespace(prime=lambda: calls.append("prime"))
+    app.reload_model()
+    assert calls == ["warm", "prime"]
+
+
+def test_reload_model_skips_the_prime_when_the_turn_already_asked(world):
+    app, *_ = make_app(world)
+    calls = []
+    llm = app.router.llm
+    llm.requests = 5
+
+    def warm():
+        calls.append("warm")
+        llm.requests += 1                                  # the user's sentence went out meanwhile
+    llm.warm = warm
+    app.chat.one = SimpleNamespace(prime=lambda: calls.append("prime"))
+    app.reload_model()
+    assert calls == ["warm"]
 
 
 @pytest.mark.parametrize("answer, ran", [("Yes.", True), ("No.", False), (None, False),

@@ -139,13 +139,28 @@ def typed_turn(app, text: str) -> str:
 
     `app` is the running VoiceApp. The reply isn't spoken; confirmations still ask.
     """
-    from . import companions
-    from .executor import run_later
-    from .smalltalk import dismissal_reply, is_filler, quick_reply
+    from .smalltalk import is_filler
     main = sys.modules[type(app).__module__]          # red.__main__ (or __main__ under -m)
     text = " ".join(text.split())
     if not text or is_filler(text):
         return ""
+    wake = getattr(app, "wake_model", None)
+    if callable(wake):
+        wake()                          # the model loads now if it was given back (red/light.py)
+    busy = isinstance(getattr(app, "_typed_turns", None), int)
+    if busy:
+        app._typed_turns += 1           # never unloaded while a message runs
+    try:
+        return _typed_turn(app, main, text)
+    finally:
+        if busy:
+            app._typed_turns -= 1
+
+
+def _typed_turn(app, main, text: str) -> str:
+    from . import companions
+    from .executor import run_later
+    from .smalltalk import dismissal_reply, quick_reply
     chat, router, executor = app.chat, app.router, app.executor
     with app._turn:
         named = chat.take_name(text)
