@@ -13,7 +13,7 @@ This is the only plan file. It lists **everything** that has to be done to ship 
 | ~~Day 1~~ | ✅ **Repo public; the clean-Windows install test passed** (GitHub Actions, `installer`) | This PC has Windows 11 Home (no Sandbox) and Smart App Control blocks the unsigned exe |
 | **Day 3** | Listen to the voice, laugh, whistle and nature-sound sheet (`D:\RED\cache\voice-picks-young\`) and pick. Also the bake-off sheet (`D:\RED\cache\voice-bakeoff\2026-11-14-1941\sheet.html`): do the Chatterbox laughs sound like each companion? | Only you can judge how they sound |
 | **Day 4** | Allow "keep clips Red misheard" (stays on this PC, never uploaded or committed) | Misheard voice gets fed back into the tests |
-| **Day 8** | Use Red for the day: talk, dictate, drag the companions around; fill the 10-line score sheet | The one day you test by hand |
+| **Day 8** | Use Red for the day: talk, dictate, drag the companions around; fill the 10-line score sheet. Before bed, tell it "at <time>, type continue in VS Code and hit Enter" and check in the morning that it did | The one day you test by hand |
 | **Day 9** | Approve the website text and the store listings | It's your public page |
 | **Day 10** | Say "go" | Tagging and releasing v1.0.0 |
 
@@ -29,6 +29,9 @@ This is the only plan file. It lists **everything** that has to be done to ship 
   - it's small on the edge but huge when picked up;
   - there's no real installer;
   - testing depends on the user talking to it.
+- **Found on the evening of 2026-11-14:**
+  - Ollama makes the PC slow (section 1g).
+  - Red refused to type "continue" into VS Code at a set time and lectured the user instead (section 1f).
 - **Decisions:**
   - No rewrite: the ~29k lines and 2,660 tests stay and get improved heavily.
   - Main target: NVIDIA 4 GB+ (RTX 3050 class), but it must work on every Windows PC.
@@ -109,6 +112,7 @@ One path for every sentence. Each stage has a pass/fail number in the Red Score 
 5. **Act** (`red/executor.py`, `red/tools/`, `red/plugins/`):
    - The safety rules don't change.
    - Every tool ends with a clear "what I did and where it is" (`write_code`: where the code is, what it does, what to do next).
+   - **Hands** (section 1f): it types into apps, presses keys, handles windows, and does things at a set time instead of only reminding.
 6. **Speak** (`red/speech.py`, `red/tts_kokoro.py`, new `red/expressive.py`; design in docs/architecture.md §7):
    - The model writes tags (`[laugh] [chuckle] [sigh] [hmm] [whistle]`…).
    - Each engine renders what it can, and a tag is never read aloud.
@@ -197,6 +201,85 @@ So every mishearing becomes a test that has to pass from then on.
 - **The Plus tier gets the live engine** only if it reaches ≤1.0 s to first audio.
 - **Voices:** young (20–24) and clearly apart (15+ Hz in pitch, and pace). Asha deeper than now, Remy lighter, Red higher than `am_michael`.
 
+### 1f. Hands: Red does it on the PC instead of only reminding
+**What happened (the user's midnight, 2026-11-14 10:04 on the PC's Pacific clock; `logs\commands.jsonl` lines 199–207):**
+- The user said: "type continue in VS Code and hit Enter at 12:20, while I sleep". Claude Code's session limit reset then.
+- Red set a reminder twice.
+- It said "I can't execute commands on your behalf for security reasons" and "I don't have fingers to click 'continue'".
+- It lectured about risk and asked counselling questions for 5 turns.
+- "No, I don't want to be reminded, can you just type continue by yourself and then hit enter on VS Code?" got "For me? (sounds like dictation)".
+- The last reminder's text was the whole sentence ("OK, just remind me at 12.20pm, that's it.").
+
+**Why it failed:** the pieces exist.
+- `red/desk.py` fronts a window, pastes through the clipboard and presses fixed keys.
+- `tell_coding_agent` already pastes into VS Code's chat and presses Enter.
+
+But there is no tool for "type this there", and nothing can be done later except a spoken reminder. The user's words: "that's what a companion assistant does, to make our work simple."
+
+**v1 hands** (`red/tools/hands.py`, track A, on top of `red/desk.py`):
+- **type_into** (app, text, then):
+  - fronts the app's window (an open window by name, exe or title, or opens it from the allowlist first);
+  - pastes the text through the clipboard and puts the old clipboard back;
+  - presses the `then` keys ("enter", "tab", "ctrl+s").
+
+  It ends "Typed 'continue' in VS Code and pressed Enter."
+- **press_keys** (app, keys): one key or combination from a closed list: enter, tab, esc, the arrows, page up/down, home/end, F1–F12, ctrl+s/z/y/a/c/v/f/t/w/tab, alt+tab.
+- **Windows:** switch to, minimize, maximize, restore, snap left or right, show the desktop, put two side by side. Closing a window asks first.
+- **Click a button by its name** ("hit the Continue button"): Windows UI Automation finds a button with that name in the front window and invokes it, with no mouse coordinates. With none, or more than one, it says what it sees instead of guessing. *Cuttable.*
+- **do_later** (when, action): any hands action, or any other tool, at a time ("at 12:20", "in 2 hours"):
+  - "Remind me" stays a reminder. "Do it", "type", "hit", "press" or "by yourself" means do_later.
+  - It's read back once when it's set: "At 12:20 PM I'll type 'continue' in VS Code and press Enter. OK?" That yes covers the run, since the user may be asleep.
+  - The jobs are kept in `memory/scheduled.json` and survive a Red restart. "What have you got planned?" lists them, and "cancel that" removes one.
+  - **At the time:**
+    - It fronts the window, checks it's in front, types, and checks again before Enter.
+    - If the window isn't there, nothing is typed anywhere else.
+  - **The PC has to be awake and unlocked:**
+    - While a job waits (up to 12 h), Red keeps the PC from sleeping (`SetThreadExecutionState`, only until the job).
+    - When the job is set, it says so if Windows will lock the screen before then.
+    - A locked PC at run time skips the job and says so.
+  - **Afterwards:** one line in the chat window, and Red says it when the user is next back: "At 12:20 I typed 'continue' in VS Code and pressed Enter", or why it couldn't.
+- **"When the screen shows…"** ("when my session starts again, type continue"):
+  - Windows' built-in OCR (free, on the PC) reads the chosen window every 30 s for up to 12 h, and acts when the words appear.
+  - Or it reads the time off the screen once ("resets 12:20am") and turns it into a do_later.
+
+  *Cuttable.*
+- **Safety** (the rules don't change; this is how they apply to hands):
+  - Red types only the user's own words. It pastes them and never runs them.
+  - Keys come only from the closed list. The model never picks free combinations such as win+r.
+  - In a terminal (Windows Terminal, PowerShell, cmd), Enter runs what was typed, so typing there is destructive: read back exactly, every time (for do_later, when it's set).
+  - It never types into an elevated window, a password box, the Run box, the lock screen or a UAC prompt.
+  - It never presses keys while the user is typing: it waits for 2 s of no typing, for up to 30 s.
+- **Honest about what it can do:**
+  - Never "I can't press buttons", "I don't have fingers" or "for security reasons" when a tool can do the job.
+  - When something really isn't possible, one line saying so and the nearest thing it can do.
+  - No lecturing about risk, and no counselling questions.
+  - The lines from that night become replay tests (to type_into, do_later or talk), and the simulator gets ~15 hands scenarios.
+- **Tests** use a fake desk. No real keys or windows, as always.
+
+### 1g. Light on the PC
+**The user (2026-11-14 evening):** "Ollama has made my PC slower. If it makes my PC slow (RTX 4050 6 GB, 16 GB RAM, Ryzen 7), it would make other PCs much slower. This will be a major drawback for people not to install my app."
+
+**Measured at 20:55 with Red idle and the model loaded:**
+- **Memory:** Ollama's model runner (`llama-server.exe`) had **9.0 GB of memory committed** (2.9 GB of it in RAM) for a 3.2 GB model:
+  - 2.5 GB of weights;
+  - a 0.64 GB vision projector (`--mmproj`), loaded every time although only `describe_screen` uses it.
+
+  Windows' commit was 27.9 of 32.5 GB, with **1.6 GB of RAM free**, so other apps get paged out to disk.
+- **VRAM:** **4.0 of 6 GB held all the time.** Keep-warm and prompt priming keep the model loaded forever, so games and other GPU apps get 2 GB.
+- **CPU:** Whisper transcribes every phrase the mic hears for the wake check (dozens a minute while the user talks to someone or a video plays).
+- **More processes:** a second Red process for the hotkey (0.5 GB committed), and SearXNG (two Python processes) running even when nobody looks anything up.
+- For comparison, VS Code used 3.5 GB of RAM.
+
+**v1 targets** (new Red Score rows, section 2):
+- Red idle with the model loaded, all its processes together: ≤ 2 GB RAM in use and ≤ 4 GB committed.
+- With the model unloaded: ≤ 0.6 GB RAM and 0 VRAM.
+- CPU: ≤ 2% averaged over an hour of other talk near the mic.
+- **The GPU is given back:**
+  - within 10 s when a game or a full-screen app comes to the front, or another app needs the VRAM;
+  - after a set idle time. The setting: *Always loaded*, *15 minutes* (Standard and Plus default), *5 minutes* (Lite default), *Only while talking*.
+- **Coming back after an unload:** the model starts loading on the wake ("Hey Red" or a name), while the user is still talking. First word after an unload: ≤ 2.5 s.
+- **Workload check:** a fixed PC workload (start 5 apps, a build, a file copy) runs ≤ 5% slower with Red idle than with no Red.
+
 ---
 
 ## 2. The Red Score (5/10 today → 8/10+ to ship)
@@ -221,6 +304,14 @@ So every mishearing becomes a test that has to pass from then on.
 | Mishearings from the user's real clips that still fail | lower every night |
 | Soak: crashes / memory growth over 8 h | 0 / < 10% |
 | Clean install → companion talking | ≤ 10 min |
+| Red idle, model loaded, all its processes (Standard) | ≤ 2 GB RAM in use, ≤ 4 GB committed (9 GB committed today) |
+| Red idle, model unloaded | ≤ 0.6 GB RAM, 0 VRAM |
+| Red's CPU over 1 h of other talk near the mic | ≤ 2% average |
+| VRAM given back when a game or full-screen app is in front | ≤ 10 s |
+| First word after an unload | ≤ 2.5 s |
+| A fixed PC workload with Red idle vs. no Red | ≤ 5% slower |
+| Hands: "type X in Y and press Enter", now and at a set time (simulator, fake desk) | ≥ 95% right; 0 typed into the wrong window |
+| "I can't" for something a tool can do | 0 |
 
 ## 3. Automated testing (so the user doesn't have to talk to it)
 | Layer | What | When |
@@ -232,6 +323,7 @@ So every mishearing becomes a test that has to pass from then on.
 | **UI sheets** | offscreen renders of every placement, state, size and reaction | every B part; nightly diff |
 | **Installer** | build `Red-Setup.exe`, install it silently in Windows Sandbox (`installer/sandbox-test.wsb`), run `red doctor`, uninstall | nightly from Day 1 |
 | **Soak** | 8 h with sleep/wake, a mic unplug and a busy GPU | nightly from Day 7 |
+| **Footprint** | `python -m red footprint` with Red idle (model loaded, then unloaded), Red's CPU during the voice simulator's background talk, and the fixed workload with and without Red | nightly from Day 2, and in every part that touches the model, Whisper or startup |
 
 **Nightly run:**
 - A scheduled task at 03:00, only when the PC is idle; `python -m red nightly on|off` sets it up.
@@ -348,7 +440,24 @@ Each day's exit check must pass before the next day starts. The lines under a ti
   - **Try:**
     - `python -m red bench`, then open Settings → Hardware Check to see the Tier row.
     - Open `D:\RED\cache\voice-bakeoff\2026-11-14-1941\sheet.html` and compare the Chatterbox laughs with Kokoro, companion by companion.
-- Exit check: first word ≤ 1.0 s median on the 4050 and ≤ 2.5 s on Lite, measured; bake-off decided.
+- [ ] **A2c. Light on the PC** (section 1g; the user's flaw from 2026-11-14):
+  1. `python -m red footprint`: RAM in use, committed memory, VRAM and CPU for every Red process (Red, the hotkey helper, Ollama, its runner, SearXNG), and whether the model is loaded. The score and the nightly run record it.
+  2. Find the 9 GB. Try, one at a time, and record each:
+     - memory-mapped weights (`--load-mode`);
+     - no `--mmproj`: a text-only entry for the same weights, with the vision part loaded only for `describe_screen`;
+     - a smaller batch (`-b`/`-ub` 1024 → 512);
+     - the KV-cache type.
+
+     Keep what lowers the commit without losing the 0.2 s prompt re-read or ~30 tokens/s.
+  3. The unload rules, with the setting (*Always loaded* / *15 min* / *5 min* / *Only while talking*):
+     - `OllamaKeeper` and `_keep_cache` stop priming once the model is unloaded;
+     - a game or full screen in front (`foreground_app()` from B4; until then, a full-screen check), or another GPU process over 1 GB (NVML or `nvidia-smi`), unloads within 10 s;
+     - the wake starts the reload.
+  4. The wake check runs Whisper only when the cheap stage says a name is possible (loudness, length, the openWakeWord peak, start of a phrase). Measure Red's CPU per hour before and after with the voice simulator's background talk, without losing any wake.
+  5. Fold the hotkey helper into the main process, or make it tiny.
+  6. Start SearXNG on the first look-up and stop it after 10 unused minutes, but only if that first look-up stays under 3 s.
+  - Exit check: every footprint row of the Red Score met on this PC, plugged in; the numbers before and after recorded here.
+- Exit check: first word ≤ 1.0 s median on the 4050 and ≤ 2.5 s on Lite, measured; bake-off decided; the footprint targets met (A2c).
 
 ### Day 3: voices, laughs, the right size
 - [ ] **A3.** `red/expressive.py` (tags, never read aloud); clip banks per companion; young, distinct voices; build the reaction packs and the habit sounds (whistle, birds, flute, wind, knock, keyboard), all licensed, credits in `THIRD_PARTY.md`.
@@ -367,7 +476,7 @@ Each day's exit check must pass before the next day starts. The lines under a ti
 
 ### Day 4: listening the way the user wants
 - [ ] **A4.** "Hey Red" when hidden, names when visible (with Whisper's spellings), the three mic modes; the voice simulator; the misheard-clip loop (section 1d).
-- [ ] **B4.** Coming out when called (≤ 1 s, slide and wave); `foreground_app()` in `red/windows.py` (kind: mail_compose, call, game, editor, full screen); the first-run wizard with the profile questions, mic mode and dictation hotkey.
+- [ ] **B4.** Coming out when called (≤ 1 s, slide and wave); `foreground_app()` in `red/windows.py` (kind: mail_compose, call, game, editor, full screen); the first-run wizard with the profile questions, mic mode, dictation hotkey and "keep the brain loaded" (section 1g, in plain words: faster answers vs. a lighter PC).
 - Exit check: wake ≥ 95%, false wakes ≤ 1/h (voice simulator); out on screen ≤ 1 s; misheard clips replayed in the nightly run.
 
 ### Day 5: three real characters
@@ -378,11 +487,20 @@ Each day's exit check must pass before the next day starts. The lines under a ti
 ### Day 6: real work, dictation, climbing
 - [ ] **A6.** Dictation (`red/dictation.py`, section 1c); real work with clear feedback (code write/fix/explain, sums, files, reminders, mail-help offer); the simulator at ~200 scenarios.
 - [ ] **B6.** Climbing paths around the screen (start from branch `night2/motion-wip`); knocking on the screen; habits played by the window.
-- Exit check: real-work tasks ≥ 90%; dictation ≤ 1 s and exactly what was said in VS Code, a browser and Word; climbs to every corner without teleporting.
+- [ ] **A6b. Hands** (section 1f; the user's flaw from 2026-11-14):
+  - `red/tools/hands.py`: type_into, press_keys and the window actions, on `red/desk.py` (shares the paste code with dictation);
+  - do_later with `memory/scheduled.json`, the read-back when it's set, keep-awake while a job waits, the lock check, the line afterwards;
+  - "remind me" vs. "do it" in the one call's tool lines;
+  - no "I can't" / "I don't have fingers" / lecturing (chat rules + replay);
+  - the reminder text taken from the sentence, not the whole sentence;
+  - the night's 9 lines as replay tests; ~15 hands scenarios in the simulator.
+  - Exit check: hands ≥ 95% in the simulator with 0 typed into the wrong window; 0 "I can't" for something a tool can do; a job set for 2 minutes ahead, restarted Red in between, runs on a fake desk.
+- [ ] **A6c.** *(cuttable)* Click a button by its name (UI Automation); "when the screen shows…" with Windows' built-in OCR.
+- Exit check: real-work tasks ≥ 90%; dictation ≤ 1 s and exactly what was said in VS Code, a browser and Word; climbs to every corner without teleporting; the hands checks (A6b).
 
 ### Day 7: training, and a lively body
 - [ ] **A7.** Training: dataset → Kaggle run → candidate → eval gate → report (section 4). First a 1-minute check: `kaggle kernels list --mine` works with the token.
-- [ ] **B7.** Handling reactions per companion (pickup moods, dizzy, pout, fling-and-grab, poke squash); quiet life and proactive chat timing; the tray update check; the 8 h soak in the nightly run.
+- [ ] **B7.** Handling reactions per companion (pickup moods, dizzy, pout, fling-and-grab, poke squash); quiet life and proactive chat timing; the tray update check; the tray's "Red is using …" line and "Free memory now"; the waiting do_later jobs in the chat window (section 1f); the 8 h soak in the nightly run.
 - Exit check: training report written; soak with 0 crashes; a reaction sheet for every companion.
 
 ### Day 8: release candidate 1, the user's day
@@ -392,7 +510,7 @@ Each day's exit check must pass before the next day starts. The lines under a ti
 
 ### Day 9: ready to ship
 - [ ] **A9.** Fix RC1 findings; final model choice (base or trained); docs/architecture.md matches what ships.
-- [ ] **B9.** README (what it is in 30 seconds, demo GIF, install, privacy, honest numbers from the Red Score, credits), CHANGELOG, `THIRD_PARTY.md`, the website in `site/`, SourceForge and itch.io pages, winget, Chocolatey and Scoop manifests, MSIX + Microsoft Store submission.
+- [ ] **B9.** README (what it is in 30 seconds, demo GIF, install, privacy, honest numbers from the Red Score including what it uses of the PC, credits), CHANGELOG, `THIRD_PARTY.md`, the website in `site/`, SourceForge and itch.io pages, winget, Chocolatey and Scoop manifests, MSIX + Microsoft Store submission.
 - Exit check: the nightly run is all green; every Red Score target met.
 
 ### Day 10, Tue 11-24: release
@@ -406,7 +524,8 @@ Each day's exit check must pass before the next day starts. The lines under a ti
 - the mail-help offer;
 - the Desktop-only mode;
 - Bruno and Winston;
-- the Chocolatey and Scoop listings.
+- the Chocolatey and Scoop listings;
+- clicking a button by its name, and "when the screen shows…" (A6c).
 
 **Never cut:**
 - the installer;
@@ -420,10 +539,15 @@ Each day's exit check must pass before the next day starts. The lines under a ti
 - silent hover and consistent size;
 - climbing with both hands, and knocking;
 - the first-run wizard;
-- GitHub Releases, the website, SourceForge and winget.
+- GitHub Releases, the website, SourceForge and winget;
+- light on the PC (the footprint targets);
+- hands: typing into an app and pressing keys, now and at a set time.
 
 ## Flaws the user noticed (new ones go here; they come first in their track)
-Put each flaw on its own line with A or B. The flaws from before this plan are folded into the days above.
+Put each flaw on its own line with A or B. The flaws from before this plan are folded into the days above. A flaw that names a part is done in that part.
+- **A** (2026-11-14): Ollama makes the PC slow: 9 GB committed, 4 GB VRAM held all the time, 1.6 GB of RAM left free. → **A2c**, right after A2b.
+- **A** (2026-11-14): Asked to type "continue" in VS Code and press Enter at 12:20, Red set reminders and said it can't ("security reasons", "no fingers"), then lectured. → **A6b**.
+- **B** (2026-11-14): The app side of light-on-the-PC. → B4: the wizard's "keep the brain loaded" question in plain words. B7: the tray shows what Red uses now and a "Free memory now" item. B9: honest requirements on the site.
 
 ## Done before this plan (short history)
 - **Nights 1 and 2 (2026-11-13/14):**
