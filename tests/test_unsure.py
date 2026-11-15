@@ -47,9 +47,17 @@ def test_a_word_heard_sure_is_not_asked_about_even_with_another_reading():
 
 
 def test_another_reading_far_below_doesnt_count():
-    h = heard("I don't wanna date you.", {"date": 0.31}, [("I don't wanna tell you.", -0.9)], score=-0.2)
-    assert doubt(h) is None
-    assert doubt(h, margin=1.0) is not None
+    h = heard("I don't wanna date you.", {"date": 0.31}, [("I don't wanna tell you.", -3.2)], score=-1.2)
+    assert doubt(h) is None                                  # e^-2: an eighth as likely
+    assert doubt(h, margin=2.5) is not None
+
+
+def test_without_word_probabilities_the_scores_alone_decide():
+    h = Heard("I don't wanna date you.", (), None, -1.2, (("I don't wanna tell you.", -1.5),))
+    d = doubt(h, below=None)
+    assert d is not None and (d.word, d.alternative) == ("date", "tell")
+    assert round(d.probability, 2) == 0.57                 # the heard reading's share: 1 / (1 + e^-0.3)
+    assert doubt(Heard("Open Chrome.", (), None, -1.0, (("Open chrome", -1.1),)), below=None) is None
 
 
 def test_names_whisper_was_told_to_expect_and_wake_words_are_never_asked_about():

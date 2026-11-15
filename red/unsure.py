@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import difflib
 import json
+import math
 import re
 import time
 from dataclasses import dataclass
@@ -115,9 +116,10 @@ def canon(text: str) -> list[tuple[str, str]]:
     return out
 
 
-# How far below the heard reading another hypothesis may score and still count (log-probability per
-# token; scripts/hearing_confidence.py, A2e).
-MARGIN = 0.15
+# How far below the heard reading another hypothesis may score and still count, in log-probability of
+# the whole sentence: 1.4 means the other reading is at least a quarter as likely (exp(-1.4) = 0.25).
+# Set from scripts/hearing_confidence.py (A2e).
+MARGIN = 1.4
 
 
 def _spelling(a: str, b: str) -> bool:
@@ -126,7 +128,7 @@ def _spelling(a: str, b: str) -> bool:
 
 
 def doubt(heard, text: str | None = None, *, names: frozenset[str] | set[str] = frozenset(),
-          below: float = UNSURE_BELOW, margin: float = MARGIN, max_words: int = MAX_WORDS) -> Doubt | None:
+          below: float | None = UNSURE_BELOW, margin: float = MARGIN, max_words: int = MAX_WORDS) -> Doubt | None:
     """Ask about a word only when both say so: Whisper gave it a low probability (`below`), and one of
     the beam's other hypotheses, scoring within `margin`, has a different word in its place. A low
     word alone is too often a capital letter, a "5" for "five" or the word after a dropped "uh".
@@ -138,14 +140,20 @@ def doubt(heard, text: str | None = None, *, names: frozenset[str] | set[str] = 
     words = [w for w in getattr(heard, "words", ()) or () if norm(w.text)]
     others = getattr(heard, "others", ()) or ()
     score = getattr(heard, "score", None)
-    if not words or not others or score is None or len(text.split()) > max_words:
+    if not others or score is None or len(text.split()) > max_words:
+        return None
+    if below is not None and not words:
         return None
     skip = WAKE_WORDS | {norm(n) for n in names}
     in_text = {norm(t) for t in text.split()}
     # Unsure words: those that matter, and (for a "not" more or less) any word, since "I do want it"
-    # and "I don't want it" differ in a word that alone doesn't matter.
-    unsure_any = {norm(w.text): w.probability for w in words
-                  if w.probability < below and norm(w.text) not in skip and norm(w.text) in in_text}
+    # and "I don't want it" differ in a word that alone doesn't matter. Without word probabilities
+    # (below=None) every word may be, and the hypotheses' scores alone decide.
+    if below is None:
+        unsure_any = {w: 1.0 for w in in_text if w and w not in skip}
+    else:
+        unsure_any = {norm(w.text): w.probability for w in words
+                      if w.probability < below and norm(w.text) not in skip and norm(w.text) in in_text}
     low = {w: p for w, p in unsure_any.items() if matters(w)}
     if not unsure_any:
         return None
@@ -153,6 +161,7 @@ def doubt(heard, text: str | None = None, *, names: frozenset[str] | set[str] = 
     for other, other_score in others:
         if other_score < score - margin:
             continue
+        share = 1.0 / (1.0 + math.exp(other_score - score))     # the heard reading's share of the two
         alt = canon(other)
         ops = difflib.SequenceMatcher(a=[c for c, _ in best], b=[c for c, _ in alt], autojunk=False).get_opcodes()
         for op, a0, a1, b0, b1 in ops:
@@ -174,7 +183,7 @@ def doubt(heard, text: str | None = None, *, names: frozenset[str] | set[str] = 
             instead = " ".join(dict.fromkeys(alt[k][1] for k in range(b0, b1)))
             if not instead or instead == said or (not flips and _spelling(said, instead)):
                 continue
-            return Doubt(text, said, min(pool[w] for w in doubtful), instead)
+            return Doubt(text, said, min(min(pool[w] for w in doubtful), share), instead)
     return None
 
 

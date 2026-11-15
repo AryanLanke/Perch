@@ -868,7 +868,7 @@ class VoiceApp:
         can ask about a word it isn't sure of (red/unsure.py); plain text from one that doesn't."""
         transcriber = self.voice.transcriber
         hear = getattr(transcriber, "hear", None)
-        if callable(hear):
+        if callable(hear) and getattr(self.settings, "ask_when_unsure", True):
             heard = hear(audio)
             return dataclasses.replace(heard, text=(heard.text or "").strip())
         return Heard((transcriber.transcribe(audio) or "").strip())

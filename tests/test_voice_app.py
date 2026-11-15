@@ -1149,6 +1149,15 @@ def test_an_answer_long_after_the_question_is_a_new_sentence(world):
     assert speaker.said[-1] == "What should I do?"         # "Banana." as said, not "Open my Banana."
 
 
+def test_ask_when_unsure_off_never_asks(world, monkeypatch):
+    monkeypatch.setenv("RED_ASK_WHEN_UNSURE", "off")
+    ears = HearingTranscriber(misheard_uploads())
+    app, speaker, *_ = make_app(world, transcriber=ears, settings=load_settings(world["home"]))
+    world["llm"].replies["Open my uploads."] = {"tool": "none", "args": {"reply": "Which folder is that?"}}
+    app.handle("hotkey")
+    assert speaker.said == ["Which folder is that?"]
+
+
 def test_a_transcriber_without_hear_never_asks(world):
     app, speaker, *_ = make_app(world, "Open my downloads.")
     app.handle("hotkey")

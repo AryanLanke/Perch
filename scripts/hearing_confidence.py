@@ -21,6 +21,8 @@ import sys
 import time
 from pathlib import Path
 
+import numpy as np
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -48,6 +50,19 @@ def clips():
             yield f"user-{name[:-4]}", corpus / name, ref
 
 
+def degrade(audio: np.ndarray, snr_db: float, rng) -> np.ndarray:
+    """The clip as the user's quiet mic hears it in a room: brown-ish noise at `snr_db`, then scaled to
+    a peak of 0.05 (what Red's own voice reached on that mic). Gives the models real mistakes to catch."""
+    audio = audio.astype(np.float32)
+    noise = np.cumsum(rng.standard_normal(audio.size)).astype(np.float32)
+    noise -= np.convolve(noise, np.ones(400) / 400, mode="same")          # no drift: low rumble + hiss
+    noise += 0.3 * rng.standard_normal(audio.size).astype(np.float32) * noise.std()
+    speech_power = float(np.mean(audio ** 2)) or 1e-9
+    noise *= np.sqrt(speech_power / (10 ** (snr_db / 10)) / (float(np.mean(noise ** 2)) or 1e-9))
+    mixed = audio + noise
+    return (mixed * (0.05 / (float(np.max(np.abs(mixed))) or 1.0))).astype(np.float32)
+
+
 def run(args) -> None:
     from red.stt import Transcriber, default_beam
     from red.wake_corpus import read_wav
@@ -60,9 +75,13 @@ def run(args) -> None:
     plain_ms: list[float] = []
     hear_ms: list[float] = []
     first = True
+    rng = np.random.default_rng(15)
     with out.open("a", encoding="utf-8") as f:
         for name, path, ref in clips():
             audio = read_wav(path)
+            if args.snr is not None:
+                audio = degrade(audio, args.snr, rng)
+                name = f"{name}-snr{args.snr:g}"
             if first:
                 t.hear(audio)                    # warm up
                 first = False
@@ -86,9 +105,19 @@ def _heard(row):
                  tuple((h, s) for h, s in row["others"]))
 
 
+def _group(row) -> str:
+    """The model, and the noise added (from the clip's name), so each condition is summed apart."""
+    noise = row["clip"].rsplit("-snr", 1)
+    return f"{row['model']} with noise at {noise[1]} dB" if len(noise) == 2 else row["model"]
+
+
 def _same(a: str, b: str) -> bool:
     from red.unsure import WAKE_WORDS, canon
     return [c for c, _ in canon(a) if c not in WAKE_WORDS] == [c for c, _ in canon(b) if c not in WAKE_WORDS]
+
+
+args_below: float | None = None
+args_margin = 1.4
 
 
 def summary(path: str) -> None:
@@ -97,14 +126,18 @@ def summary(path: str) -> None:
 
     rows = [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
     names = {n.strip() for n in NAMES.split(",")}
-    for model in sorted({r["model"] for r in rows}):
-        mine = [r for r in rows if r["model"] == model]
+    for model in sorted({_group(r) for r in rows}):
+        mine = [r for r in rows if _group(r) == model]
         right = [r for r in mine if _same(r["said"], r["heard"])]
         wrong = [r for r in mine if r not in right]
         print(f"\n{model}: {len(mine)} clips, {len(wrong)} heard wrong (case, punctuation, digits, fillers ignored), "
               f"{sum(r['same_text'] for r in mine)}/{len(mine)} hear() == transcribe()")
-        for below in (0.3, 0.4, 0.5, 0.6):
-            for margin in (0.1, 0.15, 0.25):
+        # Wrong in a way a question can help: not only a name or the wake words (never asked about).
+        helpable = [r for r in wrong if not _same_but_names(r["said"], r["heard"], names)]
+        print(f"   {len(helpable)} of them wrong in more than a name or the wake words")
+        # (word probability below, margin): None = the hypotheses' scores alone (no word_timestamps).
+        for below in (None, 0.3, 0.5, 0.7):
+            for margin in (0.7, 1.4, 2.1, 3.0):
                 asked_right = fixed = asked_wrong = 0
                 for r in mine:
                     text = strip_wake_phrase(r["heard"]) or r["heard"]
@@ -118,18 +151,26 @@ def summary(path: str) -> None:
                         kind, new = settle(d, d.alternative) if d.alternative else ("", None)
                         if new and _same(strip_wake_phrase(r["said"]) or r["said"], new):
                             fixed += 1
-                print(f"   below {below:.1f}, margin {margin:.2f}: right sentences asked {asked_right}/{len(right)}; "
+                rule = "scores only" if below is None else f"word p < {below:.1f}"
+                print(f"   {rule:>14}, margin {margin:.1f}: right sentences asked {asked_right}/{len(right)}; "
                       f"wrong ones asked {asked_wrong}/{len(wrong)}, fixed by the alternative {fixed}")
-        for r in wrong:
+        for r in helpable:
             text = strip_wake_phrase(r["heard"]) or r["heard"]
-            d = doubt(_heard(r), text, names=names)
+            d = doubt(_heard(r), text, names=names, below=args_below, margin=args_margin)
             print(f"   wrong: {r['clip']}: said {r['said']!r}, heard {r['heard']!r}"
                   + (f" -> asks {d.question()!r}" if d else ""))
         for r in right:
             text = strip_wake_phrase(r["heard"]) or r["heard"]
-            d = doubt(_heard(r), text, names=names)
+            d = doubt(_heard(r), text, names=names, below=args_below, margin=args_margin)
             if d:
                 print(f"   asked for nothing: {r['clip']}: {r['heard']!r} -> {d.question()!r}")
+
+
+def _same_but_names(said: str, heard: str, names) -> bool:
+    from red.unsure import WAKE_WORDS, canon, norm
+    skip = WAKE_WORDS | {norm(n) for n in names}
+    keep = lambda t: [c for c, w in canon(t) if w not in skip and c not in skip]   # noqa: E731
+    return keep(said) == keep(heard)
 
 
 def main() -> None:
@@ -137,6 +178,7 @@ def main() -> None:
     p.add_argument("--model", default="large-v3-turbo")
     p.add_argument("--device", default="auto")
     p.add_argument("--threads", type=int, default=0)
+    p.add_argument("--snr", type=float, help="add room noise at this signal-to-noise ratio (dB), quiet mic level")
     p.add_argument("--json", default=str(DEFAULT_OUT))
     p.add_argument("--summary", nargs="?", const=str(DEFAULT_OUT))
     args = p.parse_args()
