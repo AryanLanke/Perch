@@ -195,3 +195,94 @@ def test_the_real_desktop_fronts_through_front_window(monkeypatch):
     desktop.user32 = desktop.kernel32 = desktop.dwmapi = None
     assert desktop.front(42) is True
     assert seen[0][1] == 42 and isinstance(seen[0][0], windows._Win32Front)
+
+
+# --- foreground_app(): what's in front (plan.md B4) --------------------------------------------------
+
+class FrontDesk:
+    """A desktop with one window in front, how big it is and where its program lives."""
+
+    def __init__(self, w, *, full=False, path="", boom=False):
+        self.w, self.full, self.path, self.boom = w, full, path, boom
+
+    def foreground(self):
+        if self.boom:
+            raise OSError("user32 went away")
+        return self.w
+
+    def is_full_screen(self, hwnd):
+        return self.full
+
+    def exe_path(self, pid):
+        return self.path
+
+
+def front(exe, title, *, full=False, path="", maximised=False, cls="", mic=False):
+    from red.windows import Window, foreground_app
+    w = Window(9, 99, exe, title, (0, 0, 10, 10), False, maximised, cls)
+    return foreground_app(FrontDesk(w, full=full, path=path), mic_busy=lambda: mic)
+
+
+def test_each_kind_of_window_is_told_apart():
+    assert front("Code.exe", "plan.md - red - Visual Studio Code").kind == "editor"
+    assert front("WINWORD.EXE", "Essay.docx - Word").kind == "editor"
+    assert front("WindowsTerminal.exe", "PowerShell").kind == "terminal"
+    assert front("chrome.exe", "Crazy (Official Video) - YouTube").kind == "browser"
+    assert front("explorer.exe", "Downloads").kind == "other"
+    assert front("explorer.exe", "", cls="Progman").kind == "desktop"
+
+
+def test_calls_are_seen_by_title_or_by_the_microphone():
+    assert front("Zoom.exe", "Zoom Meeting").kind == "call"
+    assert front("ms-teams.exe", "Meeting with Sam | Microsoft Teams").kind == "call"
+    assert front("msedge.exe", "Meet - abc-defg-hij - Microsoft Edge").kind == "call"
+    assert front("Discord.exe", "#general | Friends - Discord").kind == "other"
+    assert front("Discord.exe", "#general | Friends - Discord", mic=True).kind == "call"
+    # Another app with the mic doesn't make a browser or an editor a call
+    assert front("chrome.exe", "Docs", mic=True).kind == "browser"
+
+
+def test_a_mail_being_written_is_mail_compose():
+    assert front("OUTLOOK.EXE", "Untitled - Message (HTML)").kind == "mail_compose"
+    assert front("thunderbird.exe", "Write: (no subject) - Thunderbird").kind == "mail_compose"
+    assert front("chrome.exe", "Compose Mail - me@example.com - Gmail").kind == "mail_compose"
+    # Reading the inbox, or a thread whose subject starts "Re:", is not writing
+    assert front("OUTLOOK.EXE", "Inbox - me@example.com - Outlook").kind == "other"
+    assert front("chrome.exe", "Re: lunch - me@example.com - Gmail").kind == "browser"
+
+
+def test_games_are_found_by_their_folder_or_by_covering_the_screen():
+    steam = r"d:\steam\steamapps\common\hades\x64\hades.exe"
+    assert front("hades.exe", "Hades", path=steam).kind == "game"           # windowed, still a game
+    assert front("eldenring.exe", "ELDEN RING", full=True).kind == "game"  # unknown program, full screen
+    assert front("javaw.exe", "Minecraft 1.21").kind == "game"
+
+
+def test_full_screen_that_isnt_a_game():
+    video = front("chrome.exe", "Crazy - YouTube", full=True)
+    assert video.kind == "full_screen" and video.full_screen and video.busy
+    slides = front("vlc.exe", "film.mkv - VLC media player", full=True)
+    assert slides.kind == "full_screen"
+    # F11 in VS Code is still the editor, but full screen
+    code = front("Code.exe", "plan.md - Visual Studio Code", full=True)
+    assert code.kind == "editor" and code.full_screen and code.busy
+    # A maximised browser under a taskbar that hides itself is not full screen
+    maxed = front("chrome.exe", "News", full=True, maximised=True)
+    assert maxed.kind == "browser" and not maxed.full_screen and not maxed.busy
+
+
+def test_nothing_known_in_front_is_none_and_never_raises():
+    from red.windows import ForegroundApp, Window, foreground_app
+    assert foreground_app(FrontDesk(None)) == ForegroundApp("none")
+    assert foreground_app(FrontDesk(Window(1, 2, "a.exe", "A"), boom=True)).kind == "none"
+    # A plain fake desktop without is_full_screen / exe_path still works
+    class Bare:
+        def foreground(self):
+            return Window(1, 2, "code.exe", "x")
+    assert foreground_app(Bare()).kind == "editor"
+
+
+def test_the_real_desktop_can_say_full_screen_and_the_program_path():
+    from red.windows import Win32Desktop
+    for name in ("is_full_screen", "exe_path", "monitor_rect"):
+        assert callable(getattr(Win32Desktop, name, None)), name

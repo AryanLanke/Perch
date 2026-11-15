@@ -153,31 +153,12 @@ def carry_box(width: float, height: float, grab_x: float, grab_y: float) -> tupl
 
 
 def fullscreen_app_in_front() -> bool:
-    """True when the window in front covers its whole monitor (a game, a video, a presentation)."""
+    """True when the companion should stay out of the way: a game in front (even windowed), or any
+    window covering its whole monitor (a video, a presentation). red.windows.foreground_app() decides."""
     try:
-        import ctypes
-        from ctypes import wintypes
-        user32 = ctypes.windll.user32
-        hwnd = user32.GetForegroundWindow()
-        if not hwnd or hwnd in (user32.GetDesktopWindow(), user32.GetShellWindow()):
-            return False
-        name = ctypes.create_unicode_buffer(64)
-        user32.GetClassNameW(hwnd, name, 64)
-        if name.value in ("Progman", "WorkerW", "Shell_TrayWnd"):
-            return False
-        rect = wintypes.RECT()
-        user32.GetWindowRect(hwnd, ctypes.byref(rect))
-
-        class MONITORINFO(ctypes.Structure):
-            _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT),
-                        ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
-        info = MONITORINFO()
-        info.cbSize = ctypes.sizeof(MONITORINFO)
-        monitor = user32.MonitorFromWindow(hwnd, 2)
-        if not user32.GetMonitorInfoW(monitor, ctypes.byref(info)):
-            return False
-        m = info.rcMonitor
-        return rect.left <= m.left and rect.top <= m.top and rect.right >= m.right and rect.bottom >= m.bottom
+        from ..windows import foreground_app
+        app = foreground_app()
+        return app.full_screen or app.kind == "game"
     except Exception:  # noqa: BLE001 - not Windows, or the call failed: never hide by mistake
         return False
 
