@@ -10,7 +10,7 @@ from test_replay import RouteLLM
 
 def test_the_table_has_every_measure_of_the_plan():
     keys = [m.key for m in score.measures()]
-    assert len(keys) == 17 == len(set(keys))
+    assert len(keys) == 26 == len(set(keys))
 
 
 @pytest.mark.parametrize("kind, goal, value, points", [
@@ -28,11 +28,30 @@ def test_unmeasured_counts_zero_but_the_measured_score_is_shown():
     assert s.total == 0 and s.of_measured is None
     s.get("dropped").value = 0
     s.get("requests_correct").value = 45
-    assert s.total == pytest.approx(round(10 * 1.5 / 17, 1))
+    assert s.total == pytest.approx(round(10 * 1.5 / 26, 1))
     assert s.of_measured == 7.5
     text = score.render(s)
     assert "| Requests dropped silently | 0 | 0 | met |" in text
     assert "comes with A4" in text and "not measured" in text
+
+
+def test_fill_from_footprint_loaded_and_unloaded():
+    s = score.Score(score.measures())
+    score.fill_from_footprint(s, {"procs": [{}], "loaded": True, "model": "qwen3.5:4b-q4_K_M", "plugged_in": True,
+                                  "ram_gb": 1.8, "commit_gb": 6.4, "vram_gb": 2.95, "free_ram_gb": 3.1})
+    assert s.get("idle_loaded_ram").met and s.get("idle_loaded_ram").note.startswith("qwen3.5")
+    assert s.get("idle_loaded_commit").value == 6.4 and not s.get("idle_loaded_commit").met
+    assert not s.get("idle_unloaded_ram").measured
+    s = score.Score(score.measures())
+    score.fill_from_footprint(s, {"procs": [{}], "loaded": False, "ram_gb": 0.5, "commit_gb": 1.4, "vram_gb": 0.0})
+    assert s.get("idle_unloaded_ram").met
+    s = score.Score(score.measures())
+    score.fill_from_footprint(s, {"procs": [{}], "loaded": False, "ram_gb": 0.5, "commit_gb": 1.4, "vram_gb": 0.3})
+    assert not s.get("idle_unloaded_ram").met                  # VRAM still held counts against it
+    s = score.Score(score.measures())
+    score.fill_from_footprint(s, {"procs": [], "loaded": False})   # no hidden Red: nothing measured
+    score.fill_from_footprint(s, None)
+    assert not any(s.get(k).measured for k in ("idle_loaded_ram", "idle_loaded_commit", "idle_unloaded_ram"))
 
 
 def test_fill_from_replay():

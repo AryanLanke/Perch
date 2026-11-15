@@ -126,7 +126,8 @@ def test_red_nightly_command_dispatches(monkeypatch, tmp_path):
 
 def _tree(tmp_path, replay=True, score=True):
     tree = tmp_path / "tree"
-    for f in ["tests/test_x.py", "red/sim/__main__.py", "installer/build.ps1", "installer/sandbox_test.ps1"] + \
+    for f in ["tests/test_x.py", "red/sim/__main__.py", "red/footprint.py", "installer/build.ps1",
+              "installer/sandbox_test.ps1"] + \
              (["tests/test_replay.py"] if replay else []) + (["red/score.py"] if score else []):
         (tree / f).parent.mkdir(parents=True, exist_ok=True)
         (tree / f).write_text("", encoding="utf-8")
@@ -157,7 +158,11 @@ def _outputs(home, unit="2660 passed, 208 skipped in 312.4s", unit_code=0, score
             {"name": "install", "ok": True}, {"name": "doctor", "ok": True}]}), encoding="utf-8-sig")
         return "staged: 2 of 2"
 
+    footprint = json.dumps({"loaded": True, "ram_gb": 3.7, "commit_gb": 9.63, "vram_gb": 3.88,
+                            "cpu_percent": 0.2, "plugged_in": True, "procs": [],
+                            "targets": [{"what": "committed, model loaded", "met": False}]})
     return {"test_replay.py": (0, "12 passed in 1.0s"), " pytest tests ": (unit_code, unit),
+            "red footprint": (0, footprint),
             "red score": (0, f"Red Score: {score}/10"), "red.sim": (0, sim),
             "build.ps1": (0, build), "sandbox_test.ps1": (0, install)}
 
@@ -178,6 +183,9 @@ def test_full_run_writes_report_and_numbers(tmp_path):
     assert all(s["status"] == "ok" for s in r["steps"]), r["steps"]
     assert steps["unit"]["numbers"] == {"passed": 2660, "skipped": 208}
     assert steps["score"]["numbers"] == {"score": 6.2}
+    assert steps["footprint"]["numbers"] == {"loaded": True, "ram_gb": 3.7, "commit_gb": 9.63, "vram_gb": 3.88,
+                                             "cpu_percent": 0.2, "plugged_in": True, "targets_met": False}
+    assert r["steps"][0]["name"] == "footprint"                      # the idle Red, before the rest wake it
     assert steps["sim"]["numbers"]["pass_rate"] == 0.5
     assert steps["installer-build"]["numbers"] == {"setup_mb": 3}
     assert steps["installer-test"]["numbers"]["mode"] == "staged"

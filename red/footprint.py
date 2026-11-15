@@ -384,10 +384,17 @@ def measure(home: Path, *, sample: float = 2.0, roots: dict[int, str] | None = N
     roots = roots if roots is not None else roots_from(home)
     if not roots:
         fp.notes.append("no hidden Red is running (no red.pid); start it with python -m red background")
+    fp.free_ram, fp.total_ram, fp.commit_used, fp.commit_limit = system_memory()
+    fp.plugged_in = plugged_in()
+    if not roots:
+        return fp
     k = _k32()
     procs = [fill(p, k) for p in snapshot()]
     fp.procs = tree(roots, procs)
-    if sample > 0 and fp.procs:
+    if not fp.procs:
+        fp.notes.append("Red's pid files name no running process; start it with python -m red background")
+        return fp
+    if sample > 0:
         t0, before = time.perf_counter(), {p.pid: p.cpu for p in fp.procs}
         time.sleep(sample)
         dt, n = time.perf_counter() - t0, os.cpu_count() or 1
@@ -399,8 +406,6 @@ def measure(home: Path, *, sample: float = 2.0, roots: dict[int, str] | None = N
     gpu = gpu_memory_by_pid()
     for p in fp.procs:
         p.vram, p.shared_gpu = gpu.get(p.pid, (0, 0))
-    fp.free_ram, fp.total_ram, fp.commit_used, fp.commit_limit = system_memory()
-    fp.plugged_in = plugged_in()
     nv = nvidia_total()
     if nv:
         fp.gpu_used, fp.gpu_total = nv

@@ -233,6 +233,26 @@ def _score_numbers(ctx: Context, log: str) -> dict:
     return {"score": float(m[-1])} if m else {}
 
 
+def _cmd_footprint(ctx: Context) -> list[str] | None:
+    if not (ctx.tree / "red" / "footprint.py").is_file():
+        return None
+    return [ctx.python, "-m", "red", "footprint", "--json", "--sample", "10"]
+
+
+def _footprint_numbers(ctx: Context, log: str) -> dict:
+    """What the idle hidden Red used before the other steps woke it (red/footprint.py)."""
+    start = log.find("{")
+    try:
+        d = json.loads(log[start:log.rfind("}") + 1]) if start >= 0 else {}
+    except ValueError:
+        return {}
+    keys = ("loaded", "ram_gb", "commit_gb", "vram_gb", "cpu_percent", "plugged_in")
+    out = {k: d[k] for k in keys if k in d}
+    if d.get("targets"):
+        out["targets_met"] = all(t.get("met") for t in d["targets"])
+    return out
+
+
 def _cmd_sim(ctx: Context) -> list[str] | None:
     if not (ctx.tree / "red" / "sim" / "__main__.py").is_file():
         return None
@@ -306,6 +326,7 @@ def _install_numbers(ctx: Context, log: str) -> dict:
 
 
 STEPS: list[Step] = [
+    Step("footprint", "what the idle Red uses of the PC", _cmd_footprint, 2, numbers=_footprint_numbers),
     Step("unit", "the full unit suite", lambda ctx: _pytest(ctx, "tests"), 90,
          numbers=lambda ctx, log: _pytest_counts(log)),
     Step("replay", "the user's real sentences", _cmd_replay, 20, numbers=lambda ctx, log: _pytest_counts(log)),
@@ -433,6 +454,9 @@ def worse(now: dict, before: dict | None) -> list[str]:
         if "first_word_median" in n and "first_word_median" in p and \
                 n["first_word_median"] > p["first_word_median"] * 1.1 + 0.05:
             lines.append(f"first word {n['first_word_median']:.2f} s median (was {p['first_word_median']:.2f} s)")
+        if n.get("commit_gb") and p.get("commit_gb") and n.get("loaded") == p.get("loaded") and \
+                n["commit_gb"] > p["commit_gb"] * 1.1 + 0.1:
+            lines.append(f"the idle Red commits {n['commit_gb']:.2f} GB (was {p['commit_gb']:.2f} GB)")
         if "setup_mb" in n and "setup_mb" in p and n["setup_mb"] > p["setup_mb"] * 1.05:
             lines.append(f"Red-Setup.exe {n['setup_mb']} MB (was {p['setup_mb']} MB)")
     return lines

@@ -93,6 +93,20 @@ def measures() -> list[Measure]:
                 "zero", 0, "", "A4"),
         Measure("soak", "Soak: crashes / memory growth over 8 h", "0 / < 10%", "zero", 0, "", "B7"),
         Measure("install", "Clean install -> companion talking", "<= 10 min", "max", 10, "min", "B1"),
+        Measure("idle_loaded_ram", "Red idle, model loaded, all its processes: RAM in use", "<= 2 GB",
+                "max", 2.0, "GB", "A2c"),
+        Measure("idle_loaded_commit", "Red idle, model loaded, all its processes: committed", "<= 4 GB",
+                "max", 4.0, "GB", "A2c"),
+        Measure("idle_unloaded_ram", "Red idle, model unloaded: RAM in use (and 0 VRAM)", "<= 0.6 GB, 0 VRAM",
+                "max", 0.6, "GB", "A2c"),
+        Measure("cpu_hour", "Red's CPU over 1 h of other talk near the mic", "<= 2% average", "max", 2.0, "%", "A2c"),
+        Measure("vram_back", "VRAM given back when a game or full-screen app is in front", "<= 10 s",
+                "max", 10.0, "s", "A2c"),
+        Measure("first_word_unloaded", "First word after an unload", "<= 2.5 s", "max", 2.5, "s", "A2c"),
+        Measure("workload", "A fixed PC workload with Red idle vs. no Red", "<= 5% slower", "max", 5.0, "%", "A2c"),
+        Measure("hands", "Hands: \"type X in Y and press Enter\", now and at a set time (simulator, fake desk)",
+                ">= 95% right; 0 typed into the wrong window", "min", 95, "%", "A6b"),
+        Measure("i_cant", "\"I can't\" for something a tool can do", "0", "zero", 0, "", "A6b"),
     ]
 
 
@@ -159,6 +173,28 @@ def fill_from_lite(score: Score, home: Path) -> None:
               f"(path {'/'.join(paths) or '?'}; bench --lite-run)")
 
 
+def fill_from_footprint(score: Score, fp: dict | None) -> None:
+    """The footprint rows from `python -m red footprint` (red/footprint.py Footprint.to_dict()).
+
+    Taken before the score's own lines, so it is the idle Red. A loaded model fills the loaded rows,
+    an unloaded one the unloaded row; no hidden Red fills nothing.
+    """
+    if not fp or not fp.get("procs"):
+        return
+    power = "plugged in" if fp.get("plugged_in") else "on battery" if fp.get("plugged_in") is False else "power ?"
+    if fp.get("loaded"):
+        m = score.get("idle_loaded_ram")
+        m.value, m.note = round(fp["ram_gb"], 2), f"{fp.get('model') or 'model'} loaded, {power}"
+        m = score.get("idle_loaded_commit")
+        m.value = round(fp["commit_gb"], 2)
+        m.note = f"VRAM {fp.get('vram_gb', 0):.2f} GB; the PC had {fp.get('free_ram_gb', 0):.1f} GB RAM free"
+    else:
+        m = score.get("idle_unloaded_ram")
+        vram = fp.get("vram_gb") or 0.0
+        m.value = round(fp["ram_gb"] + vram, 2)          # VRAM still held counts against it
+        m.note = f"RAM {fp['ram_gb']:.2f} GB + VRAM {vram:.2f} GB, {power}"
+
+
 def render(score: Score) -> str:
     lines = [f"# Red Score {score.when}", "",
              f"**{score.total} / 10** ({sum(m.measured for m in score.measures)} of {len(score.measures)} "
@@ -204,6 +240,15 @@ def run(*, offline_only: bool = False, big: bool = False, persona: bool = False,
     out_dir = Path(out_root or home / "cache" / "score") / now.strftime("%Y-%m-%d-%H%M")
     out_dir.mkdir(parents=True, exist_ok=True)
     score = Score(measures(), when=now.strftime("%Y-%m-%d %H:%M"))
+    try:                                   # the idle Red first, before this run's lines wake the model
+        from .footprint import measure
+        fp = measure(home, sample=5.0).to_dict()
+        score.details["footprint"] = fp
+        fill_from_footprint(score, fp)
+        say(f"Footprint: {fp['ram_gb']:.2f} GB RAM in use, {fp['commit_gb']:.2f} GB committed, "
+            f"{fp['vram_gb']:.2f} GB VRAM, model {'loaded' if fp['loaded'] else 'not loaded'}")
+    except Exception as e:  # noqa: BLE001 - a side measure that fails is "not measured"
+        say(f"  (footprint failed: {type(e).__name__}: {e})")
     lines = replay.load()
 
     say(f"Replay without a model: {len(lines)} lines...")
