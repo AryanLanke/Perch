@@ -46,6 +46,20 @@ def test_fill_from_replay():
     assert s.get("first_word").value == 1.5
 
 
+def test_fill_from_lite_reads_the_newest_lite_run(tmp_path):
+    s = score.Score(score.measures())
+    score.fill_from_lite(s, tmp_path)                       # no Lite run yet: not measured
+    assert not s.get("first_word_lite").measured
+    for name, median in (("lite-2026-11-14-1932", 3.89), ("lite-2026-11-15-0900", 2.1)):
+        (tmp_path / "cache" / "bench" / name).mkdir(parents=True)
+        (tmp_path / "cache" / "bench" / name / "lite.json").write_text(json.dumps(
+            {"first_word_median": median, "lines": 10, "model": "qwen2.5:3b", "when": name[5:],
+             "rows": [{"via": "one"}]}), encoding="utf-8")
+    score.fill_from_lite(s, tmp_path)
+    m = s.get("first_word_lite")
+    assert m.value == 2.1 and m.met and "path one" in m.note
+
+
 @pytest.fixture
 def few_lines(monkeypatch):
     lines = [replay.Line(said="Can you open my downloads folder please", want=["open_folder"], source="t"),

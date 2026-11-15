@@ -143,6 +143,22 @@ def fill_from_replay(score: Score, offline: dict | None, model: dict | None) -> 
                       "sentence handed to the voice; no Whisper or TTS time)")
 
 
+def fill_from_lite(score: Score, home: Path) -> None:
+    """"First word, Lite tier" from the newest full Lite run (python -m red bench --lite-run, red/bench.py).
+    That run takes minutes on the CPU, so the score reads its result instead of running it."""
+    from .bench import latest_lite
+    lite = latest_lite(home)
+    if not lite or lite.get("first_word_median") is None:
+        return
+    rows = lite.get("rows") or []
+    paths = sorted({r.get("via") or "?" for r in rows})
+    m = score.get("first_word_lite")
+    m.value = float(lite["first_word_median"])
+    m.note = (f"median of {lite.get('lines', len(rows))} talk lines with hearing and voice, "
+              f"{lite.get('model', '?')} on the CPU, run {str(lite.get('when', '?'))[:16]} "
+              f"(path {'/'.join(paths) or '?'}; bench --lite-run)")
+
+
 def render(score: Score) -> str:
     lines = [f"# Red Score {score.when}", "",
              f"**{score.total} / 10** ({sum(m.measured for m in score.measures)} of {len(score.measures)} "
@@ -245,6 +261,7 @@ def run(*, offline_only: bool = False, big: bool = False, persona: bool = False,
                 m = score.get("persona_blind")
                 m.value, m.note = value, why
     fill_from_replay(score, off_sum, model_sum)
+    fill_from_lite(score, home)
     (out_dir / "score.json").write_text(json.dumps(score.to_dict(), indent=1, ensure_ascii=False), encoding="utf-8")
     (out_dir / "score.md").write_text(render(score), encoding="utf-8")
     score.details["out_dir"] = str(out_dir)
