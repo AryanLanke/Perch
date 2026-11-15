@@ -323,6 +323,19 @@ Ollama's one cache every turn. **The one call** (`red/understand.py`, A2) ended 
 the companion, the tools) and the conversation sent as turns that are only ever added to, so a turn re-reads only
 what is new: 0.16 to 0.22 s for 5,500 to 6,400 tokens, and the first sentence 0.8 to 0.94 s in a warm conversation.
 
+**Light on the PC** (plan.md 1g; `python -m red footprint`, `red/footprint.py`): Red's own Ollama chats on a
+text-only entry of a vision model (`text_only_tag`: the same blobs without the projector; images go to the full
+model with a 1-minute keep-alive) and gets `OWN_OLLAMA_OPTIONS` (`num_batch` 512, `use_mmap`) plus `runner_env()`
+(a 1 GiB prompt cache, 4 checkpoints). Everyone who talks to that model (the sim, the evals, the bench) sends the
+same entry and options, or Ollama reloads it. `red/light.py` (`RunnerTrim` on a `Watch` thread) empties a new
+runner's working set once its load settles, only when the weights are in VRAM. `red/__init__.py` sets
+`OPENBLAS_NUM_THREADS=1` (numpy's import committed 0.49 GB), and the hotkey watcher imports `red/hotkeys.py`, never
+`red.listener`. On Windows every byte in VRAM is also charged as commit, so a loaded runner commits at least its
+VRAM. Measured 2026-11-15 (A2c): all of Red 4.59 GB committed (9.0 GB on 11-14), 0.63 GB of RAM in use. How long
+the model stays loaded is the user's choice in the first-run wizard ("Faster answers or a lighter PC?",
+`RED_KEEP_LOADED`: always, 15m, 5m, talking; not set: 15 minutes with a graphics card, 5 without); the unload
+rules themselves (idle, a game or full screen in front through `foreground_app()`, another GPU app) are A2c2.
+
 What scales with the tier:
 - The model, the context size and the number of tool groups the router sees (two-step routing keeps the router prompt about 1.5k tokens, which small models need).
 - How much the gate and fast path answer without a model (more on Lite).
