@@ -453,6 +453,9 @@ class Learner:
         self._quiet = quiet
         self.idle = idle
         self.poll = poll
+        # False while the model's memory is given back (red/light.py ModelHold.wanted): learning would
+        # load it again, in the middle of a game. The sentences wait on disk for the next time.
+        self.allowed: Callable[[], bool] = lambda: True
         self._lock = threading.Lock()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -519,7 +522,7 @@ class Learner:
     def _run(self) -> None:
         while not self._stop.wait(self.poll):
             try:
-                if self.pending() and self._quiet() >= self.idle:
+                if self.pending() and self._quiet() >= self.idle and self.allowed():
                     self.learn_now()
             except Exception:  # noqa: BLE001 - memory is a nice-to-have, never a crash
                 log.exception("Memory learner failed")

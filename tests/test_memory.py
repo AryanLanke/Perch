@@ -276,6 +276,28 @@ def test_the_learner_runs_only_when_idle(memory):
     assert [f.text for f in memory.facts()] == ["I'm learning Rust."]
 
 
+def test_the_learner_waits_while_the_model_is_given_back(memory):
+    import threading
+    llm = ChatLLM()
+    llm.replies = [["I'm learning Rust."]]
+    loaded = [False]
+    learner = mem.Learner(memory, llm, quiet=lambda: 99.0, idle=20.0, poll=0.01)
+    learner.allowed = lambda: loaded[0]
+    learner.note("I'm learning Rust these days")
+    thread = threading.Thread(target=learner._run, daemon=True)
+    thread.start()
+    threading.Event().wait(0.1)
+    assert llm.calls == [] and learner.pending()               # it would load the model mid-game
+    loaded[0] = True
+    for _ in range(100):
+        if memory.facts():
+            break
+        threading.Event().wait(0.02)
+    learner.stop()
+    thread.join(1)
+    assert [f.text for f in memory.facts()] == ["I'm learning Rust."]
+
+
 def test_pending_survives_a_restart(memory):
     mem.Learner(memory, None, quiet=lambda: 0).note("my exam is on Friday the 20th")
     assert mem.Learner(memory, None, quiet=lambda: 0).pending() == ["my exam is on Friday the 20th"]

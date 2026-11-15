@@ -575,6 +575,9 @@ class VoiceApp:
         self.model_hold = hold
         hold.busy = self.model_busy
         hold.load = self.reload_model
+        learner = getattr(self.chat, "learner", None)
+        if learner is not None:
+            learner.allowed = hold.wanted       # learning from the chat would load the model again
 
     def model_wanted(self) -> bool:
         hold = self.model_hold
