@@ -161,7 +161,7 @@ def watch(home: Path, *, hotkey: str, runner: Callable = subprocess.run,
     acts when Red is down (the pid file says so). Every WATCHDOG_SECONDS it also
     starts a crashed Red again (`Watchdog`). A second watcher is refused.
     """
-    from .listener import normalize_hotkey
+    from .hotkeys import normalize_hotkey   # not .listener: that loads numpy and audio
     try:
         key = normalize_hotkey(hotkey)
     except ValueError as e:

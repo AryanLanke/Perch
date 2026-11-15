@@ -154,3 +154,59 @@ def test_the_sim_client_talks_to_the_model_as_red_does(monkeypatch):
     monkeypatch.setattr(ollama, "listed", lambda port: {"qwen3.5:4b-q4_K_M"})
     c = ollama.client(5)
     assert c.model == "qwen3.5:4b-q4_K_M" and c.vision_model is None
+
+
+_IMPORT_PROBE = """
+import os, sys
+import red, numpy
+print(os.environ.get("OPENBLAS_NUM_THREADS"))
+if sys.platform == "win32":
+    import ctypes
+    from ctypes import wintypes
+    class PMC(ctypes.Structure):
+        _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD)] + [
+            (n, ctypes.c_size_t) for n in "abcdefghi"]
+    pmc = PMC(); pmc.cb = ctypes.sizeof(PMC)
+    ctypes.windll.psapi.GetProcessMemoryInfo(wintypes.HANDLE(-1), ctypes.byref(pmc), pmc.cb)
+    print(pmc.i)   # PrivateUsage
+"""
+
+
+def _probe(env_value: str | None):
+    import os
+    import subprocess
+    import sys
+    env = {k: v for k, v in os.environ.items() if k != "OPENBLAS_NUM_THREADS"}
+    if env_value is not None:
+        env["OPENBLAS_NUM_THREADS"] = env_value
+    out = subprocess.run([sys.executable, "-c", _IMPORT_PROBE], env=env,
+                         capture_output=True, text=True, timeout=60, check=True).stdout.split()
+    return out
+
+
+def test_importing_red_keeps_numpy_to_one_blas_thread():
+    # 16 OpenBLAS threads commit 0.49 GB on import (Ryzen 7, 2026-11-15); one commits about 9 MB.
+    out = _probe(None)
+    assert out[0] == "1"
+    if len(out) > 1:
+        assert int(out[1]) < 200 * 2**20
+
+
+def test_the_users_own_blas_threads_win():
+    assert _probe("3")[0] == "3"
+
+
+def test_the_hotkey_watcher_loads_no_numpy_or_audio():
+    # It runs all day next to Red; with numpy it committed 0.5 GB (plan.md A2c step 5).
+    import subprocess
+    import sys
+    code = ("import sys, red.__main__, red.background, red.hotkeys; "
+            "print(sorted(m for m in ('numpy', 'sounddevice', 'onnxruntime', 'faster_whisper') if m in sys.modules))")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60, check=True)
+    assert out.stdout.strip() == "[]"
+
+
+def test_the_listener_still_offers_normalize_hotkey():
+    from red import hotkeys, listener
+    assert listener.normalize_hotkey is hotkeys.normalize_hotkey
+    assert hotkeys.normalize_hotkey("Ctrl+Alt+R") == "<ctrl>+<alt>+r"

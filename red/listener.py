@@ -35,6 +35,7 @@ import numpy as np
 from red import events
 from red.audio import AudioError, Microphone, PinnedFiles, to_int16
 from red.config import red_home
+from red.hotkeys import normalize_hotkey  # noqa: F401 - kept importable from here
 from red.llm import Asset
 
 log = logging.getLogger(__name__)
@@ -60,25 +61,6 @@ DEFAULT_THRESHOLD = 0.5
 DEFAULT_HOTKEY = "<ctrl>+<alt>+r"
 DEFAULT_MIC_HOTKEY = "<ctrl>+<alt>+m"      # microphone off / on
 WAKE_BLOCK_SECONDS = 0.08      # openWakeWord works on 80 ms frames (1280 samples)
-
-_MODIFIERS = {"ctrl", "control", "alt", "shift", "cmd", "win", "super", "alt_gr"}
-_ALIASES = {"control": "ctrl", "win": "cmd", "super": "cmd", "windows": "cmd", "escape": "esc",
-            "return": "enter", "del": "delete"}
-
-
-def normalize_hotkey(text: str) -> str:
-    """'Ctrl+Alt+R' or '<ctrl>+<alt>+r' -> pynput's '<ctrl>+<alt>+r'."""
-    parts = [p.strip().strip("<>").lower() for p in text.split("+")]
-    if not parts or any(not p for p in parts):
-        raise ValueError(f"Invalid hotkey {text!r}; use something like Ctrl+Alt+R")
-    out = []
-    for p in parts:
-        p = _ALIASES.get(p, p)
-        out.append(p if len(p) == 1 else f"<{p}>")
-    if len(out) < 2 or not all(o.strip("<>") in _MODIFIERS for o in out[:-1]):
-        raise ValueError(f"Invalid hotkey {text!r}; use one or more modifiers and a key, like Ctrl+Alt+R")
-    return "+".join(out)
-
 
 def resolve_wakeword(wakeword: str) -> str:
     """'Hey Red' -> 'hey_red'. A path to an .onnx file is returned as is."""
