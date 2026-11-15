@@ -133,6 +133,9 @@ class Settings:
     # "Did you say 'date', or 'tell'?" when Whisper is unsure of a word that matters (red/unsure.py).
     # RED_ASK_WHEN_UNSURE=off never asks.
     ask_when_unsure: bool = True
+    # Hearing in context: what Red said a moment ago goes to Whisper as the text before your words
+    # (red/stt.py context_prompt). RED_HEAR_IN_CONTEXT=off hears every sentence on its own.
+    hear_in_context: bool = True
     # How long the language model stays loaded after the last words (red/light.py ModelHold):
     # always, talking, or a time like 15m. "" is the tier's default (15m with a graphics card, 5m without).
     keep_loaded: str = ""
@@ -328,6 +331,7 @@ def load_settings(home: Path | None = None) -> Settings:
         chat_first=(_env("RED_CHAT_FIRST") or "on").lower() not in {"off", "0", "false", "no"},
         one_call=(_env("RED_ONE_CALL") or "on").lower() not in {"off", "0", "false", "no"},
         ask_when_unsure=(_env("RED_ASK_WHEN_UNSURE") or "on").lower() not in {"off", "0", "false", "no"},
+        hear_in_context=(_env("RED_HEAR_IN_CONTEXT") or "on").lower() not in {"off", "0", "false", "no"},
         keep_loaded=_keep_loaded(),
     )
 

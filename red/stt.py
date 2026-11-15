@@ -115,6 +115,47 @@ def default_beam(model: str) -> int:
     return DEFAULT_BEAM.get(model, 1)
 
 
+# Hearing in context (A2e2, plan.md A2e step 6): what Red just said goes to Whisper as the text before
+# the user's words (initial_prompt, after the hotwords), the way Wispr Flow uses context: an answer to
+# "What's on your mind?" is "I don't want to tell you", not "I don't wanna date you". Only the end of
+# Red's line (the words nearest the answer), and only a line said a moment ago.
+CONTEXT_WORDS = 30
+# A transcript that repeats this many words of the prompt in a row was read back from it, not heard
+# (the multilingual small read its hotwords back, A2e): decoded again without the prompt.
+READ_BACK_RUN = 4
+
+_WORD = re.compile(r"[a-z0-9']+")
+
+
+def context_prompt(context: str | None) -> str | None:
+    """Red's last line as Whisper's prompt: the last CONTEXT_WORDS words, one line, or None."""
+    words = " ".join(str(context or "").split()).split(" ")
+    words = [w for w in words if w]
+    return " ".join(words[-CONTEXT_WORDS:]) or None
+
+
+def reads_back(text: str, prompt: str | None, run: int = READ_BACK_RUN) -> bool:
+    """True when `text` holds `run` or more words of `prompt` in a row (or, when shorter, is three or
+    more of them in a row and nothing else): Whisper copied the prompt instead of hearing the clip. A
+    one- or two-word answer that repeats Red's words ("tell", "the lo-fi one") is an answer."""
+    if not prompt or not text:
+        return False
+    said = _WORD.findall(text.lower())
+    given = _WORD.findall(prompt.lower())
+    if not said or not given:
+        return False
+    best = 0
+    prev = [0] * (len(given) + 1)
+    for a in said:
+        cur = [0] * (len(given) + 1)
+        for j, b in enumerate(given, 1):
+            if a == b:
+                cur[j] = prev[j - 1] + 1
+                best = max(best, cur[j])
+        prev = cur
+    return best >= min(run, len(said)) and best >= 3
+
+
 HYPOTHESES = 5      # the beam's hypotheses kept by hear() (beam 5 holds 5; greedy decoding has 1)
 
 
@@ -471,8 +512,24 @@ class Transcriber:
         return command_vocabulary(*base, *names)
 
     def _run(self, audio: np.ndarray, full: bool = False, hypotheses: bool = False,
-             words: bool = False) -> Heard:
+             words: bool = False, context: str | None = None) -> Heard:
+        prompt = context_prompt(context)
+        heard = self._decode(audio, full, hypotheses, words, prompt)
+        if prompt and reads_back(heard.text, prompt):
+            # Red's words, back: either the user picked from them ("in an hour" to "now, or in an
+            # hour?"; 15 of 16 here) or Whisper copied the prompt (1 of 16: a noisy "Pune." heard as
+            # "a happy one"). Heard without the prompt, a real answer still holds them.
+            plain = self._decode(audio, full, hypotheses, words, None)
+            if not reads_back(plain.text, prompt):
+                log.info("Whisper read Red's last line back (%r); heard %r without it.", heard.text, plain.text)
+                return plain
+        return heard
+
+    def _decode(self, audio: np.ndarray, full: bool, hypotheses: bool, words: bool,
+                prompt: str | None) -> Heard:
         extra = {"max_new_tokens": self.max_new_tokens} if self.max_new_tokens else {}
+        if prompt:
+            extra["initial_prompt"] = prompt
         # Hypotheses and word probabilities only within one 30 s window: with word_timestamps
         # faster-whisper moves on to the end of the last word and decodes what's left of the clip
         # again, and on the silence after a command it makes things up ("Thank you.", "See you next
@@ -505,7 +562,7 @@ class Transcriber:
         text = " ".join(" ".join(s.text.strip() for s in segments).split())
         if self.fit_window and not full and looks_looped(text) and audio.size / SAMPLE_RATE < MAX_SHORT_WINDOW_SECONDS:
             log.info("Whisper repeated itself with a short window; running again with the full one.")
-            return self._run(audio, full=True, hypotheses=hypotheses, words=words)
+            return self._decode(audio, True, hypotheses, words, prompt)
         heard_words = tuple(Word(w.word.strip(), float(w.probability))
                             for s in segments for w in (getattr(s, "words", None) or ()) if w.word.strip())
         logprobs = [s.avg_logprob for s in segments if getattr(s, "avg_logprob", None) is not None]
@@ -546,13 +603,15 @@ class Transcriber:
             self._fall_back_to_cpu(e)
             return self._run(audio, **kinds)
 
-    def transcribe(self, audio) -> str:
-        """16 kHz mono audio -> text. Empty audio gives an empty string."""
-        return self._guarded(audio).text
+    def transcribe(self, audio, *, context: str | None = None) -> str:
+        """16 kHz mono audio -> text. Empty audio gives an empty string. `context`: what Red just said
+        (see CONTEXT_WORDS)."""
+        return self._guarded(audio, context=context).text
 
-    def hear(self, audio, *, words: bool = WORD_PROBABILITIES) -> Heard:
+    def hear(self, audio, *, words: bool = WORD_PROBABILITIES, context: str | None = None) -> Heard:
         """16 kHz mono audio -> the text and how sure Whisper is of it: the beam's other readings
         (free) and, with `words`, each word's probability (+120 ms a sentence for small.en on 4 CPU
         threads, +9 ms for turbo on the GPU). red/unsure.py asks about a word it isn't sure of
-        instead of answering the wrong sentence."""
-        return self._guarded(audio, hypotheses=True, words=words)
+        instead of answering the wrong sentence. `context`: what Red just said, heard as the text
+        before the clip (never read back: see reads_back)."""
+        return self._guarded(audio, hypotheses=True, words=words, context=context)

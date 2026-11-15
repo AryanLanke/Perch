@@ -31,8 +31,10 @@ class FakeTranscriber:
 
     def __init__(self, *texts, error=None):
         self.texts, self.error, self.loaded = list(texts), error, False
+        self.contexts: list = []          # what Red had just said, per transcription (red/stt.py)
 
-    def transcribe(self, audio):
+    def transcribe(self, audio, context=None):
+        self.contexts.append(context)
         if self.error:
             raise self.error
         return self.texts.pop(0)
@@ -706,9 +708,9 @@ class CountingTranscriber(FakeTranscriber):
         super().__init__(*texts)
         self.calls = 0
 
-    def transcribe(self, audio):
+    def transcribe(self, audio, context=None):
         self.calls += 1
-        return super().transcribe(audio)
+        return super().transcribe(audio, context)
 
 
 def test_the_pause_check_transcript_is_used_once(world, caplog):
@@ -1088,13 +1090,14 @@ def test_fillers_and_self_corrections_are_cleaned_before_anything_runs(world):
 class HearingTranscriber(FakeTranscriber):
     """A transcriber with hear(): each text may be a red.unsure.Heard with word probabilities."""
 
-    def hear(self, audio):
+    def hear(self, audio, context=None):
         from red.unsure import Heard
+        self.contexts.append(context)
         item = self.texts.pop(0)
         return item if isinstance(item, Heard) else Heard(item)
 
-    def transcribe(self, audio):
-        return self.hear(audio).text
+    def transcribe(self, audio, context=None):
+        return self.hear(audio, context).text
 
     def hotwords_text(self):
         return "Aryan, Red, Remy, Asha"
@@ -1156,6 +1159,42 @@ def test_ask_when_unsure_off_never_asks(world, monkeypatch):
     world["llm"].replies["Open my uploads."] = {"tool": "none", "args": {"reply": "Which folder is that?"}}
     app.handle("hotkey")
     assert speaker.said == ["Which folder is that?"]
+
+
+# --- hearing in context (A2e2, plan.md A2e step 6) ------------------------------------------
+
+def test_the_question_red_asked_helps_whisper_hear_the_answer(world):
+    ears = HearingTranscriber(misheard_uploads(), "Downloads.")
+    app, speaker, *_ = make_app(world, transcriber=ears)
+    app.handle("hotkey")
+    app.handle("hotkey")
+    assert ears.contexts[0] is None                        # nothing said yet
+    assert ears.contexts[-1] == "Did you say “uploads”, or “downloads”?"
+
+
+def test_a_line_said_long_ago_is_not_context(world):
+    ears = HearingTranscriber("Open my downloads.", "Open my documents.")
+    app, speaker, *_ = make_app(world, transcriber=ears)
+    app.handle("hotkey")
+    app._spoke_at -= cli.CONTEXT_SECONDS + 1
+    app.handle("hotkey")
+    assert ears.contexts == [None, None]
+
+
+def test_hearing_in_context_off(world, monkeypatch):
+    monkeypatch.setenv("RED_HEAR_IN_CONTEXT", "off")
+    ears = HearingTranscriber(misheard_uploads(), "Downloads.")
+    app, speaker, *_ = make_app(world, transcriber=ears, settings=load_settings(world["home"]))
+    app.handle("hotkey")
+    app.handle("hotkey")
+    assert ears.contexts == [None, None]
+
+
+def test_a_transcriber_without_hear_gets_the_context_too(world):
+    app, speaker, *_ = make_app(world, "Open my downloads.", "Open my documents.")
+    app.handle("hotkey")
+    app.handle("hotkey")
+    assert app.voice.transcriber.contexts == [None, "Opening Downloads."]
 
 
 def test_a_transcriber_without_hear_never_asks(world):

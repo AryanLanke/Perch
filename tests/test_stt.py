@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 import red.audio as audio
+import red.stt as stt
 from red.stt import (BASE_VOCABULARY, MAX_VOCABULARY_CHARS, WHISPER_MODELS, Transcriber,
                      command_vocabulary, fix_names, read_vocabulary)
 from voice_fakes import FakeWhisper, fake_download, tone
@@ -295,3 +296,66 @@ def test_looping_transcripts_are_spotted():
     assert looks_looped("What's the weather // // // // // //")
     assert not looks_looped("Hey Red red open YouTube")
     assert not looks_looped("")
+
+
+# --- hearing in context (A2e2, plan.md A2e step 6) -------------------------------------
+
+class ContextWhisper(FakeWhisper):
+    """Hears `with_prompt` when given an initial_prompt and `without` when not."""
+
+    def __init__(self, path, device, compute_type, with_prompt, without):
+        super().__init__(path, device, compute_type)
+        self.with_prompt, self.without = with_prompt, without
+
+    def transcribe(self, audio, **kwargs):
+        self.text = self.with_prompt if kwargs.get("initial_prompt") else self.without
+        return super().transcribe(audio, **kwargs)
+
+
+def context_transcriber(tmp_path, with_prompt, without):
+    t = Transcriber(tmp_path, device="cpu", cuda_check=lambda: False, hotwords="Red, Remy",
+                    model_factory=lambda p, d, c: ContextWhisper(p, d, c, with_prompt, without))
+    return t
+
+
+def test_reds_last_line_goes_to_whisper_after_the_hotwords(tmp_path):
+    t = context_transcriber(tmp_path, "I don't want to tell you.", "I don't wanna date you.")
+    assert t.transcribe(tone(1.0)) == "I don't wanna date you."
+    assert "initial_prompt" not in t._model.calls[0][1]
+    assert t.hear(tone(1.0), context="Fair enough. What's going on in your mind?").text == "I don't want to tell you."
+    kwargs = t._model.calls[1][1]
+    assert kwargs["initial_prompt"] == "Fair enough. What's going on in your mind?"
+    assert kwargs["hotwords"] == "Red, Remy" and len(t._model.calls) == 2   # one decode
+
+
+def test_only_the_end_of_a_long_line_is_the_prompt():
+    line = " ".join(f"w{i}" for i in range(100))
+    prompt = stt.context_prompt(line + "\n  Which one?")
+    assert prompt.endswith("w99 Which one?") and len(prompt.split()) == stt.CONTEXT_WORDS
+    assert stt.context_prompt("") is None and stt.context_prompt(None) is None and stt.context_prompt("  ") is None
+
+
+def test_a_read_back_prompt_is_heard_again_without_it(tmp_path):
+    t = context_transcriber(tmp_path, "a sad song or a happy one", "Pune.")
+    assert t.hear(tone(1.0), context="Do you want a sad song or a happy one?").text == "Pune."
+    assert [("initial_prompt" in kw) for _, kw in t._model.calls] == [True, False]
+
+
+def test_an_answer_that_repeats_reds_words_is_kept(tmp_path):
+    # Heard without the prompt it still says Red's words: the user picked from them.
+    t = context_transcriber(tmp_path, "In an hour.", "in an hour")
+    assert t.hear(tone(1.0), context="Should I shut down now, or in an hour?").text == "In an hour."
+    assert len(t._model.calls) == 2
+
+
+@pytest.mark.parametrize("text, prompt, back", [
+    ("Keep it on the branch.", "Want me to push it to main, or keep it on the branch?", True),
+    ("a happy one", "Do you want a sad song or a happy one?", True),
+    ("Tell.", "Did you say date, or tell?", False),             # one word: an answer
+    ("The lo-fi one", "Want the lo-fi playlist or the rain sounds?", False),
+    ("I don't want to tell you.", "What's going on in your mind?", False),
+    ("Open Chrome.", None, False),
+    ("", "anything at all", False),
+])
+def test_reads_back(text, prompt, back):
+    assert stt.reads_back(text, prompt) is back

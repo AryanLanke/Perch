@@ -220,6 +220,9 @@ def _typed_loop(handle: Callable[[str], None], banner: str) -> None:
 SHORT_REPLY_SILENCE = 0.8
 # An answer to "Did you say ...?" (red/unsure.py) counts only this soon after the question.
 UNSURE_ANSWER_SECONDS = 30.0
+# Red's last line helps Whisper hear the answer (red/stt.py context_prompt) when it ended this soon
+# before: a follow-up, conversation mode, an answer to a question. A command minutes later is new.
+CONTEXT_SECONDS = 60.0
 # In conversation mode these answer a question; they don't end the conversation.
 _JUST_NO = re.compile(r"(?:no|nope|nah|not really|no thanks|no thank you)[.!?]*")
 
@@ -867,11 +870,21 @@ class VoiceApp:
         """The transcript with Whisper's word confidence when the transcriber gives it (hear()), so Red
         can ask about a word it isn't sure of (red/unsure.py); plain text from one that doesn't."""
         transcriber = self.voice.transcriber
+        context = self._context()
+        extra = {"context": context} if context else {}
         hear = getattr(transcriber, "hear", None)
         if callable(hear) and getattr(self.settings, "ask_when_unsure", True):
-            heard = hear(audio)
+            heard = hear(audio, **extra)
             return dataclasses.replace(heard, text=(heard.text or "").strip())
-        return Heard((transcriber.transcribe(audio) or "").strip())
+        return Heard((transcriber.transcribe(audio, **extra) or "").strip())
+
+    def _context(self) -> str:
+        """What Red said a moment ago, for Whisper to hear the answer in context (red/stt.py), or ""."""
+        if not getattr(self.settings, "hear_in_context", True) or not self._last_said:
+            return ""
+        if time.monotonic() - self._spoke_at > CONTEXT_SECONDS:
+            return ""
+        return self._last_said
 
     def _expected_names(self) -> frozenset[str]:
         """The names Whisper was told to expect (its hotwords): never asked about (red/unsure.py)."""

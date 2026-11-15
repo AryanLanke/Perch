@@ -65,7 +65,7 @@ class FakeTranscriber:
     def __init__(self):
         self.queue: list[str] = []
 
-    def transcribe(self, audio) -> str:
+    def transcribe(self, audio, context: str | None = None) -> str:
         return self.queue.pop(0) if self.queue else ""
 
     def load(self) -> None:
