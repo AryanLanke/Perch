@@ -62,7 +62,7 @@ Contents: 1 Goals and limits · 2 The parts · 3 Runtime and threads · 4 Compan
 | Memory | `memory.py` ✅, ⏳ `red/history.py` | facts, profile, relationship notes, past chats | leave the PC |
 | Shell | `overlay.py` ✅, `chat_window.py` ✅, ⏳ `red/avatar/`, ⏳ `red/tray.py` | everything on screen | block the voice loop |
 | Settings | `config.py` ✅, ⏳ `red/settings_registry.py`, `red/app/` ✅ | every setting's type, default, page, label | be edited in two places |
-| Setup | `hardware.py` ✅, ⏳ `red/bench.py`, ⏳ `installer/` | the tier, downloads, first run, updates | run without the user seeing it |
+| Setup | `hardware.py` ✅, `red/bench.py` ✅, `installer/` ✅ | the tier, downloads, first run, updates | run without the user seeing it |
 | Plugins | `plugins.py` ✅, `red/plugins/*` ✅ | extra tools | bypass the Executor |
 
 **One rule for all of them:** parts talk through function calls on one thread, or through the **event
@@ -275,16 +275,32 @@ The fixed prompt always comes first, for Ollama's cache.
 
 ## 9. Hardware tiers
 
-`red/bench.py` (⏳) runs on first launch and from Settings → Models → Re-test (about 20 s). It measures LLM
-tokens/s on a fixed prompt, Whisper real-time factor, Kokoro real-time factor, free VRAM and RAM, and then
-picks a tier. The user can override it.
+`red/bench.py` ✅ (`python -m red bench`) runs after the first-run downloads (the wizard's download page runs
+`red.bench --apply`) and from the command line (about 12 s here once the models are on disk). It measures, on
+Red's own models:
+- Kokoro: the time to a reply's short first sentence, and its real-time factor;
+- Whisper: a spoken user line (Kokoro's `am_adam`), on the device the tier would use;
+- the tier's model: two fixed lines after Red's real chat prompt, through the Ollama Red already runs (never a
+  second one), on the context already loaded (so the user's model is never reloaded). Tokens/s and the time to a
+  14-token first sentence come from Ollama's own numbers.
 
-| Tier | Typical PC | Chat model | STT | Voice | Avatar | Screen | Target first word |
-|---|---|---|---|---|---|---|---|
-| **Lite** | no GPU, 8 GB RAM | 1.5–3B, CPU | Whisper tiny/base, CPU | Kokoro or Piper, CPU + clips | sprites | title + OCR | ≤ 2.5 s (clip at 0.2 s) |
-| **Standard** | 4 GB GPU (RTX 3050 laptop), 8–16 GB RAM | 3B, GPU, small context | base, CPU | Kokoro + clips | VRM if the spike passes, else sprites | title + OCR | ≤ 1.5 s |
-| **Plus** | 6 GB GPU (RTX 4050) | 4B, GPU | small/base, CPU | Kokoro + clips | VRM | + vision on demand (swap) | ≤ 1.0 s |
-| **Max** | 8 GB+ GPU | 4–8B | small, GPU | live expressive engine | VRM | vision | ≤ 0.8 s |
+First word = hearing + model + voice. The tier is what `red/hardware.py` allows, stepped down to Lite when the
+model isn't on the GPU or is slower there than Lite's target. It's saved in `config\tier.json` (an `override` there
+wins; the app's Hardware page shows it), with a copy in `cache\bench\`. `--hide-gpu` is a what-if that never
+becomes the PC's tier; `--lite-run` plays real talk lines through the real turn loop with the GPU hidden and 4 CPU
+threads (a 4-core laptop) and writes `cache\bench\lite-<date>\lite.md`.
+
+| Tier | Typical PC | Chat model | STT | Voice | Target first word | Measured here (2026-11-14) |
+|---|---|---|---|---|---|---|
+| **Lite** | no GPU, 8 GB RAM | qwen2.5-3b, CPU | base.en, CPU | Kokoro, CPU + clips | ≤ 2.5 s | quick bench 2.0 s; real loop **3.9 s** median (10 lines) |
+| **Standard** | 4 GB GPU (RTX 3050 laptop) | qwen3.5-4b, GPU | base.en, CPU | Kokoro + clips | ≤ 1.0 s | (no such GPU here) |
+| **Plus** | 6 GB+ GPU (this RTX 4050) | qwen3.5-4b (9b from 8 GB) | base.en, CPU (small.en GPU from 8 GB) | the live expressive engine if the bake-off passes, else Kokoro + clips | ≤ 1.0 s | quick bench **2.0 s** |
+
+The quick bench is the floor (fixed lines, no profile or facts, no router); the Lite run is the real loop. Where
+the time goes on Lite (cache\bench\lite-2026-11-14-1932): hearing 0.34 s, the model's first sentence 2.8 s (the
+per-turn part of the chat prompt is re-read on the CPU each time), Kokoro 0.74 s on 4 threads; a turn that goes
+through the router took 78 s, because the 3.5k-token router prompt isn't cached next to the chat prompt. On Plus the
+model's 1.2 s is mostly Qwen3.5 re-reading the prompt (Ollama doesn't reuse its cache), at 27 tokens/s.
 
 What scales with the tier:
 - The model, the context size and the number of tool groups the router sees (two-step routing keeps the router prompt about 1.5k tokens, which small models need).
@@ -426,6 +442,6 @@ Tests never touch the user's memory, plugins, secrets or real windows (`tests/co
 | **VRM in QtWebEngine** | runs under Smart App Control; transparent and click-through; < 2% CPU idle and < 15% while talking on a 4 GB 3050-class GPU; mouth follows audio | sprites for everyone in v0.5, VRM in v0.6 |
 | **Clip bank by a cloned expressive engine** | the user can't tell the clip from Kokoro's voice in 7 of 10 blind pairs | clips from the user's choice of the closest Kokoro voice, fewer sound types |
 | **Multi-name wake via Whisper tiny** | ≥ 90/100 per name, 0 false wakes on 10 min of TV, CPU < 15% on Lite | ship with Red + one more name; trained models in v0.6 |
-| **Lite tier (no GPU)** | first word ≤ 2.5 s median on a 4-core laptop CPU with the 3B model | Lite uses a 1.5B model and more canned replies |
+| **Lite tier (no GPU)** | first word ≤ 2.5 s median on a 4-core laptop CPU with the 3B model | Lite uses a 1.5B model and more canned replies. **2026-11-14: 3.9 s** (`red bench --lite-run`, 4 threads, 10 real talk lines); one-call understanding (A2) must keep one cached prompt on Lite before the 1.5B fallback is tried |
 | **Two-step routing** | ≥ 95% on the 150-sentence set, router prompt ≤ 1.5k tokens | keep one-step with merged tools |
 | **SignPath approval** | a signed installer | ship unsigned with unblocking steps in the README |

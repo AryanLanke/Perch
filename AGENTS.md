@@ -43,6 +43,8 @@ python -m red.overlay                 # overlay demo through every state
 python -m red wake-test               # 30 s of live "Hey Red" checks: words heard, score, loudness
 python -m red plugins list            # plugins, on or off, and why one was skipped (on NAME / off NAME)
 python -m red score                   # the Red Score (red/score.py): replay + 10 real-model lines; --offline, --big, --persona
+python -m red bench                   # the tier benchmark (red/bench.py): Lite/Standard/Plus into config\tier.json; --hide-gpu, --apply, --lite-run
+python scripts\voice_bakeoff.py check|fetch|run   # the voice bake-off and its listening sheet (RED_HOME\cache\voice-bakeoff)
 ```
 
 **Replay tests** (`tests/test_replay.py`, `red/replay.py`): every real sentence from `logs\commands.jsonl` is labelled once in `tests/replay/*.toml` (the tool it should reach, `talk`, `noise` or `zip`; no private details) and played through the real turn loop with no model on every commit. A new real sentence gets a label there (`replay.unlabelled(log)` lists them).

@@ -29,6 +29,13 @@ def test_a_tag_read_aloud(tag, heard, aloud):
     assert vb.read_aloud(tag, heard) is aloud
 
 
+def test_numbers_whisper_writes_as_digits_are_the_same_words():
+    assert vb.number_words(168) == "one hundred and sixty eight" and vb.number_words(24) == "twenty four"
+    assert vb.wer("Twenty-four times seven is one hundred and sixty-eight.", "24 times 7 is 168.") == 0.0
+    assert vb.wer("Okay, the timer is set for ten minutes.", "Okay, the timer is set for 10 minutes.") == 0.0
+    assert vb.wer("Your code is saved in Documents.", "Your code is saved in documents and the.") > 0
+
+
 def test_pitch_of_a_tone():
     t = np.arange(int(0.5 * vb.SR)) / vb.SR
     assert vb.median_f0((0.3 * np.sin(2 * np.pi * 150 * t)).astype(np.float32)) == pytest.approx(150, abs=3)

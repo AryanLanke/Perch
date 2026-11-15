@@ -362,10 +362,32 @@ def median_f0(a: np.ndarray, sr: int = SR) -> float:
     return round(float(np.median(f0s)), 1) if f0s else 0.0
 
 
+_ONES = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+         "seventeen eighteen nineteen").split()
+_TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+
+
+def number_words(n: int) -> str:
+    """168 -> "one hundred and sixty eight" (up to 999 999), the way the lines spell numbers."""
+    if n < 20:
+        return _ONES[n]
+    if n < 100:
+        return _TENS[n // 10] + ("" if n % 10 == 0 else " " + _ONES[n % 10])
+    if n < 1000:
+        return _ONES[n // 100] + " hundred" + ("" if n % 100 == 0 else " and " + number_words(n % 100))
+    return number_words(n // 1000) + " thousand" + ("" if n % 1000 == 0 else " " + number_words(n % 1000))
+
+
+def spoken(text: str) -> str:
+    """Whisper writes "24 times 7 is 168": compare it as the words that were said."""
+    text = re.sub(r"\b(\d{1,6})\b", lambda m: number_words(int(m.group(1))), text.replace(",", " "))
+    return re.sub(r"\band\b", " ", text.replace("-", " "), flags=re.I)
+
+
 def wer(reference: str, heard: str) -> float:
     sys.path.insert(0, str(ROOT / "scripts"))
     from voice_bench import word_errors
-    edits, n = word_errors(reference, heard)
+    edits, n = word_errors(spoken(reference), spoken(heard))
     return edits / max(n, 1)
 
 
@@ -420,6 +442,11 @@ def measure(engine, ear, voices: dict, clips: Path, out=print) -> dict:
         out(f"  {engine.name:17s} {cid:5s} first audio {row['first_audio_s']:.2f} s, RTF {row['rtf']:.2f}, "
             f"WER {row['wer']:.0%}, pitch {pitch:.0f} Hz, tags read aloud "
             f"{sum(x['read_aloud'] for x in tags)}, tag extra {', '.join(str(x['extra_s']) for x in tags)} s")
+    return summarize(res)
+
+
+def summarize(res: dict) -> dict:
+    """The engine's totals from its companions' rows."""
     comps = list(res["companions"].values())
     res["first_audio_median"] = round(statistics.median(c["first_audio_s"] for c in comps), 3)
     res["wer_mean"] = round(statistics.mean(c["wer"] for c in comps), 3)
@@ -556,12 +583,34 @@ def run(threads: int, engines: list[str], out=print) -> Path:
     data = {"when": datetime.now().isoformat(timespec="seconds"), "cpu": cpu_name(), "threads": threads,
             "candidates": candidates, "results": results}
     data["decision"] = decide(results, candidates)
+    write(folder, data)
+    out(render_report(data))
+    return folder
+
+
+def rescore(folder: Path, out=print) -> Path:
+    """Grade a run again from what Whisper heard (results.json), without making the clips again."""
+    data = json.loads((folder / "results.json").read_text(encoding="utf-8"))
+    for r in data["results"]:
+        for c in r["companions"].values():
+            for line in c["lines"]:
+                line["wer"] = round(wer(line["text"], line["heard"]), 3)
+            for t in c["tags"]:
+                t["wer"] = round(wer(strip_tags(t["text"]), t["heard"]), 3)
+                t["read_aloud"] = read_aloud(t["tag"], t["heard"])
+            c["wer"] = round(statistics.mean(x["wer"] for x in c["lines"]), 3)
+        summarize(r)
+    data["decision"] = decide(data["results"], data["candidates"])
+    write(folder, data)
+    out(render_report(data))
+    return folder
+
+
+def write(folder: Path, data: dict) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "results.json").write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
     (folder / "report.md").write_text(render_report(data), encoding="utf-8")
     (folder / "sheet.html").write_text(render_sheet(data), encoding="utf-8")
-    out(render_report(data))
-    return folder
 
 
 def main(argv=None) -> int:
@@ -573,9 +622,13 @@ def main(argv=None) -> int:
     r = sub.add_parser("run")
     r.add_argument("--threads", type=int, default=0, help="CPU threads (0: onnxruntime's default)")
     r.add_argument("--engines", default="kokoro,chatterbox-turbo")
+    g = sub.add_parser("rescore", help="grade a run's folder again from what Whisper heard")
+    g.add_argument("folder", type=Path)
     args = p.parse_args(argv)
     if args.cmd == "check":
         check()
+    elif args.cmd == "rescore":
+        rescore(args.folder)
     elif args.cmd == "fetch":
         print(f"Chatterbox-Turbo ONNX -> {fetch()}")
     else:
