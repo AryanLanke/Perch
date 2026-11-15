@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 from . import speech as _speech
 from .llm import complete
 from .router import NONE_TOOL, Route, RouteError, is_multi_turn, split_commands
+from .tool_lines import lines as short_tool_lines
 
 log = logging.getLogger(__name__)
 
@@ -42,8 +43,9 @@ CHARS_PER_TOKEN = 3.7          # measured 3.8 on the one-call prompt (21,200 cha
 REPLY_ROOM = 500               # tokens kept free for the new message and the reply (600 characters at most)
 CONVERSATION_TOKENS = 1_500    # the conversation's share of the context, beyond the system prompt
 PROMPT_ALLOWANCE = 2_500       # characters for the persona, the user's tuning and the profile (1,550 here)
-# On this PC that makes 8,192 tokens, the size red/sim/ollama.py and every session send: any other
-# size makes Ollama load the model again (13 s), for the user's Red too.
+# With the short tool lines (A2c3) that makes 6,144 tokens here (8,192 before; the router's own prompt,
+# 4,150 tokens, fits too). red/sim/ollama.py and every session send context_size(): any other size
+# makes Ollama load the model again (13 s), for the user's Red too.
 CONTEXT_STEP = 2_048
 TOOL_TEMPERATURE = 0.2         # it may be a command: a steadier pick than talk's 0.75
 # The per-turn notes are short, and NOTES_PART (in the cached system prompt) says what each means: the
@@ -53,33 +55,31 @@ TOOL_HINT = "Tool if asked."
 SONG_HINT = "A song and its artist: play it."
 NOTE_CHARS = 400               # a note quotes at most this much of what was said
 
+# Shortened for A2c3 (4,400 -> about 2,900 characters): the rules the short tool lines no longer
+# carry stay here once; what only repeated a tool's own line went.
 TOOLS_PART = """
-You can also do things on this PC, with these tools:
+You can also do things on this PC, with these tools (* = needed):
 {tools}
 
-How you reply, every time: JSON only, one of these two.
+How you reply: JSON only, one of these two.
 - {{"say": "<what you say out loud>"}} to talk or to answer.
-- {{"tool": "<tool name>", "args": {{...}}}} to do something a tool does. Its result comes back to you at the start of the next message; don't describe it before it has run.
+- {{"tool": "<tool name>", "args": {{...}}}} to do something a tool does. Its result comes back at the start of the next message; don't describe it before it has run.
 When to say and when to use a tool:
-- Talk, feelings, opinions, jokes, and anything about you or them: say.
-- A question you can answer from what you know (facts, explanations, how something works, maths, advice, code questions): say the answer yourself, short and right. The answer tool is only for a long, detailed explanation they asked for ("in detail", "the whole story", "a big summary").
-- look_up is for what may have changed or what you don't know: news, prices, scores, results, products, apps, AI assistants or gadgets that may be new (2024 on), "latest", "newest" or "compare" questions about products, or a name you don't recognise. The last, latest, current or next game, race, match, election, release or price is always look_up. Never guess a fact, and never say you can't check: look it up.
-- "Look up X", "search online for X and tell me" or anything ending in "and tell me" goes to look_up. web_search only opens results in the browser ("google X", "search for X", "show me pictures of X"); never open_url for a search.
-- Asked to do something a tool does: use the tool, even in the middle of a chat. Never say you will do it, are doing it or have done it; the tool does it. A repeated or corrected request ("I told you to open YouTube", "I said ...") is a command too.
-- If a request is missing something the tool needs (which song? remind you when?), say a short question instead.
-- A single word or phrase with no request in it ("banana") is unclear: say a short question.
-- Playing: every "play X", "put on X" or "open a podcast/video" (a song, artist, album, genre, podcast, video, trailer), "shuffle my songs", or just "music", goes to play_online. A song title with its artist and nothing else ("Clocks by Coldplay") means play it: play_online. "Search YouTube for X" only shows results: web_search with site youtube.
-- A browser named in the request ("in Edge", "from Chrome") only fills the browser argument; it never changes the tool.
-- Waiting for something to finish ("tell me when the build is done") goes to notify_when_done, not set_reminder. "Stop watching X" goes to cancel_watch.
-- Pick the most specific tool: open_settings (not open_app) for a Windows Settings page; find_file (not open_folder) for find, locate or where is.
-- Convert durations to the unit the tool asks for (3 hours is 180 minutes). Use only the tools listed; never invent tools or arguments.
-- How you feel, in brackets, goes only at the start of what you say, never into a tool's args.
-- A message may start with "Since your last reply:" and what happened meanwhile (a tool's result, something said elsewhere). Take it in; never read it back word for word.
-- Notes in brackets may follow what they say. They are for you; never read them out:
-  (Tool if asked.) It may be a request: if they ask you to do something one of your tools does, call the tool; otherwise say your reply.
-  (A song and its artist: play it.) They named a song and nothing else: they want it played, so call play_online.
-  (They told you: ...) Things they told you before, in their words. Bring up only what fits.
-  (Your taste: ...) or (A thought of yours: ...) Your own opinions, never things you did. Bring one in only if it fits naturally, in your own words.
+- Talk, feelings, opinions, jokes, anything about you or them: say.
+- What you know (facts, how things work, maths, advice, code questions): say the answer, short and right. The answer tool only for a long explanation they asked for ("in detail", "the whole story", "a big summary").
+- look_up for what may have changed or you don't know: news, prices, scores, products, apps or gadgets that may be new (2024 on), the last, latest or next game, race, match, election or release, "compare" questions, a name you don't recognise, "look up X", anything "and tell me". Never guess a fact or say you can't check. web_search only opens results in the browser ("google X", "search YouTube for X", "show me pictures of X").
+- Asked to do something a tool does, even mid-chat and even as a question ("can you...?", "will you do that?"): call the tool. Never say you will do it or did it; the tool does. A repeated or corrected request ("I told you to open YouTube", "I said ...") is a command too.
+- Missing something the tool needs (which song? when?): say a short question. A lone word with no request in it ("banana"): ask what they mean.
+- "Play X", "put on X", "open a podcast/video", "shuffle my songs" or just "music": play_online. A title and its artist alone ("Clocks by Coldplay") means play it.
+- A browser they name ("in Edge") only fills the browser argument. Waiting for something to finish is notify_when_done, not set_reminder. Settings pages are open_settings; find, locate or where is goes to find_file.
+- Durations in the tool's unit (3 hours is 180 minutes). Only these tools and their arguments.
+- How you feel, in brackets, goes only at the start of what you say, never into args.
+- A message may start "Since your last reply:" and what happened meanwhile (a tool's result, something said elsewhere). Take it in; never read it back.
+- Notes in brackets after what they say are for you; never read them out:
+  (Tool if asked.) It may be a request: if they ask for something a tool does, call it; else say your reply.
+  (A song and its artist: play it.) They named a song and nothing else: call play_online.
+  (They told you: ...) Things they told you before. Bring up only what fits.
+  (Your taste: ...) or (A thought of yours: ...) Your own opinions, never things you did. Only if it fits, in your own words.
   (It's <day and time> for them.) The time, because they talked about time.
 Examples, from other people (never reuse their words):
 "search online for the mars rover and tell me about it" -> {{"tool": "look_up", "args": {{"topic": "mars rover"}}}}
@@ -115,7 +115,7 @@ def reserve_context(llm, router, extra_chars: int = PROMPT_ALLOWANCE) -> int | N
     options = getattr(llm, "options", None)
     if not isinstance(options, dict):
         return None
-    text = rules_part(CHAT_SYSTEM) + TOOLS_PART.format(tools=router.tool_lines)
+    text = rules_part(CHAT_SYSTEM) + TOOLS_PART.format(tools=short_tool_lines(router.registry))
     need = int((len(text) + extra_chars) / CHARS_PER_TOKEN) + CONVERSATION_TOKENS + REPLY_ROOM
     have = int(options.get("num_ctx", 4096))
     if need <= have:
@@ -125,6 +125,22 @@ def reserve_context(llm, router, extra_chars: int = PROMPT_ALLOWANCE) -> int | N
     log.info("The one-call prompt needs about %d tokens; the model's context is now %d (was %d)",
              need, size, have)
     return size
+
+
+def context_size(registry=None) -> int:
+    """The num_ctx the voice loop ends up with for these tools: Ollama's 4,096, grown by the router's
+    prompt (Router's fit_context), then by the one call's (reserve_context), as run_voice does."""
+    from .router import Router, fit_context
+    from .tools import default_registry
+
+    class _Sizes:                          # only what fit_context and reserve_context look at
+        def __init__(self):
+            self.options = {"num_ctx": 4096}
+    sizes = _Sizes()
+    router = Router(registry if registry is not None else default_registry(), None)
+    fit_context(sizes, router.system_prompt)
+    reserve_context(sizes, router)
+    return int(sizes.options["num_ctx"])
 
 
 def handles(text: str, chat) -> bool:
@@ -163,6 +179,7 @@ class OneCall:
         self.notes: list[str] = []         # what happened outside the call since the last one
         self._tool_said = ""               # the sentence whose tool call is running now
         self._mine: int | None = None      # the client's request count right after our last call
+        self.tool_lines = short_tool_lines(router.registry)   # red/tool_lines.py: not the router's long ones
         self.full_schema = {"anyOf": [say_option(), *router.tool_options()]}
         self.say_schema = say_option()
 
@@ -179,7 +196,7 @@ class OneCall:
         # The tools come last, after who the companion is: with them first, the 4B model talked
         # about its taste instead of opening the folder it was asked to (3 of 4 commands, 2026-11-14).
         return (self.chat.system(base=rules_part(CHAT_SYSTEM))
-                + TOOLS_PART.format(tools=self.router.tool_lines))
+                + TOOLS_PART.format(tools=self.tool_lines))
 
     def _user(self, said: str, tools: bool = True) -> str:
         """This turn's message: what happened meanwhile, the sentence, then short notes (the facts

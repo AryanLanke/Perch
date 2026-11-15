@@ -245,7 +245,7 @@ def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--port", required=True)
     p.add_argument("--model", default="qwen3.5:4b-q4_K_M")
-    p.add_argument("--num-ctx", type=int, default=8192)
+    p.add_argument("--num-ctx", type=int, default=None, help="default: the size the hidden Red uses (no reload)")
     p.add_argument("--companions", default="red,remy,asha")
     p.add_argument("--suite", default="all", help="all, or a comma list of distinct,talk,taste,help")
     p.add_argument("--level", default=None, help="force a chattiness level (companion or friendly); default: the pack's")

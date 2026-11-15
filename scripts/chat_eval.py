@@ -72,7 +72,7 @@ def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--port", required=True)
     p.add_argument("--model", default="qwen3.5:4b-q4_K_M")
-    p.add_argument("--num-ctx", type=int, default=8192, help="the size the hidden Red uses (no reload)")
+    p.add_argument("--num-ctx", type=int, default=None, help="default: the size the hidden Red uses (no reload)")
     p.add_argument("--companion", default=None, help="a companion id (red/companions.py); default Red")
     p.add_argument("--repeat", type=int, default=1)
     args = p.parse_args()

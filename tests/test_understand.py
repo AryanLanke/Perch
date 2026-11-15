@@ -10,6 +10,7 @@ from red.chat import Chat
 from red.config import load_settings
 from red.router import Router, RouteError
 from red.speech import FIRST_CLAUSE, sentences, speaking_to
+from red.tool_lines import BRIEF
 from red.tools.base import Tool, ToolRegistry
 from red.understand import (OneCall, SAY, TOOL_HINT, handles, reserve_context, rules_part,
                             say_option)
@@ -102,7 +103,9 @@ def test_the_system_prompt_has_the_chat_rules_then_the_tools_and_no_reply_json_l
     assert "Reply with JSON only" not in system
     assert system.startswith(rules_part(CHAT_SYSTEM))
     assert system.rstrip().endswith('{"say": "Rough one? What wore you out?"}')
-    assert "- open_url: Open a website. args: url* (string)" in system
+    # The short line (red/tool_lines.py), not the router's: the long ones are 4,000 tokens read cold
+    assert f"- open_url: {BRIEF['open_url']} args: url*" in system
+    assert "args: url* (string)" not in system
     assert one.system() == system            # the same text every turn: Ollama keeps it cached
 
 

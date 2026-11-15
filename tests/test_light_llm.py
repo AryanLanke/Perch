@@ -148,9 +148,15 @@ def test_start_ollama_hands_the_runner_settings_to_ollama(monkeypatch, settings)
 def test_the_sim_client_talks_to_the_model_as_red_does(monkeypatch):
     from red.sim import ollama
     monkeypatch.setattr(ollama, "listed", lambda port: {"qwen3.5:4b-q4_K_M", "qwen3.5:4b-q4_K_M-text"})
+    asked = []
+    monkeypatch.setattr(ollama, "loaded_context", lambda port, model: asked.append(model) or 8192)
     c = ollama.client(5)
     assert c.model == "qwen3.5:4b-q4_K_M-text" and c.vision_model == "qwen3.5:4b-q4_K_M"
-    assert c.options == {"num_ctx": 8192, **llm.OWN_OLLAMA_OPTIONS}
+    assert c.options == {"num_ctx": 8192, **llm.OWN_OLLAMA_OPTIONS}     # the size it's loaded with now
+    assert asked == ["qwen3.5:4b-q4_K_M-text"]
+    monkeypatch.setattr(ollama, "loaded_context", lambda port, model: None)
+    monkeypatch.setattr(ollama, "red_context", lambda: 6144)
+    assert ollama.client(5).options["num_ctx"] == 6144                  # not loaded: the voice loop's size
     monkeypatch.setattr(ollama, "listed", lambda port: {"qwen3.5:4b-q4_K_M"})
     c = ollama.client(5)
     assert c.model == "qwen3.5:4b-q4_K_M" and c.vision_model is None
