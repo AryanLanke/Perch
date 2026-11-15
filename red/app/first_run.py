@@ -1,8 +1,11 @@
 """The first-run wizard: the first time Red starts from the installer.
 
-Seven pages: hello (your name and a few things about you) · your PC · microphone · who is Red for you
-(companion pick, voice with a ▶ sample, humour, chattiness, temper and a persona) · downloads · done.
-Nothing is written until Finish. The companion and personality go through the same code as the app's
+Eight pages: hello (your name, what you do, what you'd like help with: into the profile) · your PC ·
+faster answers or a lighter PC (how long the brain stays loaded, RED_KEEP_LOADED) · microphone · how
+Red listens (RED_MIC_MODE, the dictation key RED_DICTATION_HOTKEY) · who is Red for you (companion
+pick, voice with a ▶ sample, humour, chattiness, temper and a persona) · downloads · done (how to call
+the companion you picked). Nothing is written until Finish, and a setting left at its default isn't
+written at all. The companion and personality go through the same code as the app's
 Companions page (red/app/companions_page.py), so the files are the same and can be changed there later.
 """
 
@@ -28,23 +31,188 @@ from .pages import AudioSetupPage, HardwareCheckPage, _hint, _title, voice_label
 log = logging.getLogger(__name__)
 
 
+PROFILE_FIELD_MAX = 200
+
+
+def set_profile_field(memory: Memory, field: str, value: str) -> bool:
+    """Write one "Field: value" line of profile.md (replacing that field's line, or adding it after the
+    name). One line, at most PROFILE_FIELD_MAX characters. False when there's nothing to write."""
+    import re
+    from red.memory import PROFILE_TEMPLATE
+    value = " ".join((value or "").split())[:PROFILE_FIELD_MAX]
+    if not value:
+        return False
+    text = memory.profile() or PROFILE_TEMPLATE
+    line = f"{field}: {value}"
+    pattern = rf"^[ \t]*{re.escape(field)}:.*$"
+    if re.search(pattern, text, re.M):
+        text = re.sub(pattern, lambda _: line, text, count=1, flags=re.M)
+    else:
+        # Right after the name (and after "Work:", so the wizard's lines keep their order).
+        for anchor in ("Work", "Name"):
+            after = rf"^([ \t]*{anchor}:.*)$"
+            if anchor != field and re.search(after, text, re.M):
+                text = re.sub(after, lambda m: f"{m.group(1)}\n{line}", text, count=1, flags=re.M)
+                break
+        else:
+            text = f"{line}\n{text}"
+    memory.save_profile(text)
+    return True
+
+
 class IntroPage(QWizardPage):
+    """Who you are: your name, what you do and what you'd like help with go into the profile
+    (memory/profile.md) that every reply reads; anything else becomes facts."""
+
     def __init__(self):
         super().__init__()
         self.setTitle("Hello")
         layout = QVBoxLayout(self)
         layout.addWidget(_hint("Red is a friend that lives on this PC: it hears you, remembers you and does your "
-                               "work. Everything stays on this computer. A few questions first."))
+                               "work. Everything stays on this computer. A few questions first; skip any of them."))
         form = QFormLayout()
         self.name = QLineEdit()
         self.name.setPlaceholderText("What should I call you?")
+        self.work = QLineEdit()
+        self.work.setPlaceholderText("For example: student, game developer, nurse, writer")
+        self.help = QLineEdit()
+        self.help.setPlaceholderText("For example: writing code, reminders, mail, finding files")
         self.about = QPlainTextEdit()
-        self.about.setPlaceholderText("Anything you'd like me to know from the start: what you do, what you like. "
-                                      "One thing per line. Skip it if you like.")
-        self.about.setFixedHeight(110)
+        self.about.setPlaceholderText("Anything else you'd like me to know from the start, one thing per line.")
+        self.about.setFixedHeight(90)
         form.addRow("Your name", self.name)
-        form.addRow("About you", self.about)
+        form.addRow("What do you do?", self.work)
+        form.addRow("What would you like help with?", self.help)
+        form.addRow("Anything else", self.about)
         layout.addLayout(form)
+        layout.addStretch(1)
+
+
+# How long the language model stays loaded after the last words (plan.md 1g). RED_KEEP_LOADED; not
+# set means the tier's own default (15 minutes with a graphics card, 5 without), read by Red itself.
+KEEP_LOADED_CHOICES = {
+    "": ("Let Red choose for this PC (recommended)",
+         "15 minutes after we last talked if this PC has a graphics card, 5 minutes if it doesn't."),
+    "always": ("Always ready: the fastest answers",
+               "My brain stays in memory the whole time Red runs, so I answer at once, but your games and "
+               "other apps have less memory to use."),
+    "15m": ("Ready for 15 minutes after we talk",
+            "Quick answers through a conversation and a little after; then the memory is given back."),
+    "5m": ("Ready for 5 minutes after we talk",
+           "The memory is given back sooner, for PCs where every gigabyte counts."),
+    "talking": ("Only while we talk: the lightest",
+                "The memory is given back as soon as we're done. The first answer after a pause takes a "
+                "couple of seconds longer while I wake up."),
+}
+
+
+class LightPage(QWizardPage):
+    """Faster answers or a lighter PC: how long Red's brain (the language model) stays loaded."""
+
+    def __init__(self, settings):
+        super().__init__()
+        self.setTitle("Faster answers or a lighter PC?")
+        layout = QVBoxLayout(self)
+        layout.addWidget(_hint("My brain is a language model that runs on this PC, never online. While it's "
+                               "loaded I answer in about a second, but it holds a few gigabytes of memory (on the "
+                               "graphics card if there is one). How long should I keep it loaded after we talk?"))
+        self.choice = QComboBox()
+        for value, (label, _) in KEEP_LOADED_CHOICES.items():
+            self.choice.addItem(label, value)
+        current = str(getattr(settings, "keep_loaded", "") or "")
+        self.choice.setCurrentIndex(max(0, self.choice.findData(current)))
+        layout.addWidget(self.choice)
+        self.explain = _hint("")
+        layout.addWidget(self.explain)
+        layout.addWidget(_hint("You can change this any time in Red's settings."))
+        layout.addStretch(1)
+        self.choice.currentIndexChanged.connect(lambda *_: self.show_choice())
+        self.show_choice()
+
+    def show_choice(self) -> None:
+        self.explain.setText(KEEP_LOADED_CHOICES[self.choice.currentData()][1])
+
+    def values(self) -> dict[str, str]:
+        """RED_KEEP_LOADED, only when it isn't Red's own choice."""
+        value = self.choice.currentData()
+        return {"RED_KEEP_LOADED": value} if value else {}
+
+
+# How Red listens (plan.md 1, stage 1). RED_MIC_MODE; "name" is the default.
+MIC_MODES = {
+    "name": ("By name (recommended)",
+             "Say \"Hey Red\" to call me when I'm hidden. Once I'm on screen, just say my name."),
+    "always": ("Always listening",
+               "No name needed while I'm on screen: I answer whatever sounds like it's meant for me."),
+    "button": ("Only when you click",
+               "I listen only after you click my microphone button or press the talk hotkey."),
+}
+# Dictation (plan.md 1c): hold to talk and Red types what you say into the app in front; double-tap to
+# keep typing. RED_DICTATION_HOTKEY, in the same form as the other hotkeys; "<ctrl>+<cmd>" (Ctrl+Win)
+# is the default.
+DICTATION_HOTKEYS = {
+    "<ctrl>+<cmd>": "Ctrl + Windows key (recommended)",
+    "<ctrl_r>": "Right Ctrl",
+    "<ctrl>+<alt>+d": "Ctrl + Alt + D",
+    "off": "Off: no dictation",
+}
+DEFAULT_MIC_MODE = "name"
+DEFAULT_DICTATION_HOTKEY = "<ctrl>+<cmd>"
+
+
+class ListeningPage(QWizardPage):
+    """How Red listens (mic mode) and the dictation hotkey."""
+
+    def __init__(self, settings):
+        super().__init__()
+        self.setTitle("How should I listen?")
+        layout = QVBoxLayout(self)
+        layout.addWidget(_hint("What I hear stays on this PC. I never keep recordings unless you ask me to."))
+        form = QFormLayout()
+        self.mode = QComboBox()
+        for value, (label, _) in MIC_MODES.items():
+            self.mode.addItem(label, value)
+        current = str(getattr(settings, "mic_mode", "") or DEFAULT_MIC_MODE)
+        self.mode.setCurrentIndex(max(0, self.mode.findData(current)))
+        form.addRow("Listening", self.mode)
+        self.mode_note = _hint("")
+        form.addRow("", self.mode_note)
+        self.dictation = QComboBox()
+        for value, label in DICTATION_HOTKEYS.items():
+            self.dictation.addItem(label, value)
+        current = str(getattr(settings, "dictation_hotkey", "") or DEFAULT_DICTATION_HOTKEY)
+        index = self.dictation.findData(current)
+        if index < 0:                                    # a key of the user's own: keep it
+            self.dictation.addItem(current, current)
+            index = self.dictation.count() - 1
+        self.dictation.setCurrentIndex(index)
+        form.addRow("Dictation key", self.dictation)
+        form.addRow("", _hint("Hold it and talk: I type exactly what you say into the app in front, "
+                              "nothing rewritten and nothing sent anywhere. Tap it twice to keep typing, "
+                              "and once more to stop."))
+        layout.addLayout(form)
+        layout.addStretch(1)
+        self.mode.currentIndexChanged.connect(lambda *_: self.show_mode())
+        self.show_mode()
+
+    def show_mode(self) -> None:
+        self.mode_note.setText(MIC_MODES[self.mode.currentData()][1])
+
+    def values(self) -> dict[str, str]:
+        """RED_MIC_MODE and RED_DICTATION_HOTKEY, only the ones that differ from the defaults."""
+        out = {}
+        if self.mode.currentData() != DEFAULT_MIC_MODE:
+            out["RED_MIC_MODE"] = self.mode.currentData()
+        if self.dictation.currentData() != DEFAULT_DICTATION_HOTKEY:
+            out["RED_DICTATION_HOTKEY"] = self.dictation.currentData()
+        return out
+
+    def hotkey_words(self) -> str | None:
+        """The dictation key as shown ("Ctrl + Windows key"), or None when dictation is off."""
+        value = self.dictation.currentData()
+        if value == "off":
+            return None
+        return self.dictation.currentText().replace(" (recommended)", "")
 
 
 class PcPage(QWizardPage):
@@ -269,6 +437,23 @@ class DownloadPage(QWizardPage):
         pass
 
 
+def done_text(name: str, mic_mode: str = DEFAULT_MIC_MODE, dictation: str | None = None) -> str:
+    """The last page's words: how to call the companion you picked, given how it listens."""
+    if mic_mode == "button":
+        call = f"Click {name}'s microphone button or press Ctrl+Alt+R when you want to talk."
+    elif mic_mode == "always":
+        call = (f"\"Hey Red\" calls {name} when hidden; on screen, {name} hears you without a name. "
+                f"Ctrl+Alt+R works too.")
+    else:
+        call = (f"\"Hey Red\" calls {name}; then just say \"{name}\". Ctrl+Alt+R works too.")
+    parts = ["Press Finish and Red starts. It takes about ten seconds to load.", call]
+    if dictation:
+        parts.append(f"To type by voice into any app, hold {dictation} and talk.")
+    parts.append("Right-click the companion for everything else, and Ctrl+Alt+H shows or hides it. To make "
+                 "it recognise your voice, run \"python -m red voice-setup\" later from the settings.")
+    return " ".join(parts)
+
+
 class DonePage(QWizardPage):
     def __init__(self):
         super().__init__()
@@ -281,10 +466,13 @@ class DonePage(QWizardPage):
 
     def initializePage(self):  # noqa: N802
         self.setFinalPage(True)
-        self.text.setText("Press Finish and Red starts. It takes about ten seconds to load; then say \"Hey Red\" or "
-                          "press Ctrl+Alt+R. Right-click the companion for everything else, and Ctrl+Alt+H shows or "
-                          "hides it. To make it recognise your voice, run \"python -m red voice-setup\" later from "
-                          "the settings.")
+        wizard = self.wizard()
+        name, mode, dictation = "Red", DEFAULT_MIC_MODE, DICTATION_HOTKEYS[DEFAULT_DICTATION_HOTKEY]
+        if isinstance(wizard, FirstRunWizard):
+            name = wizard.character.packs[wizard.character.companion.currentData()].name or "Red"
+            mode = wizard.listening.mode.currentData()
+            dictation = wizard.listening.hotkey_words()
+        self.text.setText(done_text(name, mode, dictation))
 
 
 class FirstRunWizard(QWizard):
@@ -298,12 +486,15 @@ class FirstRunWizard(QWizard):
         self.setMinimumSize(720, 560)
         self.intro = IntroPage()
         self.pc = PcPage(hardware, settings.home)
+        self.light = LightPage(settings)
         self.mic = MicPage(settings, devices, monitor_factory)
+        self.listening = ListeningPage(settings)
         self.character = CharacterPage(settings, voice_preview or default_voice_preview(settings),
                                        play or default_play)
         self.downloads = DownloadPage(settings, download_command, bench_command)
         self.done = DonePage()
-        for page in (self.intro, self.pc, self.mic, self.character, self.downloads, self.done):
+        for page in (self.intro, self.pc, self.light, self.mic, self.listening, self.character, self.downloads,
+                     self.done):
             self.addPage(page)
         self.applied = False
 
@@ -315,6 +506,10 @@ class FirstRunWizard(QWizard):
         if name:
             memory.set_name(name)
             said.append(f"name: {name}")
+        if set_profile_field(memory, "Work", self.intro.work.text()):
+            said.append("what you do")
+        if set_profile_field(memory, "Help with", self.intro.help.text()):
+            said.append("what you'd like help with")
         for line in self.intro.about.toPlainText().splitlines():
             if line.strip():
                 memory.add(line.strip(), source="told")
@@ -323,6 +518,10 @@ class FirstRunWizard(QWizard):
         if values:
             env_file.save_values(self.settings, values)
             said.append("microphone")
+        choices = {**self.light.values(), **self.listening.values()}
+        if choices:
+            env_file.save_values(self.settings, choices)
+            said.extend(k.removeprefix("RED_").lower().replace("_", " ") for k in choices)
         cid = self.character.companion.currentData()
         form = self.character.form()
         save_companion(self.settings.home, cid, form)

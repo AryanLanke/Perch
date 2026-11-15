@@ -57,8 +57,8 @@ def make_wizard(settings, tmp_path, **kw):
 def test_the_wizard_has_its_pages_in_order(app, settings, tmp_path):
     w = make_wizard(settings, tmp_path)
     titles = [w.page(i).title() for i in w.pageIds()]
-    assert titles == ["Hello", "Your PC", "Microphone", "Who is Red for you?", "Download Red's brain and voice",
-                      "All set"]
+    assert titles == ["Hello", "Your PC", "Faster answers or a lighter PC?", "Microphone", "How should I listen?",
+                      "Who is Red for you?", "Download Red's brain and voice", "All set"]
     assert w.character.companion.count() == 5
     assert not w.grab().isNull()
 
@@ -96,6 +96,78 @@ def test_an_untouched_wizard_writes_almost_nothing(app, settings, tmp_path):
     assert not (settings.home / "companions").exists() or not any((settings.home / "companions").rglob("*.toml"))
     assert Memory(settings.home).name() in (None, "")
     assert companions.active_id(settings.home) == "red"
+    env = (settings.home / "config" / ".env")
+    text = env.read_text(encoding="utf-8") if env.exists() else ""
+    for key in ("RED_KEEP_LOADED", "RED_MIC_MODE", "RED_DICTATION_HOTKEY"):
+        assert not any(line.startswith(key + "=") for line in text.splitlines())   # defaults stay Red's own
+
+
+def test_what_you_do_and_want_help_with_go_into_the_profile(app, settings, tmp_path):
+    w = make_wizard(settings, tmp_path)
+    w.intro.name.setText("Sam")
+    w.intro.work.setText("  game   developer ")
+    w.intro.help.setText("writing code\nand reminders")
+    said = w.apply()
+    assert "what you do" in said and "what you'd like help with" in said
+    memory = Memory(settings.home)
+    profile = memory.profile_for_prompt().splitlines()
+    assert profile[:3] == ["Name: Sam", "Work: game developer", "Help with: writing code and reminders"]
+    assert memory.facts() == []                         # profile lines, not facts
+
+
+def test_profile_fields_replace_their_own_line(tmp_path):
+    from red.app.first_run import set_profile_field
+    memory = Memory(tmp_path)
+    memory.save_profile("# About you\n\nName: Sam\nWork: student\nLikes: tea\n")
+    assert set_profile_field(memory, "Work", "nurse")
+    assert not set_profile_field(memory, "Help with", "   ")
+    assert set_profile_field(memory, "Help with", "x" * 500)
+    text = memory.profile()
+    assert "Work: nurse" in text and "student" not in text and "Likes: tea" in text
+    assert text.count("Help with:") == 1 and len(text.split("Help with: ")[1].splitlines()[0]) == 200
+
+
+def test_keep_the_brain_loaded_in_plain_words(app, settings, tmp_path):
+    w = make_wizard(settings, tmp_path)
+    page = w.light
+    assert page.choice.currentData() == "" and page.values() == {}       # Red picks for the PC
+    labels = [page.choice.itemText(i) for i in range(page.choice.count())]
+    assert labels[0].endswith("(recommended)") and any("lightest" in t for t in labels)
+    page.choice.setCurrentIndex(page.choice.findData("talking"))
+    assert "couple of seconds longer" in page.explain.text()
+    w.apply()
+    assert "RED_KEEP_LOADED=talking" in (settings.home / "config" / ".env").read_text(encoding="utf-8")
+
+
+def test_mic_mode_and_dictation_key(app, settings, tmp_path):
+    w = make_wizard(settings, tmp_path)
+    page = w.listening
+    assert page.mode.currentData() == "name" and page.values() == {}
+    assert page.hotkey_words() == "Ctrl + Windows key"
+    page.mode.setCurrentIndex(page.mode.findData("button"))
+    page.dictation.setCurrentIndex(page.dictation.findData("off"))
+    assert page.hotkey_words() is None
+    w.apply()
+    env = (settings.home / "config" / ".env").read_text(encoding="utf-8")
+    assert "RED_MIC_MODE=button" in env and "RED_DICTATION_HOTKEY=off" in env
+
+
+def test_the_last_page_says_how_to_call_the_companion_you_picked(app, settings, tmp_path):
+    from red.app.first_run import done_text
+    w = make_wizard(settings, tmp_path)
+    w.character.companion.setCurrentIndex(w.character.companion.findData("asha"))
+    w.done.initializePage()
+    text = w.done.text.text()
+    assert "\"Hey Red\" calls Asha; then just say \"Asha\"" in text
+    assert "hold Ctrl + Windows key and talk" in text
+    assert "microphone button" in done_text("Remy", "button", None) and "hold" not in done_text("Remy", "button")
+
+
+def test_the_new_settings_are_listed_in_env_example():
+    from red.app.env_file import EXAMPLE_ENV
+    example = EXAMPLE_ENV.read_text(encoding="utf-8")
+    for key in ("RED_KEEP_LOADED", "RED_MIC_MODE", "RED_DICTATION_HOTKEY"):
+        assert key in example
 
 
 def test_the_voice_sample_button_plays_what_the_helper_makes(app, settings, tmp_path):
