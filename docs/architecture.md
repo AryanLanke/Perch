@@ -58,7 +58,7 @@ Contents: 1 Goals and limits · 2 The parts · 3 Runtime and threads · 4 Compan
 | Chat | `chat.py` ✅ | the reply in the companion's character | pick tools |
 | Companion runtime | ✅ `red/companions.py` | loading packs, the active one, switching | render anything |
 | Speech | `speech.py` ✅, `tts*.py` ✅, ⏳ `red/expressive.py` | turning tagged text into sound; clips; engines | decide what to say |
-| Senses | `screen.py` ✅, `tools/screen.py` ✅ | window title always, a look on demand | keep screenshots |
+| Senses | `screen.py` ✅, `tools/screen.py` ✅, `windows.py` `foreground_app()` ✅ | window title always, what kind of window is in front (call, mail_compose, game, editor, terminal, full_screen, browser, desktop, other; from the program, its folder, the title, the class and whether it covers its monitor), a look on demand | keep screenshots, read a window's contents to sort it |
 | Memory | `memory.py` ✅, ⏳ `red/history.py` | facts, profile, relationship notes, past chats | leave the PC |
 | Shell | `overlay.py` ✅, `chat_window.py` ✅, ⏳ `red/avatar/`, ⏳ `red/tray.py` | everything on screen | block the voice loop |
 | Settings | `config.py` ✅, ⏳ `red/settings_registry.py`, `red/app/` ✅ | every setting's type, default, page, label | be edited in two places |
@@ -211,7 +211,13 @@ class AvatarView(Protocol):
 **Behaviour:**
 - Sits on the taskbar or in a corner, and can be dragged anywhere.
 - Click opens the chat window; right-click gives the menu (switch companion, mute, settings, hide).
-- Hides during full-screen apps and games; sleeps after 5 minutes of idle.
+- Hides during full-screen apps and games (`fullscreen_app_in_front`, through `foreground_app()` below); sleeps
+  after 5 minutes of idle.
+- **Called while hidden** ("Hey Red", the summon hotkey, Red starting to talk): it slides out from behind its edge
+  (`come_out`, `SLIDE_IN_SECONDS` 0.35, eased) and waves. **Another companion named** while one is on screen: the
+  one there waves and slides off (`hand_over`, 0.25 s), then the named one slides in waving. The app's own setting,
+  a hidden or a carried companion just change the look. Measured on the real window with real timers: on screen in
+  0.05 s, all the way out in 0.35 s; the handover all the way out in 0.69 s.
 - **One size everywhere:** every frame set is drawn at the same pixels per metre (`SIZES`: small 204, medium 255,
   large 323, 85% of the first sizes), so the head is as big on the edge as when carried (0.99 for all three).
 - **Hover is silent:** a wave, a smile, a curious look or a shy one, taking turns (`HOVER_LOOKS`), no mark over
@@ -377,7 +383,7 @@ The install folder (read-only to Red) holds the embedded Python, `red`, the ship
 
 **Install:**
 - Copies the files, adds Start menu entries, offers start with Windows.
-- Launches the first-run wizard: tier test → downloads (resume, hashes) → mic → companion pick (voice and avatar preview) → "say the wake name ten times" → your name and a few facts → plugins and sign-ins (skippable) → first hello.
+- Launches the first-run wizard (`red/app/first_run.py`): hello (your name, what you do and what you'd like help with go into `profile.md` as `Name:`, `Work:`, `Help with:`; anything else becomes facts) → your PC → **faster answers or a lighter PC** (`RED_KEEP_LOADED`: always, 15m, 5m, talking; not set means the tier's default, 15 minutes with a graphics card and 5 without) → mic → **how Red listens** (`RED_MIC_MODE`: name, always, button; the dictation key `RED_DICTATION_HOTKEY`, Ctrl+Win by default) → companion pick (voice sample, personality) → downloads and the tier test → done (how to call the companion you picked). A setting left at its default isn't written, so the default lives only in `config.py`. Later: "say the wake name ten times", plugins and sign-ins.
 
 **Update:** the app checks the GitHub releases feed (one request, no tracking), downloads, verifies the hash, installs on the next restart. Memory and settings are untouched.
 
