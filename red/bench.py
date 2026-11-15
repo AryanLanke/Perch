@@ -397,8 +397,13 @@ def save(result: dict, home: Path) -> Path:
 
 
 def save_copy(result: dict, home: Path, prefix: str = "") -> Path:
-    copy = Path(home) / "cache" / "bench" / f"{prefix}{datetime.now():%Y-%m-%d-%H%M%S-%f}.json"
-    copy.parent.mkdir(parents=True, exist_ok=True)
+    folder = Path(home) / "cache" / "bench"
+    folder.mkdir(parents=True, exist_ok=True)
+    stem = f"{prefix}{datetime.now():%Y-%m-%d-%H%M%S}"
+    copy, n = folder / f"{stem}.json", 1
+    while copy.exists():
+        n += 1
+        copy = folder / f"{stem}-{n}.json"
     copy.write_text(json.dumps(result, indent=1), encoding="utf-8")
     return copy
 
