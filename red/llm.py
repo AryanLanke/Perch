@@ -42,7 +42,10 @@ RESTART_GAP_SECONDS = 180.0       # OllamaKeeper starts Ollama again at most thi
 VISION_KEEP_ALIVE = "1m"          # how long the full (vision) model stays after describe_screen
 # Sent with every request to Red's own Ollama. num_batch 512 (Ollama's -b/-ub 1024): 0.5 GB less committed
 # and 0.08 GB less VRAM, the same 0.07 s re-read and 53 tokens/s (footprint_probe.py, 2026-11-14).
-OWN_OLLAMA_OPTIONS = {"num_batch": 512}
+# use_mmap: Ollama then leaves out `--load-mode none`, so the weights are mapped from the file instead
+# of copied into 0.5 GB of pinned RAM (the runner commits 0.4 GB less, 0.48 GB less locked RAM);
+# red/light.py gives the mapped pages back after the load.
+OWN_OLLAMA_OPTIONS = {"num_batch": 512, "use_mmap": True}
 TEXT_SUFFIX = "-text"             # the text-only entry of a vision model: "qwen3.5:4b-q4_K_M-text"
 PROJECTOR = "application/vnd.ollama.image.projector"
 

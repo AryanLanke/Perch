@@ -1596,8 +1596,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {e}", file=sys.stderr)
         return 1
     server = keep_ollama_alive(settings, llm, server)   # a stuck Ollama of Red's own starts again
-    web = None
+    web = light_watch = None
     if args.cmd is None and not args.dry_run:
+        # Light on the PC (red/light.py): the runner's copy of the model file goes back after a load.
+        from .llm import OllamaKeeper
+        if isinstance(server, OllamaKeeper):
+            from .light import watch as light_on_the_pc
+            light_watch = light_on_the_pc(server)
         # Voice, background and typed mode: Red's own SearXNG, started in the
         # background so it never slows Red's start (red/searxng.py).
         from .searxng import WebSearch
@@ -1636,6 +1641,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         return _voice_mode(settings, router, registry)
     finally:
+        if light_watch is not None:
+            light_watch.stop()
         if web is not None:
             web.stop()
         if server:

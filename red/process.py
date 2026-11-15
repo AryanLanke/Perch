@@ -110,6 +110,11 @@ class ManagedServer:
     def returncode(self) -> int | None:
         return self._proc.poll() if self._proc else None
 
+    @property
+    def pid(self) -> int | None:
+        """The server's process while it runs (red/light.py finds the model runner under it)."""
+        return self._proc.pid if self._proc is not None and self._proc.poll() is None else None
+
     def start(self, timeout: float) -> None:
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
         self._log = self.log_path.open("ab")
