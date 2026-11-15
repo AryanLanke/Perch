@@ -502,6 +502,9 @@ class Win32Desktop:
         u.GetWindowTextW(hwnd, buf, length + 1)
         return self._window(hwnd, buf.value, pid.value)
 
+    def front(self, hwnd: int) -> bool:
+        return front_window(_Win32Front(self), hwnd)
+
     def screen_locked(self) -> bool:
         """True while the lock screen is up: the input desktop can't be switched to from here."""
         u = self.user32
@@ -539,9 +542,6 @@ def win32() -> Win32Desktop | None:
         except Exception:  # noqa: BLE001
             log.exception("Can't read the desktop's windows")
     return _desktop
-
-    def front(self, hwnd: int) -> bool:
-        return front_window(_Win32Front(self), hwnd)
 
 
 class _Win32Front:

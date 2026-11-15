@@ -176,3 +176,22 @@ def test_youtube_is_recognised_in_a_page_title():
     target = browser_target("chrome.exe", "youtube")
     assert target.shows_page(window(title="Crazy (Official Video) - YouTube"))
     assert not target.shows_page(window(title="New Tab"))
+
+
+def test_the_real_desktop_has_every_desktop_method():
+    """The 2026-11-14 bug: front() sat under win32() after its return, so every
+    open_app/open_url ended in "'Win32Desktop' object has no attribute 'front'"."""
+    from red.windows import Desktop, Win32Desktop
+    for name in ("windows", "front", "foreground", "screen_locked"):
+        assert callable(getattr(Win32Desktop, name, None)), name
+    assert {n for n in vars(Desktop) if not n.startswith("_")} <= set(dir(Win32Desktop))
+
+
+def test_the_real_desktop_fronts_through_front_window(monkeypatch):
+    import red.windows as windows
+    seen = []
+    monkeypatch.setattr(windows, "front_window", lambda ops, hwnd: seen.append((ops, hwnd)) or True)
+    desktop = object.__new__(windows.Win32Desktop)        # no user32 loaded, no window touched
+    desktop.user32 = desktop.kernel32 = desktop.dwmapi = None
+    assert desktop.front(42) is True
+    assert seen[0][1] == 42 and isinstance(seen[0][0], windows._Win32Front)
