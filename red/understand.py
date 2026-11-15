@@ -46,8 +46,11 @@ PROMPT_ALLOWANCE = 2_500       # characters for the persona, the user's tuning a
 # size makes Ollama load the model again (13 s), for the user's Red too.
 CONTEXT_STEP = 2_048
 TOOL_TEMPERATURE = 0.2         # it may be a command: a steadier pick than talk's 0.75
-TOOL_HINT = "If they ask you to do something one of your tools does, call the tool; otherwise say your reply."
-SONG_HINT = "That is a song title and its artist on their own: they want it played, so call play_online."
+# The per-turn notes are short, and NOTES_PART (in the cached system prompt) says what each means: the
+# Lite model on a 4-core CPU reads a short new piece at about 25 tokens a second, and the long wording
+# (a 25-token tool reminder, an 18-token header on a thought) cost 0.5-0.8 s every turn (2026-11-14).
+TOOL_HINT = "Tool if asked."
+SONG_HINT = "A song and its artist: play it."
 NOTE_CHARS = 400               # a note quotes at most this much of what was said
 
 TOOLS_PART = """
@@ -72,6 +75,12 @@ When to say and when to use a tool:
 - Convert durations to the unit the tool asks for (3 hours is 180 minutes). Use only the tools listed; never invent tools or arguments.
 - How you feel, in brackets, goes only at the start of what you say, never into a tool's args.
 - A message may start with "Since your last reply:" and what happened meanwhile (a tool's result, something said elsewhere). Take it in; never read it back word for word.
+- Notes in brackets may follow what they say. They are for you; never read them out:
+  (Tool if asked.) It may be a request: if they ask you to do something one of your tools does, call the tool; otherwise say your reply.
+  (A song and its artist: play it.) They named a song and nothing else: they want it played, so call play_online.
+  (They told you: ...) Things they told you before, in their words. Bring up only what fits.
+  (Your taste: ...) or (A thought of yours: ...) Your own opinions, never things you did. Bring one in only if it fits naturally, in your own words.
+  (It's <day and time> for them.) The time, because they talked about time.
 Examples, from other people (never reuse their words):
 "search online for the mars rover and tell me about it" -> {{"tool": "look_up", "args": {{"topic": "mars rover"}}}}
 "find the folder named taxes" -> {{"tool": "find_file", "args": {{"name": "taxes", "kind": "folder"}}}}
@@ -173,15 +182,16 @@ class OneCall:
                 + TOOLS_PART.format(tools=self.router.tool_lines))
 
     def _user(self, said: str, tools: bool = True) -> str:
-        """This turn's message: what happened meanwhile, the facts (and, for talk, the taste) that
-        fit, and the sentence. Taste lines pull a command into talk, so a possible command gets a
-        reminder instead."""
+        """This turn's message: what happened meanwhile, the sentence, then short notes (the facts
+        and, for talk, the taste that fit). Taste lines pull a command into talk, so a possible
+        command gets a reminder instead, last, nearest the reply."""
         head = ""
         if self.notes:
             head = "Since your last reply: " + " ".join(self.notes) + "\n\n"
-        context = self.chat.turn_context(said, taste=not tools)
-        tail = f"\n({_hint(said)})" if tools else ""
-        return f"{head}{context}The user says: {said}{tail}"
+        notes = self.chat.turn_notes(said, taste=not tools)
+        if tools:
+            notes.append(f"({_hint(said)})")
+        return f"{head}The user says: {said}" + "".join(f"\n{n}" for n in notes)
 
     def note(self, said: str, reply: str) -> None:
         """Something that happened outside the call (Chat.remember): told to the model next turn."""

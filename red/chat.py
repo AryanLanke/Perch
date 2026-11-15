@@ -334,6 +334,31 @@ class Chat:
             clock = f"It's {when} for the user.\n"
         return f"{self._remembered(said)}{self._taste(said) if taste else ''}{clock}"
 
+    def turn_notes(self, said: str, *, taste: bool = True) -> list[str]:
+        """turn_context in short, for the one call: one bracketed note per kind, worded the way its
+        system prompt explains them (red/understand.py NOTES_PART).
+
+        Every token here is read again each turn, and the Lite model on a 4-core CPU reads a short new
+        piece at about 25 tokens a second: the long headers cost 0.5-0.8 s a turn (2026-11-14)."""
+        notes = []
+        facts = self._facts(said)
+        if facts:
+            notes.append("(They told you: " + "; ".join(f.rstrip(".") for f in facts) + ".)")
+        if taste and not self.is_debate:
+            try:
+                from . import taste as _taste
+                kind, lines = _taste.picks(self.companion(), said, self._rng)
+            except Exception:  # noqa: BLE001 - a reply without taste beats no reply
+                log.exception("Couldn't read the companion's taste")
+                kind, lines = "", []
+            if lines:
+                label = "Your taste" if kind == _taste.FITS else "A thought of yours"
+                notes.append(f"({label}: " + "; ".join(x.rstrip(".") for x in lines) + ".)")
+        if _TIME_TALK.search(said):
+            when = self._now().strftime("%A %I:%M %p").replace(" 0", " ")
+            notes.append(f"(It's {when} for them.)")
+        return notes
+
     def prompt(self, said: str) -> str:
         me = self.my_name()
         lines = [f"{me if who == 'Red' else who}: {text}" for who, text in self.turns]
@@ -371,18 +396,23 @@ class Chat:
 
     # --- long-term memory ---------------------------------------------------------
 
-    def _remembered(self, said: str) -> str:
-        """The saved facts that match what they just said, in their own words."""
+    def _facts(self, said: str) -> list[str]:
+        """The saved facts that match what they just said (and the last turns), in their own words."""
         if self.memory is None or self.is_debate:
-            return ""
+            return []
         try:
             facts = self.memory.relevant(" ".join([said] + [t for _, t in list(self.turns)[-2:]]))
         except Exception:  # noqa: BLE001 - a reply without memories beats no reply
             log.exception("Couldn't read the memory")
-            return ""
+            return []
+        return [f.text for f in facts or ()]
+
+    def _remembered(self, said: str) -> str:
+        """The saved facts that match what they just said, in their own words."""
+        facts = self._facts(said)
         if not facts:
             return ""
-        lines = "\n".join(f"- {f.text}" for f in facts)
+        lines = "\n".join(f"- {f}" for f in facts)
         return f"Things they told you before (in their words; bring up only what fits):\n{lines}\n\n"
 
     def _profile(self) -> str:

@@ -195,11 +195,28 @@ def _song_line(song: Favourite) -> str:
     return f'"{song.title}" by {song.artist}: {song.why}'.strip()
 
 
+FITS, STRAY = "fits", "stray"
+
+
 def for_prompt(companion: Companion | None, said: str, rng: random.Random | None = None) -> str:
     """3-5 of the companion's opinions and songs that fit what the user just said, as prompt text;
     one stray opinion for plain chat; nothing when they're hurting (unless they ask)."""
+    kind, lines = picks(companion, said, rng)
+    if kind == FITS:
+        head = ("Your own taste, for this (opinions, not things you did; if it fits, bring one in, "
+                "in your own words):")
+        return head + "\n" + "\n".join(f"- {x}" for x in lines)
+    if kind == STRAY:
+        return ("A thought of yours, only if it fits naturally (an opinion, not something you did):\n"
+                f"- {lines[0]}")
+    return ""
+
+
+def picks(companion: Companion | None, said: str, rng: random.Random | None = None) -> tuple[str, list[str]]:
+    """for_prompt's choice without its wording: (FITS, lines that fit this turn), (STRAY, [one
+    opinion]) or ("", []). The one call words them shortly (red/understand.py)."""
     if companion is None or not (companion.taste or companion.songs):
-        return ""
+        return "", []
     rng = rng or random.Random()
     text = said or ""
     taste = companion.taste
@@ -208,7 +225,7 @@ def for_prompt(companion: Companion | None, said: str, rng: random.Random | None
     mood = mood_of(text)
     helping = bool(_HELP.search(text))
     if _SERIOUS.search(text) and not door and not topics and not helping:
-        return ""
+        return "", []
 
     def some(kind: str, n: int) -> list[str]:
         items = list(taste.get(kind, ()))
@@ -233,14 +250,12 @@ def for_prompt(companion: Companion | None, said: str, rng: random.Random | None
     if helping and mood and not lines:
         lines += songs(2)
     if lines:
-        head = ("Your own taste, for this (opinions, not things you did; if it fits, bring one in, "
-                "in your own words):")
-        return head + "\n" + "\n".join(f"- {x}" for x in lines[:MAX_LINES])
+        return FITS, lines[:MAX_LINES]
     pool = list(taste.get("takes", ())) + list(taste.get("music", ()))
     if not pool or helping:
-        return ""
-    return ("A thought of yours, only if it fits naturally (an opinion, not something you did):\n"
-            f"- {rng.choice(pool)}")
+        return "", []
+    return STRAY, [rng.choice(pool)]
 
 
-__all__ = ["Pick", "for_prompt", "mood_of", "own_pick", "pick_line", "pick_song", "wants_own_pick"]
+__all__ = ["FITS", "Pick", "STRAY", "for_prompt", "mood_of", "own_pick", "pick_line", "pick_song", "picks",
+           "wants_own_pick"]

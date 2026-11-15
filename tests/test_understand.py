@@ -158,6 +158,20 @@ def test_a_bare_song_by_its_artist_gets_the_play_hint_and_talk_about_a_book_does
     assert llm.calls[0]["system"] == llm.calls[1]["system"]      # the hint never touches the cached prompt
 
 
+def test_the_turn_message_is_the_sentence_then_short_notes_the_system_prompt_explains(monkeypatch):
+    one, chat, llm = make_one({})
+    monkeypatch.setattr(chat, "_facts", lambda said: ["My cat is called Miso."])
+    monkeypatch.setattr(chat, "_now", lambda: __import__("datetime").datetime(2026, 11, 14, 20, 5))
+    with speaking_to(Stream()):
+        one.understand("what time is it, and how's my cat", tools=True)
+    user = llm.calls[0]["user"]
+    assert user == ("The user says: what time is it, and how's my cat\n(They told you: My cat is called Miso.)\n"
+                    "(It's Saturday 8:05 PM for them.)\n(Tool if asked.)")
+    system = one.system()
+    for note in ("(Tool if asked.)", "(They told you: ...)", "(A thought of yours: ...)", "for them.)"):
+        assert note in system
+
+
 def test_a_feeling_tag_never_reaches_a_tools_args():
     one, _, _ = make_one({"play lofi": {"tool": "play_online", "args": {"query": "[happy] lofi"}}})
     assert one.understand("play lofi").route.args == {"query": "lofi"}
