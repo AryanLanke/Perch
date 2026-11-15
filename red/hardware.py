@@ -111,6 +111,29 @@ def gpu_gb() -> float | None:
     return nvidia_gpu_gb() or driver_gpu_gb()
 
 
+def gpu_free_gb(run: Callable = subprocess.run, which: Callable = shutil.which) -> float | None:
+    """Free memory on the biggest NVIDIA GPU right now, in GB (nvidia-smi), or None. For the tier
+    benchmark (red/bench.py): a card that a game or Red's own model is using has less room."""
+    exe = which("nvidia-smi")
+    if not exe:
+        return None
+    try:
+        out = run([exe, "--query-gpu=memory.total,memory.free", "--format=csv,noheader,nounits"],
+                  capture_output=True, text=True, timeout=10,
+                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, subprocess.SubprocessError):
+        return None
+    best = None
+    for line in (out.stdout or "").splitlines():
+        try:
+            total, free = (float(x) / 1024 for x in line.split(","))
+        except ValueError:
+            continue
+        if best is None or total > best[0]:
+            best = (total, free)
+    return best[1] if best and out.returncode == 0 else None
+
+
 def cpu_name(environ=os.environ) -> str:
     """The CPU's name, for the settings app. No device is opened."""
     text = environ.get("PROCESSOR_IDENTIFIER", "").strip()
@@ -165,6 +188,17 @@ def gpu_name(run: Callable = subprocess.run, which: Callable = shutil.which,
 
 def ram_gb() -> float | None:
     """Total physical memory in GB (GlobalMemoryStatusEx)."""
+    status = _memory_status()
+    return status.ullTotalPhys / GB if status is not None else None
+
+
+def ram_free_gb() -> float | None:
+    """Physical memory free right now, in GB (GlobalMemoryStatusEx)."""
+    status = _memory_status()
+    return status.ullAvailPhys / GB if status is not None else None
+
+
+def _memory_status():
     if sys.platform != "win32":
         return None
 
@@ -179,7 +213,7 @@ def ram_gb() -> float | None:
     status.dwLength = ctypes.sizeof(MemoryStatus)
     if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
         return None
-    return status.ullTotalPhys / GB
+    return status
 
 
 def detect() -> Choice:

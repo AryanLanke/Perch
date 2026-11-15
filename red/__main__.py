@@ -1423,6 +1423,9 @@ def main(argv: list[str] | None = None) -> int:
     if given[:1] == ["score"]:                 # the Red Score has options of its own (red/score.py)
         from .score import main as score_main
         return score_main(given[1:])
+    if given[:1] == ["bench"]:                 # the tier benchmark has options of its own (red/bench.py)
+        from .bench import main as bench_main
+        return bench_main(given[1:])
     parser = argparse.ArgumentParser(prog="red")
     parser.add_argument("--home", metavar="FOLDER",
                         help="use this RED_HOME for this run (the sign-in shortcut uses it)")
@@ -1461,6 +1464,7 @@ def main(argv: list[str] | None = None) -> int:
     p_run = sub.add_parser("run", help="run one typed command")
     p_run.add_argument("text", nargs="+")
     sub.add_parser("score", help="the Red Score: replay the real sentences and measure (--offline, --big, --persona)")
+    sub.add_parser("bench", help="how fast this PC is, and Red's tier (--hide-gpu, --apply, --lite-run)")
     args = parser.parse_args(argv)
     if args.home:
         os.environ["RED_HOME"] = args.home   # this process only
