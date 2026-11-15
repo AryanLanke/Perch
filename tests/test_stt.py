@@ -14,7 +14,7 @@ def no_network(monkeypatch):
     return calls
 
 
-def make(tmp_path, device="cpu", cuda=False, fail_load_on=(), fail_transcribe_on=(), fail_after=0, **kw):
+def make(tmp_path, device="cpu", cuda=False, fail_load_on=(), fail_transcribe_on=(), fail_after=0, model="small", **kw):
     created = []
 
     def factory(path, dev, compute):
@@ -25,7 +25,7 @@ def make(tmp_path, device="cpu", cuda=False, fail_load_on=(), fail_transcribe_on
         created.append(m)
         return m
 
-    t = Transcriber(tmp_path / "whisper", "small", device, model_factory=factory,
+    t = Transcriber(tmp_path / "whisper", model, device, model_factory=factory,
                     cuda_check=lambda: cuda, **kw)
     return t, created
 
@@ -61,6 +61,19 @@ def test_auto_uses_gpu_float16_when_cuda_works(tmp_path):
     t, created = make(tmp_path, device="auto", cuda=True)
     t.load()
     assert (t.device, created[0].compute_type) == ("cuda", "float16")
+
+
+@pytest.mark.parametrize("model", ["large-v3-turbo", "distil-large-v3"])
+def test_the_accurate_models_run_as_int8_on_the_gpu_and_the_cpu(tmp_path, model):
+    """A2e: about half the VRAM of float16 for the same words."""
+    t, created = make(tmp_path, device="auto", cuda=True, model=model)
+    t.load()
+    assert (t.device, t.compute_type, created[0].compute_type) == ("cuda", "int8_float16", "int8_float16")
+    t, created = make(tmp_path, device="cpu", model=model)
+    t.load()
+    assert created[0].compute_type == "int8"
+    names = {a.filename for a in WHISPER_MODELS[model].files}
+    assert {"model.bin", "preprocessor_config.json", "vocabulary.json"} <= names   # 128 mel bins
 
 
 def test_auto_uses_cpu_without_cuda(tmp_path):

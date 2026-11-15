@@ -1,0 +1,5 @@
+# Optional: Whisper on an NVIDIA GPU (red/stt.py, plan.md A2e). CTranslate2 4.x needs cuBLAS 12 and
+# cuDNN 9 there; red/stt.py add_nvidia_dll_dirs() finds them in the venv. Without them Whisper runs
+# on the CPU. About 1 GB of NVIDIA-signed DLLs.
+nvidia-cublas-cu12==12.8.4.1
+nvidia-cudnn-cu12==9.10.2.21

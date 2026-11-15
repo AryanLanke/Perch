@@ -65,9 +65,34 @@ WHISPER_MODELS: dict[str, PinnedFiles] = {
             Asset("vocabulary.txt", "ff77588746d3a2595d32ab5b69ffd7b95ce2441ac57533cb66fc3eb575a115cf"),
         ),
     ),
+    # The accurate ones (A2e: base.en misheard the user most of the time). MIT, CTranslate2 float16
+    # weights, run as int8 on the GPU (GPU_COMPUTE_TYPE): about half the VRAM. Both read
+    # preprocessor_config.json for their 128 mel bins.
+    "large-v3-turbo": PinnedFiles(
+        hf_url("deepdml/faster-whisper-large-v3-turbo-ct2", "4df90f75321148c3a29a9e2351b7ddf8f5b115a8"),
+        (
+            Asset("config.json", "b0253ea6c0d3bea6b1e19e91a02acfd3b53f4467362efcb5a3e6b16c9b3a9b7e"),
+            Asset("model.bin", "e76620f83d5f5b69efd3d87e3dc180c1bd21df9fbebacfd4335e5e1efcc018da"),
+            Asset("preprocessor_config.json", "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711"),
+            Asset("tokenizer.json", "297b13372ac43916285644fb9687add3cc62ee2a1adb60da3dc25cc94c1871fd"),
+            Asset("vocabulary.json", "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1"),
+        ),
+    ),
+    "distil-large-v3": PinnedFiles(
+        hf_url("Systran/faster-distil-whisper-large-v3", "c3058b475261292e64a0412df1d2681c06260fab"),
+        (
+            Asset("config.json", "90c55f775cc4e0bb17293d0bf12f96557a486f20dea886fabd8e6075a3588b21"),
+            Asset("model.bin", "b79368e19b6623813609431a6e5ee309a71506701ebc49fd7820e692dec7c5f5"),
+            Asset("preprocessor_config.json", "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711"),
+            Asset("tokenizer.json", "6d8cbd7cd0d8d5815e478dac67b85a26bbe77c1f5e0c6d76d1ce2abc0e5f21ca"),
+            Asset("vocabulary.json", "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1"),
+        ),
+    ),
 }
 
 COMPUTE_TYPE = {"cuda": "float16", "cpu": "int8"}
+# Per model on the GPU, where float16 would hold twice the VRAM for the same words.
+GPU_COMPUTE_TYPE = {"large-v3-turbo": "int8_float16", "distil-large-v3": "int8_float16"}
 
 # Names Whisper mishears without help ("Heiko Pilot", "Hey CD"). Given to
 # faster-whisper as hotwords: on Piper test sentences, base.en got 97% of
@@ -297,7 +322,12 @@ class Transcriber:
 
     @property
     def compute_type(self) -> str | None:
-        return COMPUTE_TYPE.get(self.device) if self.device else None
+        return self._compute(self.device) if self.device else None
+
+    def _compute(self, device: str) -> str:
+        if device == "cuda":
+            return GPU_COMPUTE_TYPE.get(self.model_name, COMPUTE_TYPE["cuda"])
+        return COMPUTE_TYPE[device]
 
     @property
     def loaded(self) -> bool:
@@ -308,7 +338,7 @@ class Transcriber:
         return WHISPER_MODELS[self.model_name].ensure(self.path, label=f"Whisper {self.model_name}")
 
     def _create(self, device: str):
-        model = self._factory(str(self.path), device, COMPUTE_TYPE[device])
+        model = self._factory(str(self.path), device, self._compute(device))
         if device == "cuda":
             # CUDA libraries load lazily, so a missing cuBLAS only shows up when
             # the model first runs. Run it once now, so a failure falls back to

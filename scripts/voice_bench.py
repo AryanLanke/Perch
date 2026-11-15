@@ -103,10 +103,17 @@ def run(args) -> None:
     if args.min_window:
         import red.stt as stt
         stt.MIN_WINDOW_SECONDS = args.min_window
-    t = Transcriber(home() / "models" / "whisper", args.model, "cpu", beam_size=args.beam,
+    t = Transcriber(home() / "models" / "whisper", args.model, args.device, beam_size=args.beam,
                     hotwords=NAMES if args.prompt == "names" else None, fit_window=args.window == "on",
                     cpu_threads=args.threads)
+    t0 = time.perf_counter()
     t.load()
+    load_s = time.perf_counter() - t0
+    ram, vram = _memory()
+    print(f"{args.model} on {t.device} ({t.compute_type}): loaded in {load_s:.1f} s, "
+          f"this process {ram / 2**30:.2f} GB RAM, {vram / 2**30:.2f} GB VRAM")
+    result = {"model": args.model, "device": t.device, "compute": t.compute_type, "beam": args.beam,
+              "load_s": round(load_s, 2), "ram_gb": round(ram / 2**30, 3), "vram_gb": round(vram / 2**30, 3)}
     items = json.loads((bench_dir() / "items.json").read_text(encoding="utf-8"))
     suffix = "-noisy" if args.noisy else ""
     times: list[float] = []
@@ -132,23 +139,62 @@ def run(args) -> None:
             f"WER vs said {said_err / said_n * 100:.1f}% ({said_err}/{said_n}), "
             f"WER vs meant {meant_err / meant_n * 100:.1f}% ({meant_err}/{meant_n})")
     print(line)
+    result["bench"] = {"clips": len(items), "median_ms": round(statistics.median(times) * 1000),
+                       "wer_said": round(said_err / said_n * 100, 1), "wer_meant": round(meant_err / meant_n * 100, 1)}
     corpus = home() / "cache" / "wake-corpus"
     if args.corpus == "on" and corpus.exists():
-        files = sorted(corpus.glob("hey-red-cmd-*.wav"))
-        err = n = 0
-        ts: list[float] = []
-        for f in files:
-            audio = read_wav(f)
+        # The user's own voice (never in git): (files, what they said).
+        sets = {"hey-red-cmd": (sorted(corpus.glob("hey-red-cmd-*.wav")), "Hey Red, open YouTube."),
+                "hey-red": (sorted(f for f in corpus.glob("hey-red-*.wav") if "cmd" not in f.name), "Hey Red.")}
+        for key, (files, reference) in sets.items():
+            err = n = 0
+            ts: list[float] = []
+            heard: list[str] = []
+            for f in files:
+                audio = read_wav(f)
+                t0 = time.perf_counter()
+                text = t.transcribe(audio)
+                ts.append(time.perf_counter() - t0)
+                heard.append(text)
+                e, k = word_errors(reference, text)
+                err, n = err + e, n + k
+                if args.verbose and e:
+                    print(f"  {key}: {text}")
+            if files:
+                print(f"  your voice, {reference!r} x{len(files)}: median {statistics.median(ts) * 1000:.0f} ms, "
+                      f"WER {err / n * 100:.1f}% ({err}/{n})")
+                result[key] = {"clips": len(files), "median_ms": round(statistics.median(ts) * 1000),
+                               "wer": round(err / n * 100, 1), "heard": heard}
+        talk = corpus / "talk.wav"
+        if talk.exists():                              # no reference: kept to compare models by eye
+            audio = read_wav(talk)
             t0 = time.perf_counter()
             text = t.transcribe(audio)
-            ts.append(time.perf_counter() - t0)
-            e, k = word_errors("Hey Red, open YouTube.", text)
-            err, n = err + e, n + k
-            if args.verbose:
-                print(f"  corpus: {text}")
-        if files:
-            print(f"  wake corpus 'Hey Red, open YouTube' x{len(files)}: median {statistics.median(ts) * 1000:.0f} ms, "
-                  f"WER {err / n * 100:.1f}% ({err}/{n})")
+            result["talk"] = {"seconds": round(audio.size / 16_000, 1), "ms": round((time.perf_counter() - t0) * 1000),
+                              "text": text}
+            print(f"  your talk ({audio.size / 16_000:.0f} s): {(time.perf_counter() - t0):.2f} s")
+    if args.json:
+        out = Path(args.json)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with out.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(result) + "\n")
+
+
+def _memory() -> tuple[int, int]:
+    """This process's RAM in use (working set) and dedicated VRAM, in bytes (0 when unknown)."""
+    ram = vram = 0
+    try:
+        from red.light import runner_memory
+        mem = runner_memory(os.getpid())
+        ram = mem.working_set if mem is not None else 0
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        from red.light import dedicated_vram
+        vram = dedicated_vram().get(os.getpid(), 0)
+    except Exception:  # noqa: BLE001
+        pass
+    return ram, vram
 
 
 class RealtimeMic:
@@ -228,6 +274,8 @@ def main() -> None:
     p.add_argument("--noisy", action="store_true")
     p.add_argument("--corpus", choices=("on", "off"), default="on")
     p.add_argument("--verbose", action="store_true")
+    p.add_argument("--device", choices=("cpu", "cuda", "auto"), default="cpu")
+    p.add_argument("--json", default="", help="append the numbers (and what your clips were heard as) to this file")
     args = p.parse_args()
     {"render": lambda: render(), "run": lambda: run(args), "endpoint": lambda: endpoint(args)}[args.action]()
 
