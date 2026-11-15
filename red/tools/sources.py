@@ -345,6 +345,13 @@ class Gather:
         """Stop waiting: the look-up failed before the answers were needed."""
         self._pool.shutdown(wait=False, cancel_futures=True)
 
+    def wait(self, seconds: float) -> bool:
+        """Wait up to `seconds` (and never past the budget). True when every source has answered."""
+        from concurrent.futures import wait as _wait
+        timeout = max(0.0, min(seconds, self._deadline - self._clock()))
+        _done, pending = _wait([f for _, f in self._futures], timeout=timeout)
+        return not pending
+
     def results(self) -> tuple[list[Evidence], list[str]]:
         """(the evidence, the names of the sources that gave some), in source order."""
         evidence: list[Evidence] = []

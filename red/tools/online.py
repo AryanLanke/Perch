@@ -34,6 +34,19 @@ from .base import Tool, ToolError
 
 TIMEOUT_SECONDS = 6.0
 MAX_BYTES = 1_000_000
+STILL_LOOKING_AFTER = 2.0      # seconds of searching before Red says anything while it waits
+STILL_LOOKING = "One sec."     # when the companion pack has no still_looking lines
+
+
+def still_looking_line(home=None, rng=None) -> str:
+    """A short "hang on" in the active companion's own words (companion.toml still_looking)."""
+    import random
+    try:
+        from .. import companions
+        lines = companions.active(home).still_looking
+    except Exception:  # noqa: BLE001 - a plain line beats none
+        lines = ()
+    return (rng or random).choice(lines) if lines else STILL_LOOKING
 USER_AGENT = "Red/0.1 (local voice assistant; https://github.com/AryanLanke/Red)"
 
 Opener = Callable[..., object]
@@ -409,8 +422,10 @@ class LookUp(_UsesLLM):
         gather = (Gather(topic, self._open, sources=default_sources(query))
                   if self._llm is not None else None)
         stream = _speech.current()
-        if gather is not None and gather.asking and stream is not None:
-            stream.say("I'm searching.")      # at once: the web takes a few seconds
+        if gather is not None and gather.asking and stream is not None and not gather.wait(STILL_LOOKING_AFTER):
+            # Nothing said while the web answers quickly; a slow one gets a short line of the
+            # companion's own, never a stock "I'm searching" (plan.md A2).
+            stream.say(still_looking_line())
         # The web answers first, best-ranked; Wikipedia is only a fallback when
         # the web has nothing, since it's often out of date.
         evidence, _ = gather.results() if gather else ([], [])

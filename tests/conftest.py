@@ -50,6 +50,13 @@ def _no_real_searxng(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _two_calls_unless_asked(monkeypatch):
+    """The test fakes answer the router's and the chat's prompts, so tests run the two-call path
+    (RED_ONE_CALL=off, still Red's fallback). tests/test_understand.py turns the one call on."""
+    monkeypatch.setenv("RED_ONE_CALL", "off")
+
+
+@pytest.fixture(autouse=True)
 def _always_connected(monkeypatch):
     """Look-ups behave the same whether or not the test machine is online."""
     import red.tools.online

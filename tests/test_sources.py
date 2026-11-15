@@ -2,6 +2,7 @@
 
 import io
 import json
+import re
 import threading
 import time
 import urllib.error
@@ -267,13 +268,45 @@ class FakeStream:
         self.spoken.append(sentence)
 
 
-def test_look_up_says_let_me_check_while_the_web_is_asked(searx_on):
+def test_look_up_says_nothing_while_the_web_answers_quickly(searx_on):
+    # plan.md A2: no stock "I'm searching" line; a quick search just answers.
     from red.speech import speaking_to
     opener = FakeOpener({**wiki_routes(), f"{LOCAL}/search": HF_SEARX})
     stream = FakeStream()
     with speaking_to(stream):
         LookUp(FakeLLM("Hugging Face is an AI company."), opener).run(topic="hugging face")
-    assert stream.spoken == ["I'm searching."]
+    assert stream.spoken == []
+
+
+def test_a_slow_look_up_gets_a_line_of_the_companions_own(searx_on, monkeypatch):
+    import red.tools.online as online
+    from red.speech import speaking_to
+    monkeypatch.setattr(online, "STILL_LOOKING_AFTER", 0.05)
+    monkeypatch.setattr(online, "still_looking_line", lambda *a, **k: "Still digging.")
+    fast = FakeOpener({**wiki_routes(), f"{LOCAL}/search": HF_SEARX})
+
+    def slow(req, timeout):
+        time.sleep(0.3)
+        return fast(req, timeout)
+    stream = FakeStream()
+    with speaking_to(stream):
+        LookUp(FakeLLM("Hugging Face is an AI company."), slow).run(topic="hugging face")
+    assert stream.spoken == ["Still digging."]
+
+
+def test_still_looking_lines_come_from_the_companion_pack(tmp_path, monkeypatch):
+    import random
+    monkeypatch.delenv("RED_COMPANION", raising=False)
+
+    from red import companions
+    from red.tools.online import STILL_LOOKING, still_looking_line
+    for cid in ("red", "remy", "asha"):
+        lines = companions.load(cid, tmp_path).still_looking
+        assert lines, cid
+        assert not any(re.search(r"\bsearching\b|let me (?:search|look)", line, re.I) for line in lines)
+    companions.set_active("asha", tmp_path)
+    assert still_looking_line(tmp_path, random.Random(1)) in companions.load("asha", tmp_path).still_looking
+    assert STILL_LOOKING == "One sec."
 
 
 def test_look_up_without_the_web_says_nothing_extra(monkeypatch):
@@ -496,7 +529,7 @@ def test_a_network_without_internet_still_falls_back_quickly(searx_on):
     with speaking_to(stream):
         reply = LookUp(llm, opener).run(topic="Siri")
     assert reply == "I'm offline, so from what I know: Siri is Apple's voice assistant."
-    assert stream.spoken == ["I'm searching."]
+    assert stream.spoken == []          # it failed fast: nothing to wait through
     assert time.perf_counter() - start < 1.0         # no waiting for the web
 
 

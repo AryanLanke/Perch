@@ -139,14 +139,33 @@ _ABBREVIATION = re.compile(r"(?:\b(?:mr|mrs|ms|dr|st|jr|sr|vs|etc|vol|fig|approx
                            r"\b(?:[a-z]\.){1,3})$", re.IGNORECASE)
 
 
-def sentences(pieces: Iterable[str]) -> Iterator[str]:
-    """Join streamed pieces and yield each sentence as soon as it's finished."""
+_CLAUSE = re.compile(r"[,;:](?=\s)|\s[-–—](?=\s)")
+_LEADING_TAG = re.compile(r"^\s*\[[^\]\s]{1,15}\]\s*")
+FIRST_CLAUSE = 25              # characters (a feeling tag not counted): the first piece may end at a
+FIRST_CLAUSE_WORDS = 4         # comma after this many, and this many words; shorter ones aren't chopped
+
+
+def sentences(pieces: Iterable[str], first_clause: int = 0) -> Iterator[str]:
+    """Join streamed pieces and yield each sentence as soon as it's finished.
+
+    `first_clause` (characters, 0 = off): the first piece may end at a comma (or a dash) once that
+    much has been written, so the voice starts on "Honestly, I'd rather have the bassline," while
+    the model is still writing the rest of the sentence.
+    """
     buf = ""
+    first = first_clause > 0
     for piece in pieces:
         buf += piece
         start = 0
         while True:
             m = _END.search(buf, start)
+            if first:
+                tag = _LEADING_TAG.match(buf)
+                skip = tag.end() if tag else 0
+                c = _CLAUSE.search(buf, skip + first_clause)
+                if (c is not None and (m is None or c.end() < m.start())
+                        and len(buf[skip:c.end()].split()) >= FIRST_CLAUSE_WORDS):
+                    m = c
             if m is None:
                 break
             head = buf[:m.end()]
@@ -157,6 +176,7 @@ def sentences(pieces: Iterable[str]) -> Iterator[str]:
             buf = buf[m.end():].lstrip()
             start = 0
             if sentence:
+                first = False
                 yield sentence
     rest = " ".join(buf.split())
     if rest:

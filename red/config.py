@@ -127,6 +127,9 @@ class Settings:
     tray: str | None = "on"                               # the tray icon with the companion's menu
     # Plain talk skips the router and goes straight to chat (red/gate.py). RED_CHAT_FIRST=off undoes it.
     chat_first: bool = True
+    # Talk and tools in one model call, with the conversation kept in the model's cache
+    # (red/understand.py). RED_ONE_CALL=off goes back to the router call, then the chat call.
+    one_call: bool = True
 
     @property
     def bin_dir(self) -> Path:
@@ -317,6 +320,7 @@ def load_settings(home: Path | None = None) -> Settings:
         summon_hotkey=_switchable("RED_SUMMON_HOTKEY", "<ctrl>+<alt>+h"),
         tray=_switchable("RED_TRAY", "on"),
         chat_first=(_env("RED_CHAT_FIRST") or "on").lower() not in {"off", "0", "false", "no"},
+        one_call=(_env("RED_ONE_CALL") or "on").lower() not in {"off", "0", "false", "no"},
     )
 
 

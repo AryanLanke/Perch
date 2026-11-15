@@ -377,7 +377,7 @@ class SimWorld:
         text = " | ".join(self.capture.lines).lower()
         for key, name in (("small talk", "quick"), ("switch companion", "switch"), ("dismissed", "dismissed"),
                           ("-> name", "name"), ("filler", "filler"), ("stop the idle song", "stop"),
-                          ("fast path", "fast")):
+                          ("fast path", "fast"), ("one call", "one")):
             if key in text:
                 return name
         if turn.router_calls:

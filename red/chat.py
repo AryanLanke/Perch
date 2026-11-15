@@ -274,11 +274,20 @@ class Chat:
         self.is_debate = False
         self.debate_topic = ""
         self._dropped = False             # the last reply had lines human() dropped
+        self.one = None                   # red.understand.OneCall, once bind_router() is called
+
+    def bind_router(self, router):
+        """Talk and tools in one model call from now on (red/understand.py). Returns the OneCall."""
+        from .understand import OneCall
+        self.one = OneCall(self, router)
+        return self.one
 
     def _expire(self) -> None:
         if self._clock() - self._last > self._forget_after:
             self.turns.clear()
             self.end_debate()                 # a quiet spell ends the debate too
+            if self.one is not None:
+                self.one.clear()
 
     # --- debate and back-and-forth -------------------------------------------------
 
@@ -303,24 +312,33 @@ class Chat:
         return (f"{topic}\n{self.prompt(said)}\n\n"
                 f"(Keep it going: answer their last point, then end with \"{YOUR_TURN}\")")
 
-    def remember(self, said: str, reply: str) -> None:
-        """Keep an exchange (a command and its answer too), so later chat has the context."""
+    def remember(self, said: str, reply: str, *, note: bool = True) -> None:
+        """Keep an exchange (a command and its answer too), so later chat has the context.
+
+        `note`: also tell the one call (red/understand.py) next turn; False when it made the reply.
+        """
         self._expire()
         self.turns.append(("User", " ".join(said.split())))
         self.turns.append(("Red", " ".join(reply.split())))
         self._last = self._clock()
+        if note and self.one is not None:
+            self.one.note(said, reply)
 
-    def prompt(self, said: str) -> str:
-        me = self.my_name()
-        lines = [f"{me if who == 'Red' else who}: {text}" for who, text in self.turns]
-        history = "\n".join(lines) if lines else "(this is the start of the conversation)"
+    def turn_context(self, said: str, *, taste: bool = True) -> str:
+        """What this sentence brings into the prompt: the saved facts and the companion's taste that
+        fit it, and the time when they talk about time."""
         clock = ""
         if _TIME_TALK.search(said):
             # Only when they talk about time: otherwise the model brings up "Friday" unasked.
             when = self._now().strftime("%A %I:%M %p").replace(" 0", " ")
             clock = f"It's {when} for the user.\n"
-        taste = self._taste(said)
-        return (f"{self._remembered(said)}{taste}{clock}Conversation so far:\n{history}\n\n"
+        return f"{self._remembered(said)}{self._taste(said) if taste else ''}{clock}"
+
+    def prompt(self, said: str) -> str:
+        me = self.my_name()
+        lines = [f"{me if who == 'Red' else who}: {text}" for who, text in self.turns]
+        history = "\n".join(lines) if lines else "(this is the start of the conversation)"
+        return (f"{self.turn_context(said)}Conversation so far:\n{history}\n\n"
                 f"The user now says: {said}")
 
     def _taste(self, said: str) -> str:
@@ -456,10 +474,11 @@ class Chat:
         c = self.companion()
         return c.name if c is not None else "Red"
 
-    def system(self) -> str:
-        """The system prompt: the fixed rules first, then the companion's character, then the
-        user's own tuning, then what Red knows about them."""
-        if self.is_debate:
+    def system(self, base: str | None = None) -> str:
+        """The system prompt: the fixed rules first (`base`, CHAT_SYSTEM by default; the one call
+        adds its tools), then the companion's character, then the user's own tuning, then what Red
+        knows about them."""
+        if self.is_debate and base is None:
             name = self.my_name()
             return DEBATE_SYSTEM if name == "Red" else DEBATE_SYSTEM.replace("You are Red,", f"You are {name},", 1)
         try:
@@ -469,7 +488,8 @@ class Chat:
             personality = ""
         companion = self.companion()
         level = self.level() if companion is not None else None
-        return with_personality(with_persona(CHAT_SYSTEM, companion, level), personality) + self._profile()
+        return (with_personality(with_persona(base or CHAT_SYSTEM, companion, level), personality)
+                + self._profile())
 
     def prime(self) -> None:
         """Have the model read the chat prompt now, while the user is still talking.
@@ -477,9 +497,13 @@ class Chat:
         Called when Red wakes. Ollama keeps the prompt it last read, so the real reply
         only reads the new words: the first sentence came 1.4 s after the transcript
         when the router's prompt was the one cached, about 0.3 s when the chat's was.
-        One token, thrown away; it also loads the model if it was unloaded.
+        One token, thrown away; it also loads the model if it was unloaded. With the one
+        call, only when another prompt has replaced its own (OneCall.prime).
         """
         if self.llm is None:
+            return
+        if self.one is not None:
+            self.one.prime()
             return
         try:
             complete(self.llm, self.system(), self.prompt("hi"), CHAT_SCHEMA,
@@ -492,30 +516,72 @@ class Chat:
         prompt = self._debate_prompt(said) if self.is_debate else self.prompt(said)
         return complete(self.llm, system, prompt, CHAT_SCHEMA, temperature=CHAT_TEMPERATURE)
 
+    def speak_sentences(self, pieces, stream, said_back: list[str] | None = None) -> list[str]:
+        """Say each sentence of a streamed reply as soon as it is written; returns what was said
+        (also appended to `said_back` as it goes, so a stream that breaks keeps what was said).
+
+        Feeling tags move the face and are never read aloud, a line that narrates an invented life
+        is dropped, and it stops after max_sentences() or when the stream is cut off.
+        """
+        said_back = [] if said_back is None else said_back
+        self._dropped = False
+        tag, felt = None, False
+        for sentence in _speech.sentences(pieces, first_clause=_speech.FIRST_CLAUSE):
+            sentence, found = _emotion.split_tag(sentence)
+            tag = found or tag
+            text = human(spoken(sentence, max_sentences=50, max_chars=MAX_REPLY))
+            if not text:
+                self._dropped = True
+                continue
+            if tag or not felt:               # the face changes before the words do
+                _emotion.emit(*_emotion.resolve(text, tag))
+                tag, felt = None, True
+            stream.say(text)
+            said_back.append(text)
+            whole = sum(1 for s in said_back if not s.rstrip().endswith((",", ";", ":", "-", "–", "—")))
+            if whole >= self.max_sentences() or stream.cancelled:      # a first clause isn't a sentence
+                break
+        return said_back
+
+    def clean_talk(self, raw: str) -> str:
+        """A whole reply (not streamed) as Red would say it: no tags, no invented life, not too long."""
+        kept = [human(s) for s in _speech.sentences([raw])]
+        self._dropped = not any(kept)
+        text = " ".join(filter(None, kept))
+        if text:
+            _emotion.emit(*_emotion.resolve(text, _emotion.split_tag(raw)[1]))
+        return spoken(text, max_sentences=self.max_sentences())
+
+    def finish_talk(self, said: str, text: str, *, streamed: bool, stream=None, fallback: str = "",
+                    note: bool = False) -> str:
+        """The end of every talk turn: a dodge when the model only invented a life, the one-time
+        "what should I call you?", the memory learner, and remembering the exchange (`note`: tell
+        the one call too; False when it made this reply itself)."""
+        if self.is_debate:
+            text = with_your_turn(text) if text else text
+        if not text and self._dropped and not fallback:
+            text = DEFLECT                       # the model only said what a person wouldn't: dodge, don't stall
+        text = text or fallback or "Sorry, I lost my train of thought. Say that again?"
+        if not text.rstrip().endswith("?"):           # one question at a time
+            question = self._ask_name()
+            if question:
+                if streamed and stream is not None and not stream.cancelled:
+                    stream.say(question)
+                text = f"{text} {question}"
+        if self.learner is not None and not self.is_debate:
+            self.learner.note(said)
+        self.remember(said, text, note=note)
+        return text
+
     def _reply_streaming(self, said: str, stream) -> str:
         """Speak each sentence of the reply as soon as the model has written it."""
         said_back: list[str] = []
-        self._dropped = False
         system = self.system()
         prompt = self._debate_prompt(said) if self.is_debate else self.prompt(said)
         pieces = _speech.stream_field(self.llm, system, prompt, CHAT_SCHEMA, "reply",
                                       temperature=CHAT_TEMPERATURE)
-        tag, felt = None, False
         try:
-            for sentence in _speech.sentences(pieces):
-                sentence, found = _emotion.split_tag(sentence)
-                tag = found or tag
-                text = human(spoken(sentence, max_sentences=50, max_chars=MAX_REPLY))
-                if not text:
-                    self._dropped = True
-                    continue
-                if tag or not felt:               # the face changes before the words do
-                    _emotion.emit(*_emotion.resolve(text, tag))
-                    tag, felt = None, True
-                stream.say(text)
-                said_back.append(text)
-                if len(said_back) >= self.max_sentences() or stream.cancelled:
-                    break
+            self.speak_sentences(pieces, stream, said_back)
             if self.is_debate and not stream.cancelled:
                 last = " ".join(said_back)
                 if not re.search(r"your turn\.?$", last, re.IGNORECASE):
@@ -550,30 +616,10 @@ class Chat:
             streamed = bool(text)
         elif self.llm is not None:
             try:
-                raw = str(json.loads(self._ask(said))["reply"])
-                kept = [human(s) for s in _speech.sentences([raw])]
-                self._dropped = not any(kept)
-                text = " ".join(filter(None, kept))
-                if text:
-                    _emotion.emit(*_emotion.resolve(text, _emotion.split_tag(raw)[1]))
-                text = spoken(text, max_sentences=self.max_sentences())
+                text = self.clean_talk(str(json.loads(self._ask(said))["reply"]))
             except Exception as e:  # noqa: BLE001 - a dull reply beats no reply
                 log.warning("Chat reply failed: %s", e)
-        if self.is_debate:
-            text = with_your_turn(text) if text else text
-        if not text and self._dropped and not fallback:
-            text = DEFLECT                       # the model only said what a person wouldn't: dodge, don't stall
-        text = text or fallback or "Sorry, I lost my train of thought. Say that again?"
-        if not text.rstrip().endswith("?"):           # one question at a time
-            question = self._ask_name()
-            if question:
-                if streamed and not stream.cancelled:
-                    stream.say(question)
-                text = f"{text} {question}"
-        if self.learner is not None and not self.is_debate:
-            self.learner.note(said)
-        self.remember(said, text)
-        return text
+        return self.finish_talk(said, text, streamed=streamed, stream=stream, fallback=fallback, note=True)
 
 
 def make_chat(llm, settings, *, learn: bool = True) -> Chat:

@@ -349,6 +349,10 @@ class VoiceApp:
 
         self.executor = Executor(registry, ask=with_fallback(ask, typed_fallback), log_path=log_path)
         self.chat = make_chat(router.llm, settings)      # conversation with memory, for anything that isn't a command
+        if getattr(settings, "one_call", False) and router.llm is not None:
+            from .understand import reserve_context
+            reserve_context(router.llm, router)          # already done before the model loaded (run_voice)
+            self.chat.bind_router(router)                # talk and tools in one call (red/understand.py)
         bind_conversation(registry, self.chat)
         for tool in registry:
             bind = getattr(tool, "bind_announce", None)
@@ -530,11 +534,36 @@ class VoiceApp:
         self.idle = attach_idle(self)           # looks around, grumbles, plays a song (red/idle.py)
         from . import chat_window
         self.chat_window = chat_window.attach_chat_window(self)   # Ctrl+Alt+Space or "open chat"
+        self._keep_cache(stop)
         try:
             while not stop.wait(0.25):
                 pass
         finally:
             self.shutdown()
+
+    def _keep_cache(self, stop: threading.Event):
+        """Keep the one call's prompt in the model's cache (red/understand.py).
+
+        Another prompt (a tool's own call, the memory learner, a debate) replaces it, and the next
+        sentence would read all of it again: 3.5 s on this PC. Between turns, this reads it again
+        in the background (once, at startup, too). Returns the thread, or None without the one call.
+        """
+        one = getattr(self.chat, "one", None)
+        if one is None:
+            return None
+
+        def loop() -> None:
+            while not stop.wait(CACHE_CHECK_SECONDS):
+                if self._in_turn or one.warm():
+                    continue
+                try:
+                    if one.prime():
+                        log.info("The conversation prompt is back in the model's cache")
+                except Exception:  # noqa: BLE001 - only a head start
+                    log.exception("Couldn't prime the conversation prompt")
+        thread = threading.Thread(target=loop, name="red-keep-cache", daemon=True)
+        thread.start()
+        return thread
 
     # --- one command ---------------------------------------------------------
 
@@ -908,8 +937,17 @@ class VoiceApp:
             self._say(quick)
             return quick, tool, True
         self._state("thinking", f"“{text}”")
+        one = self._one_call(text)
+        talk = self._talk
         try:
-            if talk_only(text, tool, self.settings):
+            plain = talk_only(text, tool, self.settings)
+            if one is not None:
+                # One call (red/understand.py): a command the fast path knows runs at once; anything
+                # else is understood below, inside the speech stream, so talk is spoken as it's written.
+                fast = self.router.fast_route(text, context=self.chat.history(CONTEXT_LINES))
+                steps = [(text, fast)] if fast is not None else None
+                timer.mark("route" if fast is not None else "gate")
+            elif plain:
                 # Plain talk: straight to the chat, no router call first (red/gate.py).
                 steps = [(text, Router.talk_route())]
                 timer.mark("gate")
@@ -921,20 +959,38 @@ class VoiceApp:
             last = "Sorry, I didn't understand that. Could you say it another way?"
             self._say(last)
             return last, tool, True
-        if len(steps) > 1:
+        if steps is not None and len(steps) > 1:
             return self._run_steps(text, steps, timer)
+        # Answers and chat are spoken sentence by sentence while the model
+        # writes them (red/speech.py); actions just return their reply.
+        stream = SpeechStream(self.voice.speaker, on_text=self._speaking)
+        self._stream = stream
+        if steps is None:
+            try:
+                with speaking_to(stream):
+                    understood = one.understand(text, tools=not plain)
+            except (RouteError, LLMError) as e:
+                log.warning("Couldn't understand %r: %s", text, e)
+                self._stream = None
+                stream.cancel()
+                last = "Sorry, I didn't understand that. Could you say it another way?"
+                self._say(last)
+                return last, tool, True
+            timer.mark("understand")
+            if understood.is_talk:
+                said_it = understood.text
+                steps = [(text, Router.talk_route())]
+                talk = lambda _said, _fallback: said_it      # noqa: E731 - already said (and remembered)
+            else:
+                steps = [(text, understood.route)]
         route = steps[0][1]
         logging.getLogger("red.commands").info("%r -> %s", text, route.to_json())
         tool = route.tool
         if tool == "check_repos":
             self._state("thinking", "Checking your repos...")
-        # Answers and chat are spoken sentence by sentence while the model
-        # writes them (red/speech.py); actions just return their reply.
-        stream = SpeechStream(self.voice.speaker, on_text=self._speaking)
-        self._stream = stream
         try:
             with speaking_to(stream):
-                last = self.executor.execute(text, route, talk=self._talk)
+                last = self.executor.execute(text, route, talk=talk)
             question = ""
             if route.is_none:
                 timer.mark("chat")
@@ -1006,6 +1062,14 @@ class VoiceApp:
         return last, tools[-1], again
 
     # --- helpers -------------------------------------------------------------
+
+    def _one_call(self, text: str):
+        """The OneCall for this sentence (red/understand.py), or None for the old two-call path."""
+        if not getattr(self.settings, "one_call", False) or self.chat is None or self.chat.llm is None:
+            return None
+        one = self.chat.one or self.chat.bind_router(self.router)
+        from .understand import handles
+        return one if handles(text, self.chat) else None
 
     def _stop_own_song(self, text: str) -> str | None:
         idle = getattr(self, "idle", None)
@@ -1193,6 +1257,7 @@ def _keep_alive_is_zero(keep_alive: str) -> bool:
 
 RESUME_CHECK_SECONDS = 15.0
 PRIME_EVERY_SECONDS = 60.0          # the chat prompt is read ahead when Red wakes, at most this often
+CACHE_CHECK_SECONDS = 3.0           # how often the one call's cache is checked between turns
 
 
 def keep_model_warm(llm, stop: threading.Event, every: float = KEEP_WARM_SECONDS,
@@ -1262,8 +1327,13 @@ def _voice_mode(settings: Settings, router: Router, registry) -> int:
 
     stop = threading.Event()
     apps: list[VoiceApp] = []
+    one_call = getattr(settings, "one_call", False)
+    if one_call:
+        from .understand import reserve_context
+        reserve_context(router.llm, router)       # before the model loads: a new size would load it again
     if not _keep_alive_is_zero(settings.llm_keep_alive):
-        keep_model_warm(router.llm, stop, prime=lambda: router.route("hello"))
+        # With the one call, VoiceApp primes its own prompt (_keep_cache); the router's would only replace it.
+        keep_model_warm(router.llm, stop, prime=None if one_call else (lambda: router.route("hello")))
 
     def worker(overlay) -> None:
         app = VoiceApp(settings, router, registry, voice, overlay,

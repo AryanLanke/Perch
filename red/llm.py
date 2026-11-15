@@ -255,8 +255,15 @@ def is_stall(error: BaseException | None) -> bool:
     return False
 
 
-def _messages(system: str, user: str) -> list[dict]:
-    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
+def _messages(system: str, user: str, history: list[dict] | None = None) -> list[dict]:
+    """The system prompt, then `history` (earlier {"role", "content"} turns, oldest first), then `user`.
+
+    With history the conversation is sent as real turns, so a server that caches the prompt
+    (Ollama) only reads what is new since the last call (red/understand.py).
+    """
+    turns = [{"role": m["role"], "content": m["content"]} for m in history or ()
+             if m.get("role") in ("user", "assistant")]
+    return [{"role": "system", "content": system}, *turns, {"role": "user", "content": user}]
 
 
 class OllamaClient:
@@ -271,6 +278,9 @@ class OllamaClient:
         self.options = dict(options or {})   # extra Ollama options, e.g. {"num_gpu": 0}
         # Called with the reason when a request times out (OllamaKeeper starts Ollama again).
         self.on_stall: Callable[[str], object] | None = None
+        # How many prompts were sent: Ollama keeps only the last one cached, so red/understand.py
+        # can tell when another call (a tool, the memory learner) has replaced its own.
+        self.requests = 0
 
     def _stalled(self, error: BaseException) -> None:
         if self.on_stall is not None and is_stall(error):
@@ -280,8 +290,10 @@ class OllamaClient:
                 log.exception("Ollama stall handler failed")
 
     def _body(self, system: str, user: str, schema: dict, temperature: float,
-              max_tokens: int | None, images: list[str] | None, stream: bool) -> dict:
-        messages = _messages(system, user)
+              max_tokens: int | None, images: list[str] | None, stream: bool,
+              history: list[dict] | None = None) -> dict:
+        self.requests += 1
+        messages = _messages(system, user, history)
         if images and self.vision:
             messages[-1]["images"] = list(images)
         body = {
@@ -298,8 +310,10 @@ class OllamaClient:
         return body
 
     def complete_json(self, system: str, user: str, schema: dict, temperature: float = 0.0,
-                      max_tokens: int | None = None, images: list[str] | None = None) -> str:
-        body = self._body(system, user, schema, temperature, max_tokens, images, stream=False)
+                      max_tokens: int | None = None, images: list[str] | None = None,
+                      history: list[dict] | None = None) -> str:
+        body = self._body(system, user, schema, temperature, max_tokens, images, stream=False,
+                          history=history)
         try:
             data = _post_json(f"{self.base_url}/api/chat", body)
         except Exception as e:
@@ -311,12 +325,14 @@ class OllamaClient:
             raise LLMError(f"Unexpected Ollama response: {str(data)[:500]}") from e
 
     def stream_json(self, system: str, user: str, schema: dict, temperature: float = 0.0,
-                    max_tokens: int | None = None, images: list[str] | None = None) -> Iterator[str]:
+                    max_tokens: int | None = None, images: list[str] | None = None,
+                    history: list[dict] | None = None) -> Iterator[str]:
         """The same call as complete_json, yielding the reply as the model writes it.
 
         Closing the generator early closes the connection, and Ollama stops writing.
         """
-        body = self._body(system, user, schema, temperature, max_tokens, images, stream=True)
+        body = self._body(system, user, schema, temperature, max_tokens, images, stream=True,
+                          history=history)
         try:
             for msg in _stream_lines(f"{self.base_url}/api/chat", body):
                 if "error" in msg:
@@ -394,12 +410,14 @@ class OpenAICompatClient:
         self.base_url = base_url.rstrip("/")
         self.model, self.api_key = model, api_key
         self.thinking = thinking
+        self.requests = 0                 # prompts sent (see OllamaClient.requests)
 
     def _body(self, system: str, user: str, schema: dict, temperature: float,
-              max_tokens: int | None, stream: bool) -> dict:
+              max_tokens: int | None, stream: bool, history: list[dict] | None = None) -> dict:
+        self.requests += 1
         return {
             "model": self.model,
-            "messages": _messages(system, user),
+            "messages": _messages(system, user, history),
             "temperature": temperature,
             "max_tokens": max_tokens or DEFAULT_MAX_TOKENS,
             "response_format": {"type": "json_schema",
@@ -413,9 +431,9 @@ class OpenAICompatClient:
         return {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
 
     def complete_json(self, system: str, user: str, schema: dict, temperature: float = 0.0,
-                      max_tokens: int | None = None) -> str:
+                      max_tokens: int | None = None, history: list[dict] | None = None) -> str:
         data = _post_json(f"{self.base_url}/chat/completions",
-                          self._body(system, user, schema, temperature, max_tokens, False),
+                          self._body(system, user, schema, temperature, max_tokens, False, history),
                           self._headers())
         try:
             return data["choices"][0]["message"]["content"]
@@ -423,9 +441,9 @@ class OpenAICompatClient:
             raise LLMError(f"Unexpected LLM response: {str(data)[:500]}") from e
 
     def stream_json(self, system: str, user: str, schema: dict, temperature: float = 0.0,
-                    max_tokens: int | None = None) -> Iterator[str]:
+                    max_tokens: int | None = None, history: list[dict] | None = None) -> Iterator[str]:
         """Server-sent events ("data: {...}" lines), yielding the reply as it's written."""
-        body = self._body(system, user, schema, temperature, max_tokens, True)
+        body = self._body(system, user, schema, temperature, max_tokens, True, history)
         for msg in _stream_lines(f"{self.base_url}/chat/completions", body, self._headers(), sse=True):
             try:
                 piece = msg["choices"][0].get("delta", {}).get("content") or ""

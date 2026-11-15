@@ -32,7 +32,7 @@ SELF_INTRO = r"(?:i'?m|i am|this is|it'?s|my name'?s|my name is|name'?s)"
 
 MAX_CHARS = 260                    # the same limit scripts/chat_eval.py used
 FIRST_WORD_BUDGET = {"gate": 2.0, "quick": 0.6, "switch": 1.0, "dismissed": 0.6, "name": 1.0,
-                     "stop": 1.0, "fast": 2.5, "router": 4.0, "other": 4.0}
+                     "stop": 1.0, "fast": 2.5, "one": 2.0, "router": 4.0, "other": 4.0}
 
 
 @dataclass

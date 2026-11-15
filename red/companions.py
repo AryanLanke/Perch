@@ -65,6 +65,7 @@ class Companion:
     aliases: tuple[str, ...] = ()         # how speech-to-text mishears the name ("rennel" for Remy)
     tagline: str = ""
     hello: str = ""                       # said when the user switches to this companion
+    still_looking: tuple[str, ...] = ()   # said when a look-up takes over 2 s ("Hang on, still digging.")
     voice: dict = field(default_factory=lambda: {"engine": "kokoro", "id": "af_heart", "speed": 1.0})
     voices: tuple[str, ...] = ()
     sounds: str = ""
@@ -143,6 +144,9 @@ def problems(data: dict) -> list[str]:
             out.append(f"{key} must be one of {', '.join(choices)}")
     if kind("likes", list, "a list of words") and not all(isinstance(x, str) for x in data["likes"]):
         out.append("likes must hold words")
+    if kind("still_looking", list, "a list of short lines") and not all(
+            isinstance(x, str) for x in data["still_looking"]):
+        out.append("still_looking must hold short lines")
     if kind("idle", dict, "a table of true/false switches"):
         for key, value in data["idle"].items():
             if key not in IDLE_SWITCHES:
@@ -255,6 +259,7 @@ def load(companion_id: str, home: Path | str | None = None, shipped: Path | None
         wake=tuple(w.lower().strip() for w in data.get("wake", ()) if str(w).strip()),
         tagline=data.get("tagline", ""),
         hello=data.get("hello", ""),
+        still_looking=tuple(s.strip() for s in data.get("still_looking", ()) if s.strip()),
         voice={**base.voice, **data.get("voice", {})},
         voices=tuple(data.get("voices", ())),
         sounds=data.get("sounds", ""),

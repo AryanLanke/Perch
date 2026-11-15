@@ -197,11 +197,28 @@ class Router:
                     bind(llm)
         self.schema = self._build_schema()
         self._validator = Draft202012Validator(self.schema)
-        self.system_prompt = SYSTEM_PROMPT.format(tools="\n".join(
+        self.tool_lines = "\n".join(
             f"- {t.name}: {t.description} args: {compact_args(t.args_schema)}"
             for t in registry
-        ))
+        )
+        self.system_prompt = SYSTEM_PROMPT.format(tools=self.tool_lines)
         fit_context(llm, self.system_prompt)
+
+    def tool_options(self) -> list[dict]:
+        """The schema's branches for the real tools (not "none"), for red/understand.py's one call."""
+        return [o for o in self.schema["anyOf"] if o["properties"]["tool"].get("const") != NONE_TOOL]
+
+    def fast_route(self, command: str, context: str = "") -> Route | None:
+        """The fast path alone (red/fastpath.py): the route, or None when the model must decide."""
+        command = command.strip()
+        call = self.fast(command) if self.fast is not None and command else None
+        if call is not None and call.get("tool") == "look_up" and context.strip():
+            return None          # mid-conversation, "who is the actor" may mean the one just named
+        if call is not None and call.get("tool") in self.registry:
+            route = self.parse(json.dumps(call))      # the same checks as a model's call
+            log.info("Fast path: %r -> %s", command, route.to_json())
+            return route
+        return None
 
     def _build_schema(self) -> dict:
         options = [(t.name, t.args_schema) for t in self.registry]
@@ -233,12 +250,8 @@ class Router:
             log.info("Multi-turn request: %r -> chat", command)
             return self.parse(json.dumps({"tool": NONE_TOOL,
                                           "args": {"reply": "Let's get into it."}}))
-        call = self.fast(command) if self.fast is not None else None
-        if call is not None and call.get("tool") == "look_up" and context.strip():
-            call = None          # mid-conversation, "who is the actor" may mean the one just named
-        if call is not None and call.get("tool") in self.registry:
-            route = self.parse(json.dumps(call))      # the same checks as a model's call
-            log.info("Fast path: %r -> %s", command, route.to_json())
+        route = self.fast_route(command, context)
+        if route is not None:
             return route
         if self.llm is None:
             raise RuntimeError("Router has no LLM")
