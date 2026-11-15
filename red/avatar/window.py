@@ -25,9 +25,10 @@ import time
 from pathlib import Path
 from typing import Callable
 
-from . import (FALLBACK, SIDE_OF, SIDES, SIZES, TOP_SIDES, SLEEP_AFTER_SECONDS, Look, MouthMeter, Sprites, available_companions,
-               clip_paths, companion_folder, emotion_from_text, frame_for_side, kokoro_synthesizer,
-               load_sprites, make_clips, mark_for, meter_speaker, pick_frame, play_clip, side_for)
+from . import (FALLBACK, HOVER_LOOKS, MOUTH, SIDE_OF, SIDES, SIZES, TOP_SIDES, SLEEP_AFTER_SECONDS, WINDOW_SETS,
+               Look, MouthMeter, Sprites, available_companions, clip_paths, companion_folder,
+               emotion_from_text, frame_for_side, hover_look, kokoro_synthesizer, load_sprites, make_clips,
+               mark_for, meter_speaker, pick_frame, play_clip, side_for)
 from .. import events
 from . import dialogs, idle
 from ..overlay import STATES, Overlay, _check_state, _clean
@@ -53,6 +54,102 @@ FAST, NORMAL, SLOW = 33, 100, 500      # timer intervals (ms): animating, awake,
 SIDE_PAD = 24
 CORNER_SNAP = 180          # dropped this close to a side (or the top) of the screen: it goes there
 ANIM_SECONDS = 1.2         # the longest of the little animations below
+MAX_SWING = 31.0           # degrees a carried body leans at most: the pendulum (28) plus the wobble (3)
+STRETCH = (-0.05, 0.16)    # how far the pickup's springy stretch goes, squashed and stretched
+CARRY_MARGIN = 8           # pixels of air around a carried body, so hands and feet are never cut
+WARM_EVERY = 40            # ms between preloading steps (pictures of the other companions)
+WARM_BATCH = 4             # pictures per step
+
+
+# Pictures, scaled for the screen, shared by every window: a companion seen before, or preloaded, comes
+# back without reading a file (switching in well under 1 s). (path, px per metre, dpr) -> QPixmap.
+_PIXMAPS: dict[tuple[str, float, float], object] = {}
+
+
+def _pixmap(path: Path, scale: float, dpr: float):
+    """The picture at `path`, scaled by `scale` for a screen with `dpr`, from the cache or the disk."""
+    key = (str(path), round(scale, 6), dpr)
+    pm = _PIXMAPS.get(key)
+    if pm is None:
+        from PySide6.QtCore import Qt
+        from PySide6.QtGui import QPixmap
+        pm = QPixmap(str(path))
+        if not pm.isNull():
+            pm = pm.scaled(round(pm.width() * scale * dpr), round(pm.height() * scale * dpr),
+                           Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            pm.setDevicePixelRatio(dpr)
+        _PIXMAPS[key] = pm
+    return pm
+
+
+def forget_pixmaps(keep: Callable[[tuple], bool]) -> None:
+    """Drop the cached pictures `keep` says no to (another size, a companion that isn't preloaded)."""
+    for key in [k for k in _PIXMAPS if not keep(k)]:
+        del _PIXMAPS[key]
+
+
+class Frames:
+    """A companion's pictures for the window: name -> QPixmap, loaded on first use (from the cache)."""
+
+    def __init__(self, sprites: Sprites, scale: float, dpr: float):
+        self.sprites, self.scale, self.dpr = sprites, scale, dpr
+
+    def __contains__(self, name: str) -> bool:
+        frame = self.sprites.frames.get(name)
+        return frame is not None and frame.set in WINDOW_SETS
+
+    def get(self, name: str, default=None):
+        if name not in self:
+            return default
+        pm = _pixmap(self.sprites.frames[name].path, self.scale, self.dpr)
+        return default if pm.isNull() else pm
+
+    def __getitem__(self, name: str):
+        pm = self.get(name)
+        if pm is None:
+            raise KeyError(name)
+        return pm
+
+    def loaded(self, name: str) -> bool:
+        return (str(self.sprites.frames[name].path), round(self.scale, 6), self.dpr) in _PIXMAPS
+
+
+def body_edge(path: Path, row: float, band: float, left: bool) -> float | None:
+    """The outermost opaque column of a picture (its pixels) within `band` rows of `row`, on the left or
+    the right; None if that band is empty."""
+    import numpy as np
+    from PySide6.QtGui import QImage
+    image = QImage(str(path))
+    if image.isNull():
+        return None
+    image = image.convertToFormat(QImage.Format.Format_RGBA8888)
+    raw = np.frombuffer(image.constBits(), np.uint8, count=image.sizeInBytes())
+    alpha = raw.reshape(image.height(), image.bytesPerLine())[:, : image.width() * 4][:, 3::4]
+    top = max(0, int(row - band))
+    bottom = min(image.height(), int(row + band) + 1)
+    cols = np.flatnonzero((alpha[top:bottom] > 60).any(axis=0))
+    if cols.size == 0:
+        return None
+    return float(cols.min() if left else cols.max())
+
+
+@functools.lru_cache(maxsize=32)
+def carry_box(width: float, height: float, grab_x: float, grab_y: float) -> tuple[float, float, float, float]:
+    """Where a carried picture (width x height, held at grab) can reach, around the grab point, while it
+    swings up to MAX_SWING either way and stretches as much as STRETCH: (left, top, right, bottom)."""
+    corners = [(-grab_x, -grab_y), (width - grab_x, -grab_y), (-grab_x, height - grab_y),
+               (width - grab_x, height - grab_y)]
+    xs, ys = [], []
+    for degrees in range(-int(MAX_SWING), int(MAX_SWING) + 1):
+        a = math.radians(degrees)
+        cos, sin = math.cos(a), math.sin(a)
+        for s in STRETCH + (0.0,):
+            sx, sy = 1 - s * 0.5, 1 + s
+            for x, y in corners:
+                x, y = x * sx, y * sy
+                xs.append(x * cos - y * sin)
+                ys.append(x * sin + y * cos)
+    return min(xs), min(ys), max(xs), max(ys)
 
 
 def fullscreen_app_in_front() -> bool:
@@ -178,6 +275,7 @@ def _window_class():
             self.x_center: float | None = None
             self.side = "right"                          # edge, left, right (bottom corners) or top
             self.anims: dict[str, float] = {}
+            self.hover_kind: str | None = None           # wave, smile, curious or shy (HOVER_LOOKS)
             self.load(sprites)
             self._restore()
             self._state_seen = self._state_stamp()
@@ -197,29 +295,81 @@ def _window_class():
             self.full_timer = QTimer(self)
             self.full_timer.timeout.connect(self._slow_checks)
             self.full_timer.start(2000)
+            self.warm_timer = QTimer(self)                 # preloading pictures, a few at a time
+            self.warm_timer.timeout.connect(self._warm)
+            if self.warm_queue:
+                self.warm_timer.start(WARM_EVERY)
 
         # --- pictures --------------------------------------------------------
 
         def load(self, sprites: Sprites) -> None:
+            """Take a companion's pictures. They load when first shown, from a cache shared with the
+            other companions (preloaded in the background, _warm), so this is quick."""
             self.sprites = sprites
             dpr = max(1.0, self.devicePixelRatioF())
             self.scale = SIZES[self.size_name] / sprites.px_per_metre
-            self.pixmaps: dict[str, QPixmap] = {}
-            for name, frame in sprites.frames.items():
-                pm = QPixmap(str(frame.path))
-                if pm.isNull():
-                    continue
-                pm = pm.scaled(round(pm.width() * self.scale * dpr), round(pm.height() * self.scale * dpr),
-                               Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
-                pm.setDevicePixelRatio(dpr)
-                self.pixmaps[name] = pm
-            peek = self.pixmaps["peek_idle"]
+            self.pixmaps = Frames(sprites, self.scale, dpr)
+            self.pixmaps["peek_idle"]                    # the one picture every companion has, now
             self.set_size = {}                           # frame set -> (width, height) on screen
-            for set_name in ("peek", "cornerR", "cornerL", "top", "topL", "topR", "body"):
-                pm = next((p for n, p in self.pixmaps.items() if n.startswith(set_name + "_")), None)
-                if pm is not None:
-                    self.set_size[set_name] = (pm.width() / dpr, pm.height() / dpr)
+            for set_name in WINDOW_SETS:
+                if set_name in sprites.sizes and any(f.set == set_name for f in sprites.frames.values()):
+                    w, h = sprites.sizes[set_name]
+                    self.set_size[set_name] = (round(w * self.scale * dpr) / dpr, round(h * self.scale * dpr) / dpr)
             self.body_w, self.body_h = self.set_size.get("body", self.set_size["peek"])
+            self.badge_spots: dict[str, QPointF | None] = {}
+            self._plan_warm()
+
+        # --- preloading: the pictures of this companion and the next ones, a few at a time ---------
+
+        def _plan_warm(self) -> None:
+            """What to preload: this companion's pictures for where it sits and for being carried, then
+            the rest of them, then the same two sets of every other companion, so a switch shows the
+            new one at once. Cached pictures of another size, or of another companion's other sets, go."""
+            dpr = self.pixmaps.dpr
+            wanted: list[tuple[Frames, str]] = []
+            keep: set[str] = set()
+
+            def add(frames: Frames, sets: tuple[str, ...] | None) -> None:
+                for name, frame in frames.sprites.frames.items():
+                    if frame.set in WINDOW_SETS and (sets is None or frame.set in sets):
+                        wanted.append((frames, name))
+                        keep.add(str(frame.path))
+            first = (self.prefix, "body")
+            add(self.pixmaps, first)
+            add(self.pixmaps, None)
+            others = []
+            if self.models_dir is not None:
+                for cid in available_companions(self.models_dir):
+                    if cid == self.companion:
+                        continue
+                    try:
+                        other = load_sprites(companion_folder(self.models_dir, cid))
+                    except (OSError, ValueError, KeyError):
+                        continue
+                    others.append(Frames(other, SIZES[self.size_name] / other.px_per_metre, dpr))
+            for frames in others:
+                add(frames, (self.prefix, "body"))
+            forget_pixmaps(lambda key: key[0] in keep and key[2] == dpr
+                           and any(key[1] == round(SIZES[self.size_name] / f.sprites.px_per_metre, 6)
+                                   for f in [self.pixmaps, *others]))
+            self.warm_queue = []
+            seen: set[tuple[int, str]] = set()
+            for frames, name in wanted:
+                if (id(frames), name) not in seen and not frames.loaded(name):
+                    seen.add((id(frames), name))
+                    self.warm_queue.append((frames, name))
+            timer = getattr(self, "warm_timer", None)
+            if timer is not None and self.warm_queue and not timer.isActive():
+                timer.start(WARM_EVERY)
+
+        def _warm(self) -> None:
+            """One preloading step: a few pictures (about 4 ms each), then back to the window's life."""
+            for _ in range(WARM_BATCH):
+                if not self.warm_queue:
+                    self.warm_timer.stop()
+                    return
+                frames, name = self.warm_queue.pop(0)
+                frames.get(name)
 
         def has(self, name: str) -> bool:
             return name in self.pixmaps
@@ -292,6 +442,7 @@ def _window_class():
             self.side = side if side in SIDES else "edge"
             self.perch()
             self._save()
+            self._plan_warm()                            # the other companions' pictures for this spot
             self.until["notice"] = self.clock() + NOTICE_SECONDS
             self.animate("land")
 
@@ -627,12 +778,13 @@ def _window_class():
                     and self.meter.playing()):
                 self._bubble(self.pending_text, now)     # no `said` came, but the voice is sounding
                 self.pending_shown, self.pending_text = True, ""
-            look.emotion = "happy" if "hover" in self.until else self.turn_emotion
+            hovered = "hover" in self.until and look.state == "idle"
+            look.emotion = None if hovered else self.turn_emotion
 
             if look.falling:
                 self._fall(now)                          # may land, so before the frame is picked
             self._idle_life(now)
-            look.action = self.idle_frame
+            look.action = (HOVER_LOOKS.get(self.hover_kind) if hovered else None) or self.idle_frame
             shown = Look(**vars(look))
             if "greeting" in self.until:
                 shown.state, shown.since = "greeting", self.until["greeting"] - GREETING_SECONDS
@@ -778,18 +930,27 @@ def _window_class():
             self.grab_offset = QPointF(body_head.x(), body_head.y() - 0.16 * SIZES[self.size_name])
             self._speed(FAST)
 
-        # While carried, the window is big enough for the whole body swinging either way, and the
-        # grab point (the top of the head) sits at `hold` inside it, under the cursor.
+        # While carried, the window holds everywhere the whole body can reach, swinging either way and
+        # stretched by the pickup (carry_box), so hands and feet are never cut. The grab point (the top
+        # of the head) sits at `hold` inside it, under the cursor.
+        def _carry_box(self) -> tuple[float, float, float, float]:
+            left, top, right, bottom = carry_box(self.body_w, self.body_h, self.grab_offset.x(), self.grab_offset.y())
+            # The pickup's surprise lines reach (75 + 20) * unit from the head, above and to the sides.
+            unit = SIZES[self.size_name] / 300.0
+            head = self.mark_point("body_drag_1") - self.grab_offset
+            reach = 100 * unit
+            return (min(left, head.x() - reach), min(top, head.y() - reach), max(right, head.x() + reach), bottom)
+
         @property
         def hold(self) -> QPointF:
-            width = self.body_w + self.body_h
-            return QPointF(width / 2, self.grab_offset.y() + 20)
+            left, top, _, _ = self._carry_box()
+            return QPointF(CARRY_MARGIN - left, CARRY_MARGIN - top)
 
         def _place_dragged(self) -> None:
             hold = self.hold
-            width = self.body_w + self.body_h
+            left, top, right, bottom = self._carry_box()
             self.setGeometry(round(self.drag_pos.x() - hold.x()), round(self.drag_pos.y() - hold.y()),
-                             round(width), round(self.body_h + 60))
+                             math.ceil(right - left) + 2 * CARRY_MARGIN, math.ceil(bottom - top) + 2 * CARRY_MARGIN)
 
         def _fall(self, now: float) -> None:
             dt = 1 / 30
@@ -877,16 +1038,19 @@ def _window_class():
             if self.look.dragging or self.look.falling:
                 return
             self.cancel_idle()
+            # Hovering never makes a sound (B3): a wave, a smile, a curious look or a shy one.
             if self.look.state == "sleeping":
                 self.look.state = "idle"
                 self.until["notice"] = now + NOTICE_SECONDS
-                self.animate("jolt")
-                self._react("surprised", every=20.0)      # woken by the mouse
+                self.animate("jolt")                      # woken by the mouse: startled, silently
             elif self.look.state == "idle":
+                if "hover" not in self.until:             # a new hover, not the mouse coming back at once
+                    self.hover_kind = hover_look(self.rng, self.hover_kind)
+                    if self.hover_kind == "wave":
+                        self.until["greeting"] = now + GREETING_SECONDS
+                    if self.hover_kind in ("wave", "smile") and self.anim_age("hop", now, 1.5) is None:
+                        self.animate("hop")              # a little hop toward you, a heart floating off
                 self.until["hover"] = now + HOVER_SECONDS
-                self._react("hover", every=12.0)
-                if self.anim_age("hop", now, 1.5) is None:      # not again while it's still hopping
-                    self.animate("hop")
             self.last_activity = now
             self.tick()
 
@@ -1139,6 +1303,8 @@ def _window_class():
             p.drawPixmap(QPointF(-w / 2, 0.0 if self.hanging else -h), pm)
             p.restore()
             head = self.mark_point(self.frame_name) + QPointF(left + dx, top + dy)
+            if self.zipped and not self.muted:
+                self._paint_zip(p, head, unit)
             mark = mark_for(self.shown) if hasattr(self, "shown") else None
             if mark:
                 self._paint_mark(p, mark, head, now)
@@ -1162,8 +1328,9 @@ def _window_class():
 
         def _paint_dangling(self, p, pm, w, h, now) -> None:
             # A pendulum: the body leans against the way you move it, then settles.
-            target = -self.swing_speed / 2500.0 * 28.0
+            target = -self.swing_speed / 2500.0 * (MAX_SWING - 3.0)
             self.swing += (target - self.swing) * 0.25
+            self.swing = max(3.0 - MAX_SWING, min(MAX_SWING - 3.0, self.swing))
             self.swing_speed *= 0.85
             wobble = 3.0 * math.sin(now * 7.0) if self.look.dragging else 0.0
             p.translate(self.hold)
@@ -1281,9 +1448,13 @@ def _window_class():
             click again to zip Red's mouth. Dark with a mic when idle, a pulsing red ring while listening,
             a zip line when zipped, three dots while another app has the microphone, crossed when off."""
             r = max(10.0, 15 * unit)
-            toward_left = self.prefix not in ("cornerL", "topL")     # away from the screen's side
-            c = QPointF(sprite.left() + r + 6 if toward_left else sprite.right() - r - 6,
-                        sprite.bottom() - r - 6 if self.hanging else sprite.top() + r + 6)
+            spot = self._badge_spot(r)
+            if spot is not None:                          # against the body, at the shoulder
+                c = QPointF(min(max(sprite.left() + spot.x(), r + 2), self.width() - r - 2), sprite.top() + spot.y())
+            else:
+                toward_left = self.prefix not in ("cornerL", "topL")     # away from the screen's side
+                c = QPointF(sprite.left() + r + 6 if toward_left else sprite.right() - r - 6,
+                            sprite.bottom() - r - 6 if self.hanging else sprite.top() + r + 6)
             self.mic_rect = QRectF(c.x() - r * 1.15, c.y() - r * 1.15, r * 2.3, r * 2.3)
             p.save()
             p.setPen(Qt.PenStyle.NoPen)
@@ -1320,6 +1491,57 @@ def _window_class():
                 p.setBrush(QColor(245, 245, 248))
                 for i in (-1, 0, 1):
                     p.drawEllipse(QPointF(c.x() + i * r * 0.34, c.y() + r * 0.72), r * 0.09, r * 0.09)
+            p.restore()
+
+        def _badge_spot(self, r: float) -> QPointF | None:
+            """Where the mic button goes in the picture (display pixels): just outside the body at
+            shoulder height, on the side away from the screen's edge, touching it (B3). Measured once
+            per frame set on its idle frame, so the button stays put while the arms move."""
+            prefix = self.prefix
+            if prefix not in self.badge_spots:
+                spot = None
+                frame = self.sprites.frames.get(f"{prefix}_idle")
+                if frame is not None:
+                    ppm = self.sprites.px_per_metre
+                    down = -1.0 if self.hanging else 1.0              # toward the feet in the picture
+                    hx, hy = frame.marks.get("head", [0, 0])
+                    neck = frame.marks.get("neck", [hx, hy + down * 0.07 * ppm])
+                    h = self.sprites.sizes.get(prefix, (0, 1))[1]
+                    row = min(max(neck[1] + down * 0.10 * ppm, 0.0), h - 1.0)
+                    left = prefix not in ("cornerL", "topL")          # away from the screen's side
+                    try:
+                        edge = body_edge(frame.path, row, 0.03 * ppm, left)
+                    except Exception:  # noqa: BLE001 - no numpy or a bad picture: the old corner spot
+                        log.debug("Couldn't measure the body for the mic button", exc_info=True)
+                        edge = None
+                    if edge is not None:
+                        spot = (edge * self.scale + (-0.75 if left else 0.75) * r, row * self.scale)
+                self.badge_spots[prefix] = spot
+            spot = self.badge_spots[prefix]
+            return None if spot is None else QPointF(*spot)
+
+        def _paint_zip(self, p, head: QPointF, unit: float) -> None:
+            """A zipped mouth: a little zip across the companion's own mouth, with its pull tab."""
+            dx, dy = MOUTH.get(self.prefix, MOUTH["peek"])
+            size = SIZES[self.size_name]
+            c = QPointF(head.x() + dx * size, head.y() + dy * size)
+            half, tooth = 0.02 * size, max(1.5, 0.004 * size)
+            p.save()
+            p.setPen(QPen(QColor(250, 250, 252, 230), max(3.0, 4.2 * unit), Qt.PenStyle.SolidLine,
+                          Qt.PenCapStyle.RoundCap))
+            p.drawLine(QPointF(c.x() - half, c.y()), QPointF(c.x() + half, c.y()))       # a light rim
+            p.setPen(QPen(QColor(55, 58, 66), max(1.6, 2.2 * unit), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+            p.drawLine(QPointF(c.x() - half, c.y()), QPointF(c.x() + half, c.y()))
+            p.setPen(QPen(QColor(55, 58, 66), max(1.0, 1.3 * unit)))
+            steps = 7
+            for i in range(steps + 1):                   # the teeth
+                x = c.x() - half + 2 * half * i / steps
+                p.drawLine(QPointF(x, c.y() - tooth), QPointF(x, c.y() + tooth))
+            hang = 5 * tooth                             # the pull tab hangs toward the feet
+            tab = QRectF(c.x() + half - 1.5 * tooth, c.y() - tooth * 0.5 - hang if self.hanging else c.y() + tooth * 0.5,
+                         3 * tooth, hang)
+            p.setBrush(QColor(200, 170, 70))
+            p.drawRoundedRect(tab, tooth, tooth)
             p.restore()
 
         def _paint_not_for_me(self, p, head: QPointF, reach: float) -> QRectF:

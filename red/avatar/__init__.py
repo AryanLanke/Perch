@@ -36,8 +36,12 @@ COMPANIONS = {
     "asha": {"name": "Asha", "voice": "af_kore"},
 }
 DEFAULT_COMPANION = "red"
-SIZES = {"small": 240, "medium": 300, "large": 380}   # display pixels per metre
+# Display pixels per metre, the same for every frame set: the head is as big on the edge as when carried.
+# 85% of the first sizes (240/300/380): the whole body, carried, was too big for a laptop screen (B3).
+SIZES = {"small": 204, "medium": 255, "large": 323}
 DEFAULT_SIZE = "medium"
+# The frame sets the companion window draws (the climbing sets come with the climbing code, B6).
+WINDOW_SETS = ("peek", "cornerR", "cornerL", "top", "topL", "topR", "body")
 
 EMOTIONS = ("happy", "laugh", "sad", "angry", "surprised", "shy")
 SLEEP_AFTER_SECONDS = 300.0
@@ -231,6 +235,23 @@ def _pick(look: Look, now: float) -> str:
         return {"happy": "peek_happy", "laugh": "peek_laugh_2", "sad": "peek_sad", "angry": "peek_angry",
                 "surprised": "peek_surprised", "shy": "peek_shy"}.get(look.emotion, "peek_idle")
     return "peek_idle_blink" if blink else "peek_idle"
+
+
+# Hovering is silent (B3): it waves, smiles, looks curious or looks away shyly, and plays no sound.
+# Each look -> the idle frame it shows (an action, so no mark over the head); the wave is the greeting.
+HOVER_LOOKS = {"wave": None, "smile": "happy", "curious": "think", "shy": "shy"}
+
+
+def hover_look(rng, last: str | None = None) -> str:
+    """The look for a new hover: any of HOVER_LOOKS but the last one, so it doesn't repeat itself."""
+    return rng.choice([k for k in HOVER_LOOKS if k != last] or list(HOVER_LOOKS))
+
+
+# Where the mouth is from the head mark (the base of the skull), in metres, per frame set: x toward
+# the screen's right, y down the picture. Measured on the three companions' idle frames; the zip of a
+# zipped mouth is drawn there.
+MOUTH = {"peek": (0.0, 0.02), "body": (0.0, 0.02), "cornerR": (-0.015, 0.02), "cornerL": (0.015, 0.02),
+         "top": (0.0, -0.02), "topL": (0.015, -0.02), "topR": (-0.015, -0.02)}
 
 
 # Little marks drawn over the head, anime style, so a feeling reads even at a small size.

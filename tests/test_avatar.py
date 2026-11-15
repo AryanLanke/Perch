@@ -618,10 +618,135 @@ def test_falls_asleep_and_wakes(window):
     assert as_peek(w.frame_name) == "peek_notice"
 
 
-def test_hover_cheers_up(window):
+@pytest.mark.parametrize("look, frame", [("wave", "peek_wave_1"), ("smile", "peek_happy"),
+                                         ("curious", "peek_think"), ("shy", "peek_shy")])
+def test_hover_is_a_silent_wave_or_look(window, monkeypatch, tmp_path, look, frame):
+    from red import sounds
+    from red.avatar import window as win
+    played = []
+    monkeypatch.setattr(sounds, "play", played.append)
+    monkeypatch.setattr(win, "hover_look", lambda rng, last=None: look)
     w = window.window
+    w.state_file = tmp_path / "cache" / "companion.json"
     w.enterEvent(None)
-    assert as_peek(w.frame_name) == "peek_happy"
+    assert as_peek(w.frame_name) == frame
+    assert mark_for(w.shown) is None                        # no sweat drop or "?" for a hello
+    window.clock.t += avatar.SLEEP_AFTER_SECONDS + 5
+    w.tick()
+    w.enterEvent(None)                                      # woken by the mouse: startled, silently
+    assert played == [] and window.played == []
+
+
+def test_hover_looks_take_turns():
+    import random
+    rng = random.Random(1)
+    last = None
+    for _ in range(50):
+        look = avatar.hover_look(rng, last)
+        assert look in avatar.HOVER_LOOKS and look != last
+        last = look
+
+
+def test_hover_frames_exist_for_every_placement():
+    names = set(PEEK)
+    for look, action in avatar.HOVER_LOOKS.items():
+        assert (f"peek_{action}" if action else "peek_wave_1") in names
+
+
+def test_a_carried_body_is_never_cut(window):
+    """The whole body, swung as far as it goes either way and stretched by the pickup, stays inside the
+    window: no opaque pixel on any border (hands and feet never cut, B3)."""
+    import numpy as np
+    from PySide6.QtCore import QPointF
+    from PySide6.QtGui import QImage
+    w = window.window
+    start = QPointF(500, 600)
+    for swing in (0, 2500.0, -2500.0):
+        window.clock.t += 5
+        w.press(start)
+        w.move(start + QPointF(0, -200))                     # the pop is at its biggest right now
+        for _ in range(40 if swing else 0):
+            w.swing_speed = swing
+            w.grab()
+        image = w.grab().toImage().convertToFormat(QImage.Format.Format_RGBA8888)
+        raw = np.frombuffer(image.constBits(), np.uint8, count=image.sizeInBytes())
+        alpha = raw.reshape(image.height(), image.bytesPerLine())[:, : image.width() * 4][:, 3::4]
+        assert alpha.any()
+        for border in (alpha[0], alpha[-1], alpha[:, 0], alpha[:, -1]):
+            assert not (border > 40).any()
+        w.release(start + QPointF(0, -200))
+        for _ in range(300):
+            window.clock.t += 1 / 30
+            w.tick()
+            if not w.look.falling:
+                break
+
+
+def test_carry_box_holds_every_swing():
+    from red.avatar import window as win
+    left, top, right, bottom = win.carry_box(100.0, 300.0, 50.0, 40.0)
+    assert left < -50 and right > 50                         # wider than the picture: it swings
+    assert top <= -40 * 1.16 + 1e-6 and bottom >= 260 * 1.16 - 1e-6   # the stretch both ways
+
+
+def test_the_same_scale_on_the_edge_and_carried(window):
+    w = window.window
+    peek = w.sprites.sizes["peek"][0] * w.scale
+    body = w.sprites.sizes["body"][0] * w.scale
+    assert w.set_size["peek"][0] == pytest.approx(peek, abs=1) and w.set_size["body"][0] == pytest.approx(body, abs=1)
+    assert avatar.SIZES["medium"] == round(300 * 0.85)        # 85% of the first medium
+
+
+def test_the_mic_button_sits_against_the_body(window):
+    w = window.window
+    for side in ("edge", "right", "left", "top"):
+        w.place(side)
+        w.tick()
+        w.grab()
+        r = w.mic_rect.width() / 2.3
+        sprite_left = w.sprite_left(w.perch_size[0])
+        body_left, body_right = sprite_left, sprite_left + w.perch_size[0]     # the test pictures are solid
+        c = w.mic_rect.center()
+        if side == "left":
+            assert c.x() == pytest.approx(body_right + 0.75 * r, abs=1.5)
+        else:
+            assert c.x() == pytest.approx(max(body_left - 0.75 * r, r + 2), abs=1.5)
+
+
+def test_a_zipped_mouth_is_drawn_on_the_mouth(window):
+    w = window.window
+    w.tick()
+    plain = w.grab().toImage()
+    w._on_conv("zipped", True)
+    zipped = w.grab().toImage()
+    assert plain != zipped
+
+
+def test_switching_companions_is_quick_and_uses_the_cache(app, tmp_path, monkeypatch):
+    import time
+    from red.avatar import window as win
+    monkeypatch.setattr(win, "play_clip", lambda path: None)
+    models = tmp_path / "models"
+    make_sprites(models / "companion" / "red")
+    make_sprites(models / "companion" / "remy")
+    overlay = win.CompanionOverlay(load_sprites(models / "companion" / "red"), models_dir=models,
+                                   state_file=tmp_path / "spot.json", voice="af_heart", clock=Clock(),
+                                   check_fullscreen=lambda: False)
+    try:
+        w = overlay.window
+        assert any("remy" in str(f.sprites.folder) for f, _ in w.warm_queue)   # the next one is preloaded
+        while w.warm_queue:
+            w._warm()
+        remy = load_sprites(models / "companion" / "remy")
+        frames = win.Frames(remy, w.scale, w.pixmaps.dpr)
+        assert frames.loaded(f"{w.prefix}_idle") and frames.loaded("body_drag_1")
+        t0 = time.perf_counter()
+        w.switch("remy")
+        w.tick()
+        w.grab()
+        assert time.perf_counter() - t0 < 1.0 and w.companion == "remy"
+    finally:
+        overlay.close()
 
 
 def test_click_opens_chat(window):
@@ -683,8 +808,10 @@ def test_hangs_upside_down_from_the_top(window):
     assert not w.grab().isNull()                           # bubble and tear drawn below the head
 
 
-def test_little_animations(window):
+def test_little_animations(window, monkeypatch):
     from PySide6.QtCore import QPointF
+    from red.avatar import window as win
+    monkeypatch.setattr(win, "hover_look", lambda rng, last=None: "smile")
     w = window.window
     w.enterEvent(None)
     assert "hop" in w.anims and w.timer.interval() == 33   # hover: a hop, drawn fast
