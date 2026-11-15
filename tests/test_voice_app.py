@@ -417,6 +417,29 @@ def test_repo_details_go_to_overlay_and_log(world):
     assert log_lines(world)[0]["details"] == "red: 2 unpushed commits\nnotes: clean"
 
 
+def test_the_wake_check_learns_to_skip_reds_own_voice(world):
+    from red.echo import EchoCheck, PlaybackTap
+
+    class Detector:
+        own_voice = None
+
+    app, speaker, *_ = make_app(world)
+    speaker.player = player = object()
+    FakeListener.detector = Detector()
+    try:
+        app.start_listener()
+        assert isinstance(speaker.player, PlaybackTap) and speaker.player.inner is player
+        assert isinstance(FakeListener.detector.own_voice, EchoCheck)
+    finally:
+        del FakeListener.detector
+
+
+def test_no_detector_or_player_no_echo_check(world):
+    app, speaker, *_ = make_app(world)
+    app.start_listener()                                   # the fake listener has no detector
+    assert not hasattr(speaker, "player")
+
+
 def test_listener_gets_settings(world):
     app, *_ = make_app(world)
     listener = app.start_listener()

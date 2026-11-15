@@ -356,6 +356,11 @@ class HeyRedDetector:
         self.personal = frozenset(personal)
         self.max_clip_seconds = max_clip_seconds
         self.evaluations = 0                 # clips sent to Whisper
+        # While Red talks: is a clip only Red's own voice through the speakers? (red/echo.py EchoCheck;
+        # set by VoiceApp once the speaker exists). Such a clip never goes to Whisper.
+        self.own_voice: Callable[[list], object] | None = None
+        self.own_voice_skips = 0
+        self._behind = 0.0                   # seconds of the frame after the chunk being looked at
         self.busy_seconds = 0.0              # time spent in Whisper
         self.last_text = ""
         self.last_name = ""                  # which companion the last wake called ("red", "asha"...)
@@ -397,6 +402,15 @@ class HeyRedDetector:
 
     def _evaluate(self, chunks: list | None = None, head: bool = False) -> float:
         """Score a clip. head: only the start of a longer burst ("Hey Red, open YouTube")."""
+        # How long ago the clip's last chunk arrived: the rest of the burst after its head, and the rest
+        # of the microphone's frame after this chunk.
+        after = (len(self._clip) - len(chunks)) if chunks and self._clip else 0
+        verdict = self._own_voice(chunks or self._clip, after * VAD_CHUNK / SAMPLE_RATE + self._behind)
+        if verdict is not None and verdict.own:
+            self.own_voice_skips += 1
+            self.last_text, self.last_name, self.command_audio = "", "", None
+            log.info("Wake skip: Red's own voice (%s)", verdict)
+            return 0.0
         clip = np.concatenate((chunks or self._clip) + [np.zeros(int(0.2 * SAMPLE_RATE), np.float32)])
         peak = float(np.abs(clip).max()) if clip.size else 0.0
         if TARGET_PEAK > 0 and 0 < peak < TARGET_PEAK:
@@ -410,9 +424,10 @@ class HeyRedDetector:
         self.last_name = name if score > 0 else ""
         # Logged so a missed "Hey Red" can be explained (RED_HOME\logs\red.log).
         # The loudness shows a microphone that is too quiet.
-        log.info("Wake check: heard %r (score %.2f, %s, peak %.2f%s)", text[:60], score,
+        log.info("Wake check: heard %r (score %.2f, %s, peak %.2f%s%s)", text[:60], score,
                  "start of a longer phrase" if head else "short phrase", peak,
-                 f", {name}" if score > 0 and name and name != "red" else "")
+                 f", {name}" if score > 0 and name and name != "red" else "",
+                 f"; while Red talks: {verdict}" if verdict is not None and verdict.playing else "")
         if score > 0 and self.owner is not None and not self.owner(clip):
             return 0.0                       # the right words, but not your voice
         # "Hey Red, open YouTube" (or "Red, open YouTube") in one breath: keep the whole burst so far, so
@@ -421,6 +436,16 @@ class HeyRedDetector:
         if score > 0 and (head or len(collapse_repeats(_words(text))) > phrase_words):
             self.command_audio = np.concatenate(self._clip)
         return score
+
+    def _own_voice(self, chunks, ago: float):
+        """The echo check's verdict on a clip (red/echo.py), or None with no check or when it fails."""
+        if self.own_voice is None:
+            return None
+        try:
+            return self.own_voice(chunks, ago)
+        except Exception:  # noqa: BLE001 - never deaf because of the echo check
+            log.debug("The echo check failed", exc_info=True)
+            return None
 
     def _skip(self, reason: str) -> None:
         """Logged so a "Hey Red" that never reached Whisper can be explained too."""
@@ -496,6 +521,7 @@ class HeyRedDetector:
         best = 0.0
         n = audio.size // VAD_CHUNK * VAD_CHUNK
         for i in range(0, n, VAD_CHUNK):
+            self._behind = (audio.size - i - VAD_CHUNK) / SAMPLE_RATE     # heard after this chunk
             best = max(best, self._step(audio[i:i + VAD_CHUNK]))
         self._pending = audio[n:]
         return best

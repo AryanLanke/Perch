@@ -222,6 +222,11 @@ class Listener:
     def busy(self) -> bool:
         return self._busy.is_set()
 
+    @property
+    def detector(self) -> "Detector | None":
+        """The wake word detector once started (None: the hotkey only)."""
+        return self._detector
+
     def start(self) -> None:
         """Start the hotkey and wake word. Model loading errors are raised here."""
         if self._running:

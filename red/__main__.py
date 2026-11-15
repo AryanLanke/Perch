@@ -437,8 +437,23 @@ class VoiceApp:
     def _wire_interrupt(self, listener) -> None:
         if hasattr(listener, "on_interrupt"):
             listener.on_interrupt = self.interrupt
+        self._keep_own_voice_out(listener)
         if hasattr(listener, "on_hotkey"):
             listener.on_hotkey = lambda: self.toggle_conversation("hotkey")   # like the mic button
+
+    def _keep_own_voice_out(self, listener) -> None:
+        """While Red talks, a wake clip that is only Red's own voice through the speakers never goes to
+        Whisper (red/echo.py): the wake detector compares it with what the speaker is playing."""
+        detector = getattr(listener, "detector", None)
+        if detector is None or not hasattr(detector, "own_voice"):
+            return
+        try:
+            from .echo import EchoCheck, tap_speaker
+            tap = tap_speaker(self.voice.speaker)
+            if tap is not None:
+                detector.own_voice = EchoCheck(tap)
+        except Exception:  # noqa: BLE001 - the wake word works without it
+            log.warning("Couldn't keep Red's own voice out of the wake check", exc_info=True)
 
     def interrupt(self) -> None:
         """Hey Red (or the hotkey) while Red is talking: stop talking and listen."""
