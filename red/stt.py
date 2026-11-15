@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import contextlib
 import functools
+import itertools
 import logging
 import re
 import threading
@@ -21,6 +22,7 @@ import numpy as np
 
 from red.audio import SAMPLE_RATE, PinnedFiles, hf_url, to_float32
 from red.llm import Asset
+from red.unsure import Heard, Word
 
 log = logging.getLogger(__name__)
 
@@ -105,8 +107,36 @@ DEFAULT_BEAM = {"large-v3-turbo": 5, "distil-large-v3": 5, "small.en": 5, "small
 CPU_FALLBACK = {"large-v3-turbo": "small.en", "distil-large-v3": "small.en"}
 
 
+WORDS_MAX_SECONDS = 30.0      # Transcriber.hear gives word probabilities for clips up to one window
+
+
 def default_beam(model: str) -> int:
     return DEFAULT_BEAM.get(model, 1)
+
+
+HYPOTHESES = 5      # the beam's hypotheses kept by hear() (beam 5 holds 5; greedy decoding has 1)
+
+
+class _Hypotheses:
+    """Wraps CTranslate2's Whisper inside faster-whisper so that hear() also gets the beam's other
+    hypotheses (num_hypotheses): free, since the beam already holds them. Any other call is unchanged."""
+
+    def __init__(self, model):
+        self._model = model
+        self.local = threading.local()
+
+    def __getattr__(self, name):
+        return getattr(self._model, name)
+
+    def generate(self, *args, **kwargs):
+        want = getattr(self.local, "want", 0)
+        beam = kwargs.get("beam_size", 1)
+        if want and beam > 1:
+            kwargs["num_hypotheses"] = min(want, beam)
+        results = self._model.generate(*args, **kwargs)
+        if want:
+            self.local.results = results if beam > 1 else None   # a temperature fallback: no beam
+        return results
 
 # Names Whisper mishears without help ("Heiko Pilot", "Hey CD"). Given to
 # faster-whisper as hotwords: on Piper test sentences, base.en got 97% of
@@ -299,6 +329,16 @@ def _faster_whisper_model(path: str, device: str, compute_type: str, cpu_threads
     return WhisperModel(path, device=device, compute_type=compute_type, cpu_threads=cpu_threads)
 
 
+@contextlib.contextmanager
+def _wanting(beam: _Hypotheses | None):
+    """Hypotheses only for the call that asked for them."""
+    try:
+        yield
+    finally:
+        if beam is not None:
+            beam.local.want = 0
+
+
 class Transcriber:
     def __init__(self, model_dir: Path, model: str = "small", device: str = "auto", *,
                  language: str | None = "en", beam_size: int = 5,
@@ -366,6 +406,9 @@ class Transcriber:
             segments, _ = model.transcribe(np.zeros(SAMPLE_RATE, np.float32), language=self.language,
                                            beam_size=1, vad_filter=False, without_timestamps=True)
             list(segments)
+        inner = getattr(model, "model", None)
+        if inner is not None and callable(getattr(inner, "generate", None)) and not isinstance(inner, _Hypotheses):
+            model.model = _Hypotheses(inner)
         self._model = model
         self.device = device
 
@@ -426,10 +469,22 @@ class Transcriber:
         base = [n.strip() for n in (self.hotwords or "").split(",") if n.strip()]
         return command_vocabulary(*base, *names)
 
-    def _run(self, audio: np.ndarray, full: bool = False) -> str:
+    def _run(self, audio: np.ndarray, full: bool = False, words: bool = False) -> Heard:
         extra = {"max_new_tokens": self.max_new_tokens} if self.max_new_tokens else {}
+        # Word probabilities only within one 30 s window: with word_timestamps faster-whisper moves on
+        # to the end of the last word and decodes what's left of the clip again, and on the silence
+        # after a command it makes things up ("Thank you.", "See you next time."; A2e, 2026-11-15).
+        # The first window already holds every word, so the rest is never decoded (segments is lazy).
+        words = words and audio.size <= WORDS_MAX_SECONDS * SAMPLE_RATE
+        if words:
+            extra["word_timestamps"] = True
+        beam = getattr(self._model, "model", None)
+        beam = beam if isinstance(beam, _Hypotheses) else None
+        if beam is not None:
+            beam.local.want = HYPOTHESES if words else 0
+            beam.local.results = None
         window = short_window(audio.size / SAMPLE_RATE) if self.fit_window and not full else contextlib.nullcontext()
-        with window:
+        with window, _wanting(beam):
             segments, _info = self._model.transcribe(
                 audio,
                 language=self.language,
@@ -441,23 +496,53 @@ class Transcriber:
                 **extra,
             )
             # segments is a generator: decoding (and any CUDA error) happens here.
-            text = " ".join(s.text.strip() for s in segments)
-        text = " ".join(text.split())
+            segments = list(itertools.islice(segments, 1)) if words else list(segments)
+        text = " ".join(" ".join(s.text.strip() for s in segments).split())
         if self.fit_window and not full and looks_looped(text) and audio.size / SAMPLE_RATE < MAX_SHORT_WINDOW_SECONDS:
             log.info("Whisper repeated itself with a short window; running again with the full one.")
-            return self._run(audio, full=True)
-        return fix_names(text)
+            return self._run(audio, full=True, words=words)
+        heard_words = tuple(Word(w.word.strip(), float(w.probability))
+                            for s in segments for w in (getattr(s, "words", None) or ()) if w.word.strip())
+        logprobs = [s.avg_logprob for s in segments if getattr(s, "avg_logprob", None) is not None]
+        score, others = self._hypotheses(beam, text) if words else (None, ())
+        return Heard(fix_names(text), heard_words, min(logprobs) if logprobs else None, score, others)
 
-    def transcribe(self, audio) -> str:
-        """16 kHz mono audio -> text. Empty audio gives an empty string."""
+    def _hypotheses(self, beam, text: str) -> tuple[float | None, tuple[tuple[str, float], ...]]:
+        """The beam's hypotheses for the window just decoded: (the heard one's score, the others)."""
+        results = getattr(beam.local, "results", None) if beam is not None else None
+        tokenizer = getattr(self._model, "hf_tokenizer", None)
+        if not results or tokenizer is None:
+            return None, ()
+        try:
+            result = results[0]
+            hyps = [" ".join(tokenizer.decode(list(ids), skip_special_tokens=True).split())
+                    for ids in result.sequences_ids]
+            scores = [float(s) for s in result.scores]
+        except Exception:  # noqa: BLE001 - the hypotheses are a bonus; the transcript stands
+            log.debug("No hypotheses from the beam", exc_info=True)
+            return None, ()
+        if not hyps or hyps[0] != text:
+            return None, ()          # not the decode the text came from (a fallback ran after it)
+        return scores[0], tuple((fix_names(h), s) for h, s in zip(hyps[1:], scores[1:]))
+
+    def _guarded(self, audio, words: bool) -> Heard:
         audio = to_float32(audio)
         if audio.size == 0:
-            return ""
+            return Heard("")
         self.load()
         try:
-            return self._run(audio)
+            return self._run(audio, words=words)
         except Exception as e:
             if self.device != "cuda":
                 raise
             self._fall_back_to_cpu(e)
-            return self._run(audio)
+            return self._run(audio, words=words)
+
+    def transcribe(self, audio) -> str:
+        """16 kHz mono audio -> text. Empty audio gives an empty string."""
+        return self._guarded(audio, words=False).text
+
+    def hear(self, audio) -> Heard:
+        """16 kHz mono audio -> the text and how sure Whisper is of each word (red/unsure.py asks
+        about a word it isn't sure of instead of answering the wrong sentence)."""
+        return self._guarded(audio, words=True)

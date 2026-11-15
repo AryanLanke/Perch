@@ -1081,3 +1081,75 @@ def test_fillers_and_self_corrections_are_cleaned_before_anything_runs(world):
     app, speaker, *_ = make_app(world, "Um, open my documents, no wait, open my downloads.")
     app.handle("wakeword")
     assert speaker.said == ["Opening Downloads."]
+
+
+# --- ask when unsure (red/unsure.py, plan.md 4b step 6) ------------------------------------------
+
+class HearingTranscriber(FakeTranscriber):
+    """A transcriber with hear(): each text may be a red.unsure.Heard with word probabilities."""
+
+    def hear(self, audio):
+        from red.unsure import Heard
+        item = self.texts.pop(0)
+        return item if isinstance(item, Heard) else Heard(item)
+
+    def transcribe(self, audio):
+        return self.hear(audio).text
+
+    def hotwords_text(self):
+        return "Aryan, Red, Remy, Asha"
+
+
+def misheard_uploads():
+    from red.unsure import Heard, Word
+    words = tuple(Word(w, 0.2 if w == "uploads." else 0.95) for w in ("Open", "my", "uploads."))
+    return Heard("Open my uploads.", words, -0.4, -0.3, (("Open my downloads.", -0.35),))
+
+
+def test_an_unsure_word_is_asked_about_and_the_answer_puts_it_right(world):
+    ears = HearingTranscriber(misheard_uploads(), "Downloads.")
+    app, speaker, _overlay, _asked, _out = make_app(world, transcriber=ears)
+    app.handle("hotkey")
+    assert speaker.said == ["Did you say “uploads”, or “downloads”?"]
+    assert world["start"].calls == []                      # nothing done on a guess
+    app.handle("hotkey")
+    assert speaker.said[-1] == "Opening Downloads." and len(world["start"].calls) == 1
+    label = json.loads((world["settings"].logs_dir / "heard-fixes.jsonl").read_text(encoding="utf-8"))
+    assert label["heard"] == "Open my uploads." and label["meant"] == "Open my downloads."
+
+
+def test_a_plain_no_asks_once_more_and_the_repeat_is_taken_as_said(world):
+    ears = HearingTranscriber(misheard_uploads(), "No.", misheard_uploads())
+    app, speaker, *_ = make_app(world, transcriber=ears)
+    world["llm"].replies["Open my uploads."] = {"tool": "none", "args": {"reply": "Which folder is that?"}}
+    app.handle("hotkey")
+    app.handle("hotkey")
+    assert speaker.said[-1] == "Say it once more?"
+    app.handle("hotkey")                                    # the same doubt again: not asked twice
+    assert speaker.said[-1] == "Which folder is that?"
+
+
+def test_yes_keeps_the_sentence_as_heard(world):
+    ears = HearingTranscriber(misheard_uploads(), "Yes.")
+    app, speaker, *_ = make_app(world, transcriber=ears)
+    world["llm"].replies["Open my uploads."] = {"tool": "none", "args": {"reply": "Which folder is that?"}}
+    app.handle("hotkey")
+    app.handle("hotkey")
+    assert speaker.said[-1] == "Which folder is that?"
+    assert not (world["settings"].logs_dir / "heard-fixes.jsonl").exists()   # heard right: no label
+
+
+def test_an_answer_long_after_the_question_is_a_new_sentence(world):
+    ears = HearingTranscriber(misheard_uploads(), "Banana.")
+    app, speaker, *_ = make_app(world, transcriber=ears)
+    app.handle("hotkey")
+    d, at = app._unsure
+    app._unsure = (d, at - cli.UNSURE_ANSWER_SECONDS - 1)
+    app.handle("hotkey")
+    assert speaker.said[-1] == "What should I do?"         # "Banana." as said, not "Open my Banana."
+
+
+def test_a_transcriber_without_hear_never_asks(world):
+    app, speaker, *_ = make_app(world, "Open my downloads.")
+    app.handle("hotkey")
+    assert speaker.said == ["Opening Downloads."]

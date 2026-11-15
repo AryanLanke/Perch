@@ -27,6 +27,7 @@ mode, typed in typed mode.
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import functools
 import logging
 import os
@@ -52,6 +53,7 @@ from .conversation import (ECHO_GUARD_SECONDS, Conversation, OtherAppGuard, addr
                            without_repeat)
 from .smalltalk import dismissal_reply, is_filler, is_goodbye, quick_reply, sounds_finished
 from .transcript import clean_transcript
+from .unsure import Heard, doubt, keep_label, settle
 from .speech import SpeechStream, speaking_to
 from .tools import default_registry
 
@@ -216,6 +218,8 @@ def _typed_loop(handle: Callable[[str], None], banner: str) -> None:
 
 # One or two words ("Hope.") might be the start of more: wait this long instead of the quick pause.
 SHORT_REPLY_SILENCE = 0.8
+# An answer to "Did you say ...?" (red/unsure.py) counts only this soon after the question.
+UNSURE_ANSWER_SECONDS = 30.0
 # In conversation mode these answer a question; they don't end the conversation.
 _JUST_NO = re.compile(r"(?:no|nope|nah|not really|no thanks|no thank you)[.!?]*")
 
@@ -382,6 +386,8 @@ class VoiceApp:
         self._spoke_at = 0.0            # when Red last stopped talking (time.monotonic)
         self._names: tuple[list[str], list[str]] | None = None   # (companion names, contacts), read once
         self._held = ""                 # a sentence Red asked "For me?" about, waiting for the answer
+        self._unsure = None             # (Doubt, when asked): "Did you say 'date', or 'tell'?" (red/unsure.py)
+        self._asked_again = False       # a plain "no" to it: the next sentence is taken as said
         # When the model leaves memory and comes back (red/light.py ModelHold); None: always loaded.
         self.model_hold = None
         self._ears_out = False      # Whisper went with the model's memory (free_ears)
@@ -813,8 +819,8 @@ class VoiceApp:
         """Record one command. `prefix`: speech heard with the wake word, to carry on from.
         In conversation mode it waits for speech as long as the conversation has left (60 s).
 
-        Returns (audio, its transcript if a pause check already made one, what the recording
-        measured: how long the pause was, and when the text was ready).
+        Returns (audio, its transcript (a red.unsure.Heard) if a pause check already made one, what the
+        recording measured: how long the pause was, and when the text was ready).
         """
         heard: dict = {}
         stats: dict = {}
@@ -823,8 +829,9 @@ class VoiceApp:
             # A short pause: if what you said so far is a whole sentence,
             # stop now and keep this transcript instead of making another.
             start = time.perf_counter()
-            text = (self.voice.transcriber.transcribe(audio) or "").strip()
-            heard.update(size=getattr(audio, "size", None), text=text,
+            words = self._hear(audio)
+            text = words.text
+            heard.update(size=getattr(audio, "size", None), text=words,
                          seconds=time.perf_counter() - start)
             if not sounds_finished(text):
                 return False
@@ -855,6 +862,49 @@ class VoiceApp:
         if heard and heard["size"] == getattr(audio, "size", None):
             return audio, heard["text"], stats
         return audio, None, stats
+
+    def _hear(self, audio) -> Heard:
+        """The transcript with Whisper's word confidence when the transcriber gives it (hear()), so Red
+        can ask about a word it isn't sure of (red/unsure.py); plain text from one that doesn't."""
+        transcriber = self.voice.transcriber
+        hear = getattr(transcriber, "hear", None)
+        if callable(hear):
+            heard = hear(audio)
+            return dataclasses.replace(heard, text=(heard.text or "").strip())
+        return Heard((transcriber.transcribe(audio) or "").strip())
+
+    def _expected_names(self) -> frozenset[str]:
+        """The names Whisper was told to expect (its hotwords): never asked about (red/unsure.py)."""
+        words = getattr(self.voice.transcriber, "hotwords_text", None)
+        try:
+            text = words() if callable(words) else ""
+        except Exception:  # noqa: BLE001
+            text = ""
+        return frozenset(w for n in (text or "").split(",") for w in n.split() if w)
+
+    def _settle_doubt(self, text: str):
+        """The answer to "Did you say ...?". Returns (the sentence to go on with, settled, a reply to say
+        instead of going on)."""
+        pending, self._unsure = self._unsure, None
+        again, self._asked_again = self._asked_again, False
+        if again:
+            return text, True, None                   # said once more after a plain "no": as heard
+        if pending is None:
+            return text, False, None
+        d, asked_at = pending
+        if time.monotonic() - asked_at > UNSURE_ANSWER_SECONDS:
+            return text, False, None                   # long ago: a new sentence, not an answer
+        commands_log = logging.getLogger("red.commands")
+        kind, sentence = settle(d, text)
+        if kind == "again":
+            commands_log.info("%r -> did you say %r? no", d.text, d.word)
+            self._asked_again = True
+            return text, True, "Say it once more?"
+        if kind == "drop" or sentence is None:
+            return text, False, None
+        commands_log.info("%r -> %r (asked about %r)", d.text, sentence, d.word)
+        keep_label(self.settings.logs_dir / "heard-fixes.jsonl", d.text, sentence, d.word, d.probability)
+        return sentence, True, None
 
     def _clean(self, text: str) -> str:
         """Fillers and self-corrections out, the way Wispr Flow does it (red/transcript.py)."""
@@ -895,8 +945,8 @@ class VoiceApp:
             self._say(last)
             return last, tool, True
         self._state("thinking", "")
-        text = early if early is not None else (self.voice.transcriber.transcribe(audio) or "").strip()
-        text = self._clean(text)
+        heard = early if early is not None else self._hear(audio)
+        text = self._clean(heard.text)
         timer.mark("transcribe")
         if prefix is not None:
             from .wakeword import strip_wake_phrase
@@ -924,6 +974,13 @@ class VoiceApp:
                 text, for_red = held, True
             elif same_request(text, held):
                 for_red = True
+        text, settled, reply = self._settle_doubt(text)
+        if reply is not None:
+            self._say(reply)
+            return reply, tool, True
+        if settled:
+            for_red = True                         # the answer to "Did you say ...?" is for Red
+        settled = settled or bool(held)
         if asks_red(text, self._who()[0]):
             for_red = True
         text = without_repeat(text)                # "I said write a code..." -> "Write a code..."
@@ -960,6 +1017,16 @@ class VoiceApp:
             # still thinking, so listen once more; in a follow-up, go quiet.
             logging.getLogger("red.commands").info("%r -> filler, ignored", text)
             return "", tool, not follow_up
+        unsure = None if settled else doubt(heard, text, names=self._expected_names())
+        if unsure is not None:
+            # Never silently wrong (plan.md 4b step 6): a word that matters is unsure and the beam had
+            # another word there. Ask, and keep the sentence for the answer.
+            commands_log.info("%r -> did you say %r or %r? (p %.2f)", text, unsure.word, unsure.alternative,
+                              unsure.probability)
+            self._unsure = (unsure, time.monotonic())
+            last = unsure.question()
+            self._say(last)
+            return last, tool, True
         if self.chat.debate_ends(text):
             # "stop", "you win", "I give up": Chat closes the debate in its own words.
             last = self.chat.reply(text)
