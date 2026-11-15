@@ -94,6 +94,20 @@ COMPUTE_TYPE = {"cuda": "float16", "cpu": "int8"}
 # Per model on the GPU, where float16 would hold twice the VRAM for the same words.
 GPU_COMPUTE_TYPE = {"large-v3-turbo": "int8_float16", "distil-large-v3": "int8_float16"}
 
+# Measured on the user's own voice (A2e, scripts/voice_bench.py, D:\RED\cache\voice-bench\a2e-*.jsonl):
+# - the large-v3 family loops with the short encoder window ("Herod. Herod. Herod.", 343% word errors
+#   on "Hey Red"), so it always reads the full 30 s (0.26 s a sentence on the RTX 4050 all the same);
+# - beam 5 costs nothing there and heard the most; base.en and tiny.en stay greedy (beam 5 was worse on
+#   the user's talk);
+# - on the CPU it takes 1.9 s a sentence, so when the GPU can't run it Red hears with small.en instead.
+FULL_WINDOW_MODELS = frozenset({"large-v3-turbo", "distil-large-v3"})
+DEFAULT_BEAM = {"large-v3-turbo": 5, "distil-large-v3": 5, "small.en": 5, "small": 5}
+CPU_FALLBACK = {"large-v3-turbo": "small.en", "distil-large-v3": "small.en"}
+
+
+def default_beam(model: str) -> int:
+    return DEFAULT_BEAM.get(model, 1)
+
 # Names Whisper mishears without help ("Heiko Pilot", "Hey CD"). Given to
 # faster-whisper as hotwords: on Piper test sentences, base.en got 97% of
 # these names right with them and 87% without, in the same time
@@ -307,7 +321,9 @@ class Transcriber:
         self.hotwords = hotwords
         self.vocabulary_file = Path(vocabulary_file) if vocabulary_file else None
         self.max_new_tokens = max_new_tokens
-        self.fit_window = fit_window              # fit Whisper's window to the clip (see above)
+        # fit Whisper's window to the clip (see above); never for the large-v3 family (it loops)
+        self.fit_window_wanted = fit_window
+        self.fit_window = fit_window and model not in FULL_WINDOW_MODELS
         if cpu_threads and model_factory is _faster_whisper_model:
             model_factory = functools.partial(_faster_whisper_model, cpu_threads=cpu_threads)
         self._factory = model_factory
@@ -333,8 +349,12 @@ class Transcriber:
     def loaded(self) -> bool:
         return self._model is not None
 
-    def download(self) -> Path:
-        """Fetch the pinned model files if they're missing. Returns the model folder."""
+    def download(self, *, stand_in: bool = False) -> Path:
+        """Fetch the pinned model files if they're missing. Returns the model folder. `stand_in`: also
+        its CPU stand-in (CPU_FALLBACK), so a GPU that can't run it still hears offline (setup)."""
+        light = CPU_FALLBACK.get(self.model_name) if stand_in else None
+        if light:
+            WHISPER_MODELS[light].ensure(self.model_dir / light, label=f"Whisper {light}")
         return WHISPER_MODELS[self.model_name].ensure(self.path, label=f"Whisper {self.model_name}")
 
     def _create(self, device: str):
@@ -364,13 +384,39 @@ class Transcriber:
                     return
                 except Exception as e:
                     log.warning("Whisper could not start on the GPU (%s); using the CPU.", e)
+                    self._cpu_model()
             self._create("cpu")
+
+    def _cpu_model(self) -> None:
+        """A GPU-sized model that can't have the GPU hears with its CPU stand-in (CPU_FALLBACK)."""
+        light = CPU_FALLBACK.get(self.model_name)
+        if light is None:
+            return
+        log.warning("Whisper %s needs the GPU (1.9 s a sentence on the CPU); hearing with %s instead.",
+                    self.model_name, light)
+        self.model_name = light
+        self.fit_window = self.fit_window_wanted
+        self.download()
 
     def _fall_back_to_cpu(self, error: Exception) -> None:
         log.warning("Whisper failed on the GPU (%s); switching to the CPU.", error)
         with self._lock:
             self._model = None
+            self._cpu_model()
             self._create("cpu")
+
+    def unload(self) -> bool:
+        """Give the model's memory back (VRAM on the GPU); the next transcription loads it again.
+        True when it was on the GPU."""
+        with self._lock:
+            was_gpu = self._model is not None and self.device == "cuda"
+            self._model = None
+            self.device = None
+        return was_gpu
+
+    @property
+    def on_gpu(self) -> bool:
+        return self._model is not None and self.device == "cuda"
 
     def hotwords_text(self) -> str | None:
         """The names to bias Whisper toward: the fixed ones plus the user's vocabulary file."""

@@ -11,14 +11,14 @@ from red.llm import MODELS
 
 
 @pytest.mark.parametrize("gpu, ram, model, whisper, device", [
-    (None, 8.0, "qwen2.5-3b-instruct-q4_k_m", "base.en", "cpu"),     # no GPU, 8 GB RAM
-    (None, 15.3, "qwen2.5-3b-instruct-q4_k_m", "base.en", "cpu"),    # no GPU, "16 GB"
-    (0.5, 15.3, "qwen2.5-3b-instruct-q4_k_m", "base.en", "cpu"),     # integrated graphics
-    (4.0, 16.0, "qwen3.5-4b", "base.en", "cpu"),          # RTX 3050 laptop
-    (6.0, 15.2, "qwen3.5-4b", "base.en", "cpu"),          # this PC: RTX 4050 6 GB
-    (7.99, 32.0, "qwen3.5-9b", "small.en", "cuda"),       # "8 GB"
-    (12.0, 32.0, "qwen3.5-9b", "small.en", "cuda"),
-    (None, None, "qwen3.5-4b", "base.en", "cpu"),          # unknown: the middle choice
+    (None, 8.0, "qwen2.5-3b-instruct-q4_k_m", "small.en", "cpu"),     # no GPU, 8 GB RAM
+    (None, 15.3, "qwen2.5-3b-instruct-q4_k_m", "small.en", "cpu"),    # no GPU, "16 GB"
+    (0.5, 15.3, "qwen2.5-3b-instruct-q4_k_m", "small.en", "cpu"),     # integrated graphics
+    (4.0, 16.0, "qwen3.5-4b", "small.en", "cpu"),          # RTX 3050 laptop
+    (6.0, 15.2, "qwen3.5-4b", "large-v3-turbo", "cuda"),  # this PC: RTX 4050 6 GB
+    (7.99, 32.0, "qwen3.5-9b", "large-v3-turbo", "cuda"),       # "8 GB"
+    (12.0, 32.0, "qwen3.5-9b", "large-v3-turbo", "cuda"),
+    (None, None, "qwen3.5-4b", "small.en", "cpu"),          # unknown: the middle choice
 ])
 def test_recommend(gpu, ram, model, whisper, device):
     choice = h.recommend(gpu, ram)

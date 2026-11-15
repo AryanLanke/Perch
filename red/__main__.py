@@ -239,15 +239,17 @@ def load_voice(settings: Settings) -> Voice:
     """The real voice parts. Raises ImportError if the voice packages are missing."""
     from .audio import chime, record_command, soft_chime
     from .listener import Listener
-    from .stt import Transcriber
+    from .stt import Transcriber, default_beam
     from .voice_confirm import spoken_ask
 
     models = settings.models_dir
     return Voice(
-        # Greedy decoding (beam 1) heard as well as beam 5 and is faster; 8 threads on a PC with the cores
-        # (scripts/voice_bench.py, progress.md "Hearing fast").
+        # The beam per model (red/stt.py default_beam): greedy for base.en and tiny.en, which heard as well
+        # that way on test voices; beam 5 for small.en and the large-v3 family, which heard the user's own
+        # voice best with it (A2e). 8 threads on a PC with the cores (scripts/voice_bench.py).
         transcriber=Transcriber(models / "whisper", settings.whisper_model, settings.whisper_device,
-                                beam_size=1, cpu_threads=8 if (os.cpu_count() or 0) >= 12 else 0,
+                                beam_size=default_beam(settings.whisper_model),
+                                cpu_threads=8 if (os.cpu_count() or 0) >= 12 else 0,
                                 hotwords=vocabulary(settings),
                                 vocabulary_file=settings.vocabulary_path),
         speaker=make_speaker(settings),
@@ -382,6 +384,7 @@ class VoiceApp:
         self._held = ""                 # a sentence Red asked "For me?" about, waiting for the answer
         # When the model leaves memory and comes back (red/light.py ModelHold); None: always loaded.
         self.model_hold = None
+        self._ears_out = False      # Whisper went with the model's memory (free_ears)
         self._typed_turns = 0           # chat-window messages running now (red/chat_window.py)
 
     # --- starting and stopping ------------------------------------------------
@@ -575,6 +578,12 @@ class VoiceApp:
         self.model_hold = hold
         hold.busy = self.model_busy
         hold.load = self.reload_model
+        unload_model = hold.unload
+
+        def unload() -> None:
+            unload_model()
+            self.free_ears()
+        hold.unload = unload
         learner = getattr(self.chat, "learner", None)
         if learner is not None:
             learner.allowed = hold.wanted       # learning from the chat would load the model again
@@ -595,8 +604,24 @@ class VoiceApp:
             except Exception:  # noqa: BLE001 - the turn's own request loads it anyway
                 log.exception("Couldn't start loading the model")
 
+    def free_ears(self) -> bool:
+        """A Whisper on the GPU (large-v3-turbo, 1.15 GB) goes with the model's memory (A2e): an idle Red
+        holds no VRAM. On the CPU it stays (0.31 GB, and the next sentence would wait for it)."""
+        transcriber = getattr(self.voice, "transcriber", None)
+        if transcriber is None or not getattr(transcriber, "on_gpu", False):
+            return False
+        transcriber.unload()
+        self._ears_out = True
+        log.info("Gave Whisper's VRAM back with the model's")
+        return True
+
     def reload_model(self) -> None:
-        """Load the model, then read the one call's prompt into its cache (2 s on the GPU here)."""
+        """Load the model, then read the one call's prompt into its cache (2 s on the GPU here).
+        A Whisper that went with it loads at the same time (3-6 s), on its own thread."""
+        if getattr(self, "_ears_out", False):
+            self._ears_out = False
+            transcriber = self.voice.transcriber
+            threading.Thread(target=transcriber.load, name="red-whisper-load", daemon=True).start()
         llm = self.router.llm
         before = getattr(llm, "requests", None)
         warm = getattr(llm, "warm", None)
@@ -1494,7 +1519,7 @@ def _setup_voice(settings: Settings) -> int:
         print(f"Skipping the voice models: {VOICE_HELP} ({e})")
         return 1
     print(f"Voice models go in {settings.models_dir}")
-    voice.transcriber.download()
+    voice.transcriber.download(stand_in=True)      # turbo also gets small.en, for a GPU that can't run it
     voice.speaker.download()
     if settings.wakeword:
         try:

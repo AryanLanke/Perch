@@ -135,7 +135,7 @@ def test_setup_voice_downloads_everything(env, monkeypatch):
         def __init__(self, name):
             self.name = name
 
-        def download(self):
+        def download(self, **kwargs):
             calls.append(self.name)
 
     voice = cli.Voice(transcriber=Part("whisper"), speaker=Part("piper"), record=None,

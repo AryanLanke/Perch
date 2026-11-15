@@ -2,11 +2,18 @@
 
 `python -m red setup` uses this to pick a starting model (plan.md task 4):
 
-| PC                            | Model                 | Whisper              |
-|-------------------------------|-----------------------|----------------------|
-| No GPU                        | Qwen2.5 3B            | base.en on the CPU   |
-| 4 to 8 GB GPU (RTX 3050/4050) | Qwen3.5 4B on the GPU | base.en on the CPU   |
-| 8 GB+ GPU                     | Qwen3.5 9B            | small.en on the GPU  |
+| PC                            | Model                 | Whisper                          |
+|-------------------------------|-----------------------|----------------------------------|
+| No GPU                        | Qwen2.5 3B            | small.en on the CPU              |
+| 4 GB GPU (RTX 3050)           | Qwen3.5 4B on the GPU | small.en on the CPU              |
+| 6 to 8 GB GPU (RTX 4050/4060) | Qwen3.5 4B on the GPU | large-v3-turbo on the GPU (int8) |
+| 8 GB+ GPU                     | Qwen3.5 9B            | large-v3-turbo on the GPU (int8) |
+
+Whisper (A2e, measured on the user's own voice): base.en misheard most of the time, and the multilingual
+small read its hotword list back instead of a 2-minute talk. small.en heard best on the CPU (0.31 GB of
+RAM, about 0.5 s a sentence); large-v3-turbo heard best of all (1.15 GB of VRAM, 0.26 s), but next to
+the 4B model's 2.9 GB it only fits from 6 GB up. On the GPU it is given back with the model's memory
+(red/light.py), so an idle Red still holds no VRAM.
 
 No GPU means Qwen2.5 3B, not Qwen3.5: with Ollama 0.40.11, Qwen3.5 can't
 reuse the cached router prompt, so on a CPU it re-reads about 3,500 tokens
@@ -34,6 +41,9 @@ from typing import Callable
 GB = 1024 ** 3
 MIN_GPU_GB = 3.5
 BIG_GPU_GB = 7.5          # "8 GB" cards report a little under 8
+TURBO_GPU_GB = 5.5        # room for large-v3-turbo (1.15 GB) next to the 4B model (2.9 GB); "6 GB" cards report 5.9-6.0
+CPU_WHISPER = "small.en"
+GPU_WHISPER = "large-v3-turbo"
 CPU_MODEL = "qwen2.5-3b-instruct-q4_k_m"     # fastest on a CPU (see above)
 
 _DISPLAY_CLASS = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}"
@@ -51,13 +61,15 @@ def recommend(gpu_gb: float | None, ram_gb: float | None) -> Choice:
     """The starting model for a PC with this much GPU memory and RAM."""
     gpu = gpu_gb or 0.0
     if gpu >= BIG_GPU_GB:
-        return Choice("qwen3.5-9b", "small.en", "cuda", f"a {gpu:.0f} GB GPU")
+        return Choice("qwen3.5-9b", GPU_WHISPER, "cuda", f"a {gpu:.0f} GB GPU")
+    if gpu >= TURBO_GPU_GB:
+        return Choice("qwen3.5-4b", GPU_WHISPER, "cuda", f"a {gpu:.0f} GB GPU")
     if gpu >= MIN_GPU_GB:
-        return Choice("qwen3.5-4b", "base.en", "cpu", f"a {gpu:.0f} GB GPU")
+        return Choice("qwen3.5-4b", CPU_WHISPER, "cpu", f"a {gpu:.0f} GB GPU")
     if gpu_gb is None and ram_gb is None:
-        return Choice("qwen3.5-4b", "base.en", "cpu", "hardware that couldn't be read")
+        return Choice("qwen3.5-4b", CPU_WHISPER, "cpu", "hardware that couldn't be read")
     ram = f" and {ram_gb:.0f} GB of RAM" if ram_gb else ""
-    return Choice(CPU_MODEL, "base.en", "cpu", f"no GPU{ram}")
+    return Choice(CPU_MODEL, CPU_WHISPER, "cpu", f"no GPU{ram}")
 
 
 def nvidia_gpu_gb(run: Callable = subprocess.run, which: Callable = shutil.which) -> float | None:

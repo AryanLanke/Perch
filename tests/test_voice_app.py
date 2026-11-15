@@ -3,6 +3,7 @@
 import contextlib
 import json
 import threading
+import time
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -203,6 +204,56 @@ def test_command_flow_states_and_reply(world):
     assert "You said: Open my downloads." in out
     assert len(world["start"].calls) == 1 and asked == []
     assert log_lines(world)[0]["command"] == "Open my downloads."
+
+
+class GpuEars(FakeTranscriber):
+    """A Whisper on the GPU (large-v3-turbo): it can give its VRAM back."""
+
+    def __init__(self, *texts):
+        super().__init__(*texts)
+        self.loaded, self.unloads, self.loads = True, 0, 0
+        self.device = "cuda"
+
+    @property
+    def on_gpu(self):
+        return self.loaded and self.device == "cuda"
+
+    def unload(self):
+        self.unloads += 1
+        self.loaded = False
+        return True
+
+    def load(self):
+        self.loads += 1
+        self.loaded = True
+
+
+def test_a_gpu_whisper_goes_with_the_models_memory_and_comes_back_with_it(world):
+    from red.light import ModelHold
+    ears = GpuEars("Open my downloads.")
+    app, *_ = make_app(world, transcriber=ears)
+    unloaded = []
+    hold = ModelHold(300, unload=lambda: unloaded.append(1), load=lambda: None, clock=lambda: 1000.0)
+    app.use_hold(hold)
+    app.router.llm.warm = lambda: None
+    hold.unload()                                          # what tick() calls after the idle time
+    assert unloaded == [1] and ears.unloads == 1 and not ears.loaded
+    app.reload_model()                                     # the wake
+    deadline = time.monotonic() + 2
+    while not ears.loaded and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert ears.loads == 1 and ears.loaded
+    app.reload_model()                                     # it didn't go this time: no second load
+    assert ears.loads == 1
+
+
+def test_a_cpu_whisper_stays_when_the_model_goes(world):
+    from red.light import ModelHold
+    app, *_ = make_app(world)                              # FakeTranscriber: on the CPU
+    hold = ModelHold(300, unload=lambda: None, load=lambda: None, clock=lambda: 1000.0)
+    app.use_hold(hold)
+    hold.unload()
+    assert app.free_ears() is False and not app._ears_out
 
 
 def test_the_wake_loads_an_unloaded_model_and_the_turn_keeps_it(world):

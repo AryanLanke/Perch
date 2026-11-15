@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -74,6 +76,38 @@ def test_the_accurate_models_run_as_int8_on_the_gpu_and_the_cpu(tmp_path, model)
     assert created[0].compute_type == "int8"
     names = {a.filename for a in WHISPER_MODELS[model].files}
     assert {"model.bin", "preprocessor_config.json", "vocabulary.json"} <= names   # 128 mel bins
+
+
+def test_the_large_v3_family_reads_the_full_window_and_hears_with_beam_5():
+    from red.stt import default_beam
+    assert not Transcriber(Path("w"), "large-v3-turbo", "cuda").fit_window       # it looped with the short one
+    assert Transcriber(Path("w"), "small.en", "cpu").fit_window
+    assert default_beam("large-v3-turbo") == 5 and default_beam("small.en") == 5
+    assert default_beam("base.en") == 1 and default_beam("tiny.en") == 1
+
+
+def test_without_the_gpu_turbo_hears_with_small_en_on_the_cpu(tmp_path):
+    t, created = make(tmp_path, device="cuda", cuda=True, fail_load_on=("cuda",), model="large-v3-turbo")
+    t.load()
+    assert (t.model_name, t.device, t.fit_window) == ("small.en", "cpu", True)
+    assert created[-1].path.endswith("small.en") and created[-1].compute_type == "int8"
+
+
+def test_a_cuda_error_later_also_switches_turbo_to_small_en(tmp_path):
+    t, created = make(tmp_path, device="cuda", cuda=True, fail_transcribe_on=("cuda",), model="large-v3-turbo")
+    t.transcribe(tone(1.0))
+    assert (t.model_name, t.device) == ("small.en", "cpu")
+
+
+def test_unload_gives_the_gpu_back_and_the_next_sentence_loads_it(tmp_path):
+    t, created = make(tmp_path, device="cuda", cuda=True, model="large-v3-turbo")
+    t.load()
+    assert t.on_gpu and t.unload() is True and not t.loaded and not t.on_gpu
+    t.transcribe(tone(1.0))
+    assert t.on_gpu and len(created) == 2
+    t, _ = make(tmp_path, device="cpu")
+    t.load()
+    assert t.unload() is False                                                 # on the CPU: nothing on the GPU
 
 
 def test_auto_uses_cpu_without_cuda(tmp_path):
