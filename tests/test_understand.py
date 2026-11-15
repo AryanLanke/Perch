@@ -214,10 +214,11 @@ def test_a_quiet_spell_starts_a_fresh_conversation():
 
 def test_a_long_conversation_drops_its_older_half_at_once():
     one, _, llm = make_one({})
+    from red.understand import CHARS_PER_TOKEN, REPLY_ROOM
     llm.options["num_ctx"] = 4096
-    system_tokens = len(one.system()) / 3.4
-    room = 4096 - 700 - system_tokens
-    turns = int(room * 3.4 / 400) + 4
+    system_tokens = len(one.system()) / CHARS_PER_TOKEN
+    room = 4096 - REPLY_ROOM - system_tokens
+    turns = int(room * CHARS_PER_TOKEN / 400) + 4
     for i in range(turns):
         one.thread += [{"role": "user", "content": "u" * 200}, {"role": "assistant", "content": "a" * 200}]
     before = len(one.thread)

@@ -38,10 +38,12 @@ log = logging.getLogger(__name__)
 
 SAY = "say"
 MAX_SAY = 600
-CHARS_PER_TOKEN = 3.4          # Qwen's tokenizer on Red's prompts: 3.6 for the tool list, about 3.3 for talk
-REPLY_ROOM = 700               # tokens kept free for the new message and the reply
-CONVERSATION_TOKENS = 1_800    # the conversation's share of the context, beyond the system prompt
-PROMPT_ALLOWANCE = 4_000       # characters for the persona, the user's tuning and the profile (before they're known)
+CHARS_PER_TOKEN = 3.7          # measured 3.8 on the one-call prompt (21,200 characters = 5,526 tokens)
+REPLY_ROOM = 500               # tokens kept free for the new message and the reply (600 characters at most)
+CONVERSATION_TOKENS = 1_500    # the conversation's share of the context, beyond the system prompt
+PROMPT_ALLOWANCE = 2_500       # characters for the persona, the user's tuning and the profile (1,550 here)
+# On this PC that makes 8,192 tokens, the size red/sim/ollama.py and every session send: any other
+# size makes Ollama load the model again (13 s), for the user's Red too.
 CONTEXT_STEP = 2_048
 TOOL_TEMPERATURE = 0.2         # it may be a command: a steadier pick than talk's 0.75
 TOOL_HINT = "If they ask you to do something one of your tools does, call the tool; otherwise say your reply."
