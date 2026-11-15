@@ -38,7 +38,7 @@ Contents: 1 Goals and limits · 2 The parts · 3 Runtime and threads · 4 Compan
 │  ├ tray icon                   ├ active companion pack ──►  ├ listener (wake/hotkey)  ├ memory          │
 │  ├ avatar window  ◄── events ──┤ persona prompt            ├ STT + transcript filter ├ history         │
 │  ├ chat window                 ├ voice profile + clip bank ├ gate → fast path →      ├ reminders       │
-│  ├ glow (optional)             ├ wake names                │   router → executor     ├ greeter         │
+│  ├ glow (optional)             ├ wake names                │   one call → executor   ├ greeter         │
 │  └ settings app (same exe)     └ avatar spec               ├ chat (persona+memory)   ├ learner (idle)  │
 │                                                            ├ speech (tags→voice)     └ plugins         │
 │        ▲                                                   └ senses (screen)                          │
@@ -53,7 +53,7 @@ Contents: 1 Goals and limits · 2 The parts · 3 Runtime and threads · 4 Compan
 | Listener | `listener.py` ✅, `wakeword.py` ✅, `audio.py` ✅, `voice_match.py` ✅ | mic, wake names, hotkey, end of speech | know about companions beyond their wake names |
 | STT | `stt.py` ✅, transcript filter ⏳ in `smalltalk.py` | text from audio, dropping noise and loops | route |
 | Gate | ⏳ `red/gate.py` | chat vs command in < 5 ms, no model | call a model |
-| Router | `router.py` ✅, `fastpath.py` ✅ | picking a tool; two-step groups ⏳ | write chat replies (N2) |
+| Understand | `understand.py` ✅, `router.py` ✅, `fastpath.py` ✅ | one streamed model call that either talks or picks a tool, on one fixed prompt with the conversation as real turns (the router alone for several commands and debates) | run a tool itself |
 | Executor | `executor.py` ✅ | confirm, run, log | speak by itself |
 | Chat | `chat.py` ✅ | the reply in the companion's character | pick tools |
 | Companion runtime | ✅ `red/companions.py` | loading packs, the active one, switching | render anything |
@@ -95,7 +95,7 @@ both to the bus; old calls stay as thin adapters until they're gone.
 |---|---|---|
 | Qt main | tray, avatar, chat window, glow, settings | wait on audio or a model |
 | Listener | mic stream, VAD, wake check | run a tool |
-| Turn worker (one at a time, `VoiceApp._turn`) | transcribe → gate → route → act → speak | overlap another turn |
+| Turn worker (one at a time, `VoiceApp._turn`) | transcribe → gate → fast path or the one call → act → speak | overlap another turn |
 | Speech stream | synthesise next sentence while one plays; mouth levels | decide content |
 | Idle workers | greeter, learner, avatar idle animations | run while a turn is active |
 | Children | Ollama, SearXNG, expressive TTS (Max) | outlive Red (Job Object) |
@@ -212,6 +212,18 @@ class AvatarView(Protocol):
 - Sits on the taskbar or in a corner, and can be dragged anywhere.
 - Click opens the chat window; right-click gives the menu (switch companion, mute, settings, hide).
 - Hides during full-screen apps and games; sleeps after 5 minutes of idle.
+- **One size everywhere:** every frame set is drawn at the same pixels per metre (`SIZES`: small 204, medium 255,
+  large 323, 85% of the first sizes), so the head is as big on the edge as when carried (0.99 for all three).
+- **Hover is silent:** a wave, a smile, a curious look or a shy one, taking turns (`HOVER_LOOKS`), no mark over
+  the head. Sounds play only when it's poked, picked up or dropped, at most one a second.
+- **Carried:** the window holds everywhere the body can reach while it swings (31° either way) and stretches
+  (`carry_box`), so hands and feet are never cut.
+- **The mic button** sits against the body at shoulder height, on the side away from the screen's edge (measured
+  once per frame set from its idle frame). A zipped mouth shows a little zip on the companion's mouth (`MOUTH`).
+- **Switching** takes about 0.05 s: pictures load when first shown, into a cache shared by all companions, and a
+  timer preloads this companion's frames and the other companions' current set and carried frames, 4 at a time.
+- `scripts/avatar_render/check_window.py` draws the real window offscreen and reports these numbers with a sheet
+  (`RED_HOME\cache\avatar-check\`).
 - Budget: < 2% CPU idle, < 150 MB RAM, GPU only while animating; under 1% when asleep (frames paused).
 
 ---
@@ -300,7 +312,10 @@ The quick bench is the floor (fixed lines, no profile or facts, no router); the 
 the time goes on Lite (cache\bench\lite-2026-11-14-1932): hearing 0.34 s, the model's first sentence 2.8 s (the
 per-turn part of the chat prompt is re-read on the CPU each time), Kokoro 0.74 s on 4 threads; a turn that goes
 through the router took 78 s, because the 3.5k-token router prompt isn't cached next to the chat prompt. On Plus the
-model's 1.2 s is mostly Qwen3.5 re-reading the prompt (Ollama doesn't reuse its cache), at 27 tokens/s.
+model's 1.2 s was mostly Qwen3.5 re-reading the prompt, at 27 tokens/s: the router's and the chat's prompts swapped
+Ollama's one cache every turn. **The one call** (`red/understand.py`, A2) ended that: one fixed prompt (chat rules,
+the companion, the tools) and the conversation sent as turns that are only ever added to, so a turn re-reads only
+what is new: 0.16 to 0.22 s for 5,500 to 6,400 tokens, and the first sentence 0.8 to 0.94 s in a warm conversation.
 
 What scales with the tier:
 - The model, the context size and the number of tool groups the router sees (two-step routing keeps the router prompt about 1.5k tokens, which small models need).
