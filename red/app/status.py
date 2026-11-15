@@ -48,7 +48,22 @@ def ollama_tags(url: str = OLLAMA_URL, timeout: float = 2.0) -> list[str]:
     return [str(model.get("name", "")) for model in tags.get("models", [])]
 
 
-def hardware_rows(mod=_hardware) -> list[tuple[str, str]]:
+def tier_text(home) -> str:
+    """The tier the speed test picked (red/bench.py), in words, or how to get one."""
+    from red import bench
+    data = bench.load(home) if home else None
+    if not data:
+        return "Not tested yet: it runs after the downloads (python -m red bench)"
+    tier = data.get("tier") or {}
+    name = (data.get("override") or tier.get("name") or "?").capitalize()
+    first = (data.get("timings") or {}).get("first_word")
+    text = f"{name} ({tier.get('why', '')})" if not data.get("override") else f"{name} (your choice)"
+    if first is not None and not data.get("override"):
+        text += f", first word about {first:.1f} s"
+    return text
+
+
+def hardware_rows(mod=_hardware, home=None) -> list[tuple[str, str]]:
     """(label, value) rows for the Hardware Check page."""
     gpu = mod.gpu_gb()
     ram = mod.ram_gb()
@@ -58,13 +73,16 @@ def hardware_rows(mod=_hardware) -> list[tuple[str, str]]:
         gpu_text = "None found: Red runs on the CPU" if not name else name
     else:
         gpu_text = name or "A GPU Red can use"
-    return [
+    rows = [
         ("CPU", mod.cpu_name()),
         ("GPU", gpu_text),
         ("VRAM", f"{gpu:.1f} GB" if gpu else "None detected"),
         ("RAM", f"{ram:.0f} GB" if ram else "Couldn't read it"),
         ("Red's pick", f"{choice.model} with Whisper {choice.whisper_model} ({choice.why})"),
     ]
+    if home is not None:
+        rows.append(("Tier", tier_text(home)))
+    return rows
 
 
 def llm_row(settings: Settings, tags: Callable[[], list[str]] = ollama_tags) -> ModelRow:

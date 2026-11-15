@@ -134,6 +134,34 @@ def test_the_download_page_runs_setup_and_shows_its_output(app, settings, tmp_pa
     assert not failing.downloads.finished_ok and "later" in failing.downloads.status.text()
 
 
+def test_after_the_downloads_the_speed_test_picks_the_tier(app, settings, tmp_path):
+    w = make_wizard(settings, tmp_path, download_command=[sys.executable, "-c", "print('done')"],
+                    bench_command=[sys.executable, "-c",
+                                   "import os; print('Tier: Plus (a 6 GB GPU). Model qwen3.5-4b.'); "
+                                   "print(os.environ['RED_HOME'])"])
+    page = w.downloads
+    page.start()
+    wait_for(app, lambda: not page.running())
+    app.processEvents()
+    assert page.finished_ok and page.step == 1
+    assert "Tier: Plus (a 6 GB GPU)" in page.status.text()
+    assert str(settings.home) in page.log.toPlainText()          # the test runs on this RED_HOME
+    slow = make_wizard(settings, tmp_path, download_command=[sys.executable, "-c", "print('done')"],
+                       bench_command=[sys.executable, "-c", "raise SystemExit(2)"])
+    slow.downloads.start()
+    wait_for(app, lambda: not slow.downloads.running())
+    app.processEvents()
+    # The models are there, so the page is done; Red starts with the hardware's pick.
+    assert slow.downloads.finished_ok and "speed test didn't finish" in slow.downloads.status.text()
+
+
+def test_the_real_wizard_runs_the_speed_test_after_setup(app, settings, tmp_path):
+    from red.app.first_run import DownloadPage
+    page = DownloadPage(settings)
+    assert [s[-1] for s in page.steps] == ["setup", "--apply"]
+    assert page.steps[1][1:3] == ["-m", "red.bench"]
+
+
 # --- the launcher ---------------------------------------------------------------------------------------
 
 def test_install_root_is_found_from_the_embedded_python(tmp_path):

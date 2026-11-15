@@ -44,7 +44,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(subtitle)
 
         self.tabs = QTabWidget()
-        self.hardware_page = HardwareCheckPage(hardware=hardware)
+        self.hardware_page = HardwareCheckPage(hardware=hardware, home=settings.home)
         self.models_page = ModelStatusPage(settings, model_rows=model_rows)
         self.audio_page = AudioSetupPage(settings, devices=devices, monitor_factory=monitor_factory)
         self.voice_page = VoiceSettingsPage(settings)

@@ -12,7 +12,7 @@ import logging
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QProcess, Qt
+from PySide6.QtCore import QProcess, QProcessEnvironment, Qt
 from PySide6.QtWidgets import (QComboBox, QLabel, QLineEdit, QPlainTextEdit, QProgressBar, QPushButton,
                                QVBoxLayout, QWizard, QWizardPage, QHBoxLayout, QFormLayout)
 
@@ -48,12 +48,13 @@ class IntroPage(QWizardPage):
 
 
 class PcPage(QWizardPage):
-    def __init__(self, hardware):
+    def __init__(self, hardware, home=None):
         super().__init__()
         self.setTitle("Your PC")
         layout = QVBoxLayout(self)
-        layout.addWidget(_hint("This is what Red found, and what it will run on."))
-        self.page = HardwareCheckPage(hardware=hardware)
+        layout.addWidget(_hint("This is what Red found, and what it will run on. A short speed test after the "
+                               "downloads picks the tier."))
+        self.page = HardwareCheckPage(hardware=hardware, home=home)
         layout.addWidget(self.page)
 
 
@@ -166,13 +167,22 @@ class CharacterPage(QWizardPage):
 
 
 class DownloadPage(QWizardPage):
-    """Runs `red setup` (the models: language model, speech, voice, wake word) and shows its output."""
+    """Runs `red setup` (the models: language model, speech, voice, wake word), then the tier benchmark
+    (`red bench --apply`, red/bench.py: about 20 s, writes the tier and its model), and shows their output.
+    A custom `command` (the tests) runs alone unless a `bench_command` is given too."""
 
-    def __init__(self, settings, command=None):
+    def __init__(self, settings, command=None, bench_command=None):
         super().__init__()
         self.settings = settings
         self.setTitle("Download Red's brain and voice")
-        self.command = command or [sys.executable, "-m", "red", "--home", str(settings.home), "setup"]
+        if command is None:
+            command = [sys.executable, "-m", "red", "--home", str(settings.home), "setup"]
+            bench_command = bench_command or [sys.executable, "-m", "red.bench", "--apply"]
+        self.command = command
+        self.steps = [command] + ([bench_command] if bench_command else [])
+        self.step = 0
+        self.tier_line = ""
+        self.busy = False
         self.process: QProcess | None = None
         self.finished_ok = False
         layout = QVBoxLayout(self)
@@ -193,36 +203,65 @@ class DownloadPage(QWizardPage):
         layout.addWidget(self.status)
 
     def running(self) -> bool:
-        return self.process is not None and self.process.state() != QProcess.ProcessState.NotRunning
+        """True from Download until the last step is done (setup, then the speed test)."""
+        return self.busy or (self.process is not None and self.process.state() != QProcess.ProcessState.NotRunning)
 
     def start(self) -> None:
         if self.running():
             return
         self.log.clear()
         self.finished_ok = False
+        self.step = 0
+        self.tier_line = ""
+        self.busy = True
+        self.button.setEnabled(False)
+        self._run_step()
+
+    def _run_step(self) -> None:
+        command = self.steps[self.step]
         self.process = QProcess(self)
         self.process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+        env = QProcessEnvironment.systemEnvironment()
+        env.insert("RED_HOME", str(self.settings.home))
+        self.process.setProcessEnvironment(env)
         self.process.readyReadStandardOutput.connect(self._read)
-        self.process.finished.connect(self._done)
-        self.process.errorOccurred.connect(lambda *_: self._done(-1, None))
+        self.process.finished.connect(self._step_done)
+        self.process.errorOccurred.connect(lambda *_: self._step_done(-1, None))
         self.bar.setRange(0, 0)
-        self.button.setEnabled(False)
-        self.status.setText("Downloading…")
-        self.process.start(self.command[0], self.command[1:])
+        self.status.setText("Downloading…" if self.step == 0 else "Testing how fast this PC is (about 20 s)…")
+        self.process.start(command[0], command[1:])
+
+    def _step_done(self, code, _status) -> None:
+        if self.process is not None and self.process.property("handled"):
+            return                                   # finished and errorOccurred can both come
+        if self.process is not None:
+            self.process.setProperty("handled", True)
+        if code == 0 and self.step + 1 < len(self.steps):
+            self.step += 1
+            self._run_step()
+            return
+        if self.step > 0 and code != 0:
+            # The downloads worked; only the speed test didn't. Red starts with the hardware's pick.
+            self.tier_line = "The speed test didn't finish; Red uses the model picked for your hardware."
+            code = 0
+        self._done(code, _status)
 
     def _read(self) -> None:
         text = bytes(self.process.readAllStandardOutput()).decode("utf-8", errors="replace")
         for line in text.replace("\r", "\n").splitlines():
             if line.strip():
                 self.log.appendPlainText(line.rstrip())
+                if line.startswith("Tier: "):
+                    self.tier_line = line.strip()
 
     def _done(self, code, _status) -> None:
+        self.busy = False
         self.bar.setRange(0, 1)
         self.bar.setValue(1 if code == 0 else 0)
         self.finished_ok = code == 0
         self.button.setEnabled(True)
         self.button.setText("Download again" if code == 0 else "Try again")
-        self.status.setText("Everything Red needs is here." if code == 0 else
+        self.status.setText(" ".join(filter(None, ["Everything Red needs is here.", self.tier_line])) if code == 0 else
                             "That didn't finish. You can try again, or carry on and do it later from the settings.")
         self.completeChanged.emit()
 
@@ -250,7 +289,7 @@ class DonePage(QWizardPage):
 
 class FirstRunWizard(QWizard):
     def __init__(self, settings, *, hardware=None, devices=None, monitor_factory=None, voice_preview=None,
-                 play=None, download_command=None, parent=None):
+                 play=None, download_command=None, bench_command=None, parent=None):
         super().__init__(parent)
         self.settings = settings
         self.setWindowTitle("Welcome to Red")
@@ -258,11 +297,11 @@ class FirstRunWizard(QWizard):
         self.setOption(QWizard.WizardOption.NoCancelButtonOnLastPage, False)
         self.setMinimumSize(720, 560)
         self.intro = IntroPage()
-        self.pc = PcPage(hardware)
+        self.pc = PcPage(hardware, settings.home)
         self.mic = MicPage(settings, devices, monitor_factory)
         self.character = CharacterPage(settings, voice_preview or default_voice_preview(settings),
                                        play or default_play)
-        self.downloads = DownloadPage(settings, download_command)
+        self.downloads = DownloadPage(settings, download_command, bench_command)
         self.done = DonePage()
         for page in (self.intro, self.pc, self.mic, self.character, self.downloads, self.done):
             self.addPage(page)

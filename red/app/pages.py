@@ -140,11 +140,11 @@ class LevelMeter(QWidget):
 class HardwareCheckPage(QWidget):
     """What this PC has, and the model Red would pick for it."""
 
-    NAMES = ("CPU", "GPU", "VRAM", "RAM", "Red's pick")
+    NAMES = ("CPU", "GPU", "VRAM", "RAM", "Red's pick", "Tier")
 
-    def __init__(self, *, hardware=None, parent=None):
+    def __init__(self, *, hardware=None, home=None, parent=None):
         super().__init__(parent)
-        self._rows = hardware or (lambda: status.hardware_rows())
+        self._rows = hardware or (lambda: status.hardware_rows(home=home))
         layout = QVBoxLayout(self)
         layout.addWidget(_title("Hardware Check"))
         layout.addWidget(_hint("Red only looks here. Nothing is installed or changed."))

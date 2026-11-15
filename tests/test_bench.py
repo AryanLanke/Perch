@@ -228,6 +228,16 @@ def test_gpu_free_memory_from_nvidia_smi():
     assert h.gpu_free_gb(run=None, which=lambda n: None) is None
 
 
+def test_the_app_shows_the_tier(tmp_path):
+    from red.app import status
+    assert "Not tested yet" in status.tier_text(tmp_path)
+    bench.save(result(), tmp_path)
+    assert status.tier_text(tmp_path) == "Plus (a 6 GB GPU), first word about 0.9 s"
+    data = json.loads(bench.tier_path(tmp_path).read_text())
+    bench.tier_path(tmp_path).write_text(json.dumps(data | {"override": "lite"}))
+    assert status.tier_text(tmp_path) == "Lite (your choice)"
+
+
 def test_the_cli_hands_bench_its_own_options(monkeypatch):
     from red import __main__ as cli
     seen = []
