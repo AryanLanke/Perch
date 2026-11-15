@@ -19,8 +19,10 @@ def heard(text, probs, others=(), score=-0.2):
 
 def test_the_night_of_the_15th_asks_tell_or_date():
     h = heard("I don't wanna date you.", {"date": 0.31}, [("I don't wanna tell you.", -0.26)])
-    d = doubt(h)
-    assert d == Doubt("I don't wanna date you.", "date", 0.31, "tell")
+    d = doubt(h)                                            # the scores alone: tell is e^-0.06 as likely
+    assert (d.text, d.word, d.alternative) == ("I don't wanna date you.", "date", "tell")
+    assert round(d.probability, 2) == 0.51                  # the heard reading's share of the two
+    assert doubt(h, below=0.4) == Doubt("I don't wanna date you.", "date", 0.31, "tell")
     assert d.question() == "Did you say “date”, or “tell”?"
 
 
@@ -42,8 +44,18 @@ def test_case_punctuation_digits_contractions_and_fillers_are_no_competitor():
         assert doubt(heard(best, low, [(other, -0.21)])) is None, best
 
 
-def test_a_word_heard_sure_is_not_asked_about_even_with_another_reading():
-    assert doubt(heard("I don't wanna date you.", {"date": 0.9}, [("I don't wanna tell you.", -0.25)])) is None
+def test_with_word_probabilities_a_word_heard_sure_is_not_asked_about():
+    h = heard("I don't wanna date you.", {"date": 0.9}, [("I don't wanna tell you.", -0.25)])
+    assert doubt(h, below=0.4) is None and doubt(h) is not None
+
+
+def test_one_name_spelled_two_ways_is_no_question_but_a_name_red_expects_is():
+    h = Heard("What's the weather like in Puna today?", (), None, -2.0, (("What's the weather like in Pune today?", -2.1),))
+    assert doubt(h) is None
+    h = Heard("Open OpenChrome", (), None, -2.0, (("Open open chrome", -2.1),))
+    assert doubt(h) is None
+    h = Heard("Switch to Remind.", (), None, -2.0, (("Switch to Remy.", -2.3),))
+    assert doubt(h, names={"Remy"}).alternative == "remy"
 
 
 def test_another_reading_far_below_doesnt_count():
@@ -177,9 +189,13 @@ def make_transcriber(tmp_path, model_cls=BeamWhisper):
     return t
 
 
-def test_hear_gives_the_words_probabilities_and_the_other_hypotheses(tmp_path):
+def test_hear_gives_the_other_hypotheses_and_on_request_the_words_probabilities(tmp_path):
     t = make_transcriber(tmp_path)
-    h = t.hear(np.zeros(16000, np.float32))
+    h = t.hear(np.zeros(16000, np.float32))                  # the default: hypotheses only (free)
+    assert h.text == "I don't wanna date you." and h.words == ()
+    assert "word_timestamps" not in t._model.kwargs[-1]
+    assert t._model.model.calls[-1]["num_hypotheses"] == 5
+    h = t.hear(np.zeros(16000, np.float32), words=True)
     assert h.text == "I don't wanna date you."               # the first window only: no "Thank you."
     assert [w.text for w in h.words] == ["I", "don't", "wanna", "date", "you."]
     assert h.score == -0.2 and h.others == (("I don't wanna tell you.", -0.26), ("I do not wanna date you.", -0.4))

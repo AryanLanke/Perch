@@ -117,7 +117,7 @@ def _same(a: str, b: str) -> bool:
 
 
 args_below: float | None = None
-args_margin = 1.4
+args_margin = 0.7
 
 
 def summary(path: str) -> None:

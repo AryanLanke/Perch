@@ -108,7 +108,7 @@ CPU_FALLBACK = {"large-v3-turbo": "small.en", "distil-large-v3": "small.en"}
 
 
 WORDS_MAX_SECONDS = 30.0      # Transcriber.hear gives hypotheses and word probabilities up to one window
-WORD_PROBABILITIES = True     # hear() measures each word too (set from scripts/hearing_confidence.py)
+WORD_PROBABILITIES = False    # hear() measures each word too: no better than the scores alone (A2e), +115 ms on a CPU
 
 
 def default_beam(model: str) -> int:

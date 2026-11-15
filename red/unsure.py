@@ -30,10 +30,12 @@ oh uh um uh-huh hmm mm ah er like well okay ok yeah hey hi please
 """.split())
 NEGATIONS = frozenset("no not don't doesn't didn't can't cannot won't wouldn't isn't aren't wasn't never nothing nobody".split())
 # The wake stage already checked these; a wake word unsure is "Herod" again, not a question for the user.
-WAKE_WORDS = frozenset("hey red remy asha raid rid read redd".split())
+# Not "read": "I don't know" came out as "I will read" (2026-11-15), and that's worth a question.
+WAKE_WORDS = frozenset("hey red remy asha raid redd".split())
 
-# Below this probability a word that matters is unsure (scripts/hearing_confidence.py; plan.md A2e).
-UNSURE_BELOW = 0.4
+# With a number, a word must also have a word probability below it to be asked about (word_timestamps).
+# None (measured, A2e): the hypotheses' scores alone decide; as good, and free on the CPU.
+UNSURE_BELOW: float | None = None
 # Only short sentences: in a long one, one unsure word rarely changes what Red does, and a question
 # about word 23 is annoying. A short one ("I don't want to tell you") turns on every word.
 MAX_WORDS = 12
@@ -94,7 +96,7 @@ _SAME = {"wanna": "want to", "gonna": "going to", "gotta": "got to", "kinda": "k
          "lemme": "let me", "ok": "okay", "i'll": "i will", "you'll": "you will", "it's": "it is",
          "that's": "that is", "what's": "what is", "i'm": "i am", "you're": "you are", "don't": "do not",
          "can't": "cannot", "won't": "will not", "isn't": "is not", "doesn't": "does not", "didn't": "did not"}
-_FILLERS = frozenset("um uh er erm hmm mm ah oh".split())
+_FILLERS = frozenset("um umm uh uhh er erm hmm mm ah oh".split())
 _NEGATION_CANON = frozenset("not no never nothing nobody cannot".split())
 _NUMBERS = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
             "sixteen seventeen eighteen nineteen twenty").split()
@@ -117,25 +119,44 @@ def canon(text: str) -> list[tuple[str, str]]:
 
 
 # How far below the heard reading another hypothesis may score and still count, in log-probability of
-# the whole sentence: 1.4 means the other reading is at least a quarter as likely (exp(-1.4) = 0.25).
-# Set from scripts/hearing_confidence.py (A2e).
-MARGIN = 1.4
+# the whole sentence: 0.7 means the other reading is at least half as likely (exp(-0.7) = 0.5).
+# scripts/hearing_confidence.py, A2e (2026-11-15), over 776 bench and user clips, clean and with room
+# noise at 10/5/0 dB on turbo and small.en: 1.3% of the sentences heard right got a question, 31% of
+# those heard wrong did. 1.4 asked about 43% of the wrong ones but 3.2% of the right ones.
+MARGIN = 0.7
 
 
-def _spelling(a: str, b: str) -> bool:
-    """"Arijit" and "Arajit": the same word written two ways, not two meanings."""
-    return difflib.SequenceMatcher(a=a, b=b).ratio() >= 0.8
+def _likeness(a: str, b: str) -> float:
+    return difflib.SequenceMatcher(a=a, b=b).ratio()
+
+
+def _proper(text: str, word: str) -> bool:
+    """`word` is written with a capital inside `text` (not as its first word): a name."""
+    tokens = text.split()
+    first = norm(word.split()[0]) if word.split() else ""
+    return any(norm(t) == first and t[:1].isupper() for t in tokens[1:])
+
+
+def _same_name(said: str, instead: str, heard_text: str, other_text: str) -> bool:
+    """"Arijit" and "Arajit", "Pune" and "Puna": one name (or word) written two ways, not two meanings."""
+    if said.replace(" ", "") == instead.replace(" ", ""):
+        return True                                       # "OpenChrome" and "open chrome"
+    likeness = _likeness(said, instead)
+    if likeness >= 0.8:
+        return True
+    return likeness >= 0.6 and _proper(heard_text, said) and _proper(other_text, instead)
 
 
 def doubt(heard, text: str | None = None, *, names: frozenset[str] | set[str] = frozenset(),
           below: float | None = UNSURE_BELOW, margin: float = MARGIN, max_words: int = MAX_WORDS) -> Doubt | None:
-    """Ask about a word only when both say so: Whisper gave it a low probability (`below`), and one of
-    the beam's other hypotheses, scoring within `margin`, has a different word in its place. A low
-    word alone is too often a capital letter, a "5" for "five" or the word after a dropped "uh".
+    """Ask about a word when one of the beam's other hypotheses, at least exp(-`margin`) as likely as
+    the heard one (half, by default), has a different word that matters in its place. With `below`,
+    the word must also have a word probability under it (word_timestamps; measured no better, A2e).
 
     `heard` is a red.stt.Heard; `text` the sentence Red will act on (cleaned up, "Hey Red" taken off):
     an unsure word no longer in it isn't asked about. `names` (the companions', the user's vocabulary)
-    are never asked about: Whisper was told to expect them, which lowers their probability."""
+    are never asked about: Whisper was told to expect them. But when the other reading is one of them
+    ("Remind" / "Remy"), it's asked, and two spellings of one name are not."""
     text = heard.text if text is None else text
     words = [w for w in getattr(heard, "words", ()) or () if norm(w.text)]
     others = getattr(heard, "others", ()) or ()
@@ -144,7 +165,8 @@ def doubt(heard, text: str | None = None, *, names: frozenset[str] | set[str] = 
         return None
     if below is not None and not words:
         return None
-    skip = WAKE_WORDS | {norm(n) for n in names}
+    names_norm = {norm(n) for n in names}
+    skip = WAKE_WORDS | names_norm
     in_text = {norm(t) for t in text.split()}
     # Unsure words: those that matter, and (for a "not" more or less) any word, since "I do want it"
     # and "I don't want it" differ in a word that alone doesn't matter. Without word probabilities
@@ -181,7 +203,10 @@ def doubt(heard, text: str | None = None, *, names: frozenset[str] | set[str] = 
                 continue
             said = " ".join(dict.fromkeys(heard_part))
             instead = " ".join(dict.fromkeys(alt[k][1] for k in range(b0, b1)))
-            if not instead or instead == said or (not flips and _spelling(said, instead)):
+            if not instead or instead == said:
+                continue
+            expected = any(w in names_norm for w in instead.split())
+            if not flips and not expected and _same_name(said, instead, heard.text, other):
                 continue
             return Doubt(text, said, min(min(pool[w] for w in doubtful), share), instead)
     return None
