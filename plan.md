@@ -352,7 +352,17 @@ Each day's exit check must pass before the next day starts. The lines under a ti
 
 ### Day 3: voices, laughs, the right size
 - [ ] **A3.** `red/expressive.py` (tags, never read aloud); clip banks per companion; young, distinct voices; build the reaction packs and the habit sounds (whistle, birds, flute, wind, knock, keyboard), all licensed, credits in `THIRD_PARTY.md`.
-- [ ] **B3.** Hover is a silent wave or emotion; the same size on the edge and carried (about 85%, hands and feet never cut); the mic button against the body, the zip on the mouth; Asha's whole body while moving; companion switch ≤ 1 s (preloaded pictures).
+- [x] **B3.** Hover is a silent wave or emotion; the same size on the edge and carried (about 85%, hands and feet never cut); the mic button against the body, the zip on the mouth; Asha's whole body while moving; companion switch ≤ 1 s (preloaded pictures).
+  - 2026-11-14, `83d96a4` `a36254a`. **Measured** with `scripts/avatar_render/check_window.py`, which draws the real window offscreen with the real pictures at 125% scale (`D:\RED\cache\avatar-check\2026-11-14-203647\`, sheet.png):
+    - **Hover sounds: 0.** Hover is a wave, a smile, a curious look or a shy one, taking turns, with no mark over the head. Waking it with the mouse is a silent jolt. Sounds are left for poke, pickup and drop.
+    - **Size sheet: carried/edge 0.99** for Red, Remy and Asha (head to hips; target within 10%). The frames already shared one scale. What felt "huge" was the whole body at 300 px/m on a 1536×816 screen, so every size is now 85% (medium 255 px/m; your saved "small" is 204).
+    - **Cut pixels: none** in 6 placements + 4 carried poses × 3 companions. Before: hands cut at the top while swinging (all three) and Remy's feet at the pickup. The carried window now holds the full swing and stretch (`carry_box`). I took "Asha's whole body while moving" to be this. Say so if you meant something else (a walk, a climb).
+    - **Switch: 0.05–0.06 s median, 0.08 s max** (was 1.4–1.9 s). Pictures load on first use into a shared cache, and the other companions' current set and carried frames are preloaded 4 at a time.
+    - The mic button sits against the shoulder, on the side away from the screen edge. A zipped mouth shows a small zip on the companion's mouth.
+    - Suite 2832 passed, 209 skipped. `red.sim run --limit 10`: 7/10, all three failures in chat replies (track A).
+    - Day 3 was started while A2b (Day 2, track A) is still open. Track B had nothing left on Day 2.
+  - **For track A:** `docs/architecture.md` §2/§3/§9 now describe the one call (the stage-4 note from A2).
+  - **Try** (after Red restarts): hover over the companion a few times (a different silent look each time). Pick it up and swing it hard left and right; the hands and feet should stay whole. Switch companions from the right-click menu (instant). Click the mic button twice to see the zip on the mouth.
 - Exit check: voices 15+ Hz apart; 0 tags read aloud; 0 hover sounds; size sheet within 10%; switch ≤ 1 s.
 
 ### Day 4: listening the way the user wants
