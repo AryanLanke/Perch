@@ -555,6 +555,7 @@ Put each flaw on its own line with A or B. The flaws from before this plan are f
 - **A** (2026-11-14): Ollama makes the PC slow: 9 GB committed, 4 GB VRAM held all the time, 1.6 GB of RAM left free. → **A2c**, right after A2b.
 - **A** (2026-11-14): Asked to type "continue" in VS Code and press Enter at 12:20, Red set reminders and said it can't ("security reasons", "no fingers"), then lectured. → **A6b**.
 - **B** (2026-11-14, found by track A in red.log at 20:46): opened windows are never brought to the front: "'Win32Desktop' object has no attribute 'front'" (`red/executor.py` run_later → `red/windows.py` `_front`). In `red/windows.py`, `def front(self, hwnd)` sits indented under the `win32()` function (after its `return`) instead of inside `class Win32Desktop`. Move it into the class and add a test that `Win32Desktop` has `front`.
+  - ✅ 2026-11-14, `d317135`. `front` is a `Win32Desktop` method again; two tests (the real class has every `Desktop` method, and `front` goes through `front_window`) fail on the old code and pass now. A real `win32()` here has `front`. Suite 2848 passed; `red.sim run --limit 10` 9/10 (one chat reply too long, track A). **Try** (after track A restarts the hidden Red): "open Downloads" with another window in front; the folder should come to the front.
 - **B** (2026-11-14): The app side of light-on-the-PC. → B4: the wizard's "keep the brain loaded" question in plain words. B7: the tray shows what Red uses now and a "Free memory now" item. B9: honest requirements on the site.
 
 ## Done before this plan (short history)
