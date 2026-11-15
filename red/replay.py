@@ -134,6 +134,7 @@ class Result:
     problems: list[str] = field(default_factory=list)
     first_word: float = 0.0
     failures: list[str] = field(default_factory=list)      # model replay: red/sim/rules.py codes
+    first_piece: str = ""      # model replay: what the voice was handed first (a clause or a sentence)
 
     @property
     def ok(self) -> bool:
@@ -295,7 +296,7 @@ def _model_line(line: Line, llm, real_home, rules, SimWorld) -> Result:
             world.say(line.after)
         turn = world.say(line.said, follow_up=bool(line.after))
         res = Result(line=line, via=turn.via, tool=turn.tool or "none", reply=turn.reply or "",
-                     first_word=turn.first_word)
+                     first_word=turn.first_word, first_piece=(turn.spoken or [""])[0])
         res.outcome = _outcome(world, turn)
     res.failures = [str(f) for f in rules.grade(turn, expectation(line)) if f.code != "slow"]
     if line.kind == "zip" and res.outcome != "zipped":

@@ -25,6 +25,8 @@ def _events():
     ("No tag here.", "No tag here.", None),
     ("[neutral]", "", "neutral"),
     ("Item [1] stays.", "Item [1] stays.", None),
+    ("[happy], Alright then.", "Alright then.", "happy"),         # the comma went with the tag
+    (", no tag.", ", no tag.", None),
 ])
 def test_split_tag(text, clean, tag):
     assert emotion.split_tag(text) == (clean, tag)

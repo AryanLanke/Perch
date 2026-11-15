@@ -65,6 +65,9 @@ def split_tag(text: str) -> tuple[str, str | None]:
 
     clean = _TAG.sub(take, text)
     clean = " ".join(clean.split())
+    if clean != " ".join(text.split()):                   # a tag was cut
+        # "[happy], Alright then." (qwen2.5-3b, 2026-11-14): the comma belonged to the tag.
+        clean = re.sub(r"^[,;:]+\s*", "", clean)
     return clean, (found[0] if found else None)
 
 

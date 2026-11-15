@@ -473,7 +473,8 @@ def lite_run(settings, *, limit: int | None = 10, port: int | None = None, threa
                 clip = to_16k(engine.create(line.said, USER_VOICE))
                 heard, hear_s = timed(ear.transcribe, clip)
                 res = replay.run_model([line], llm, real_home=settings.home)[0]
-                first = next(iter(sentences([res.reply])), res.reply) if res.reply else ""
+                # The voice starts on what the turn handed it first: a clause ("Hm, maybe,") or a sentence.
+                first = res.first_piece or (next(iter(sentences([res.reply])), res.reply) if res.reply else "")
                 _, voice_s = timed(engine.create, first, voice, speed) if first else (None, 0.0)
                 total = hear_s + res.first_word + voice_s
                 rows.append({"said": line.said, "heard": heard, "via": res.via, "tool": res.tool,
