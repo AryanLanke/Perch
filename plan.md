@@ -446,22 +446,28 @@ Each day's exit check must pass before the next day starts. The lines under a ti
   - **Try:**
     - `python -m red bench`, then open Settings → Hardware Check to see the Tier row.
     - Open `D:\RED\cache\voice-bakeoff\2026-11-14-1941\sheet.html` and compare the Chatterbox laughs with Kokoro, companion by companion.
-- [ ] **A2c. Light on the PC** (section 1g; the user's flaw from 2026-11-14):
+- [x] **A2c. Light on the PC, the memory** (section 1g; the user's flaw from 2026-11-14). Steps 1, 2 and 5; the rest is A2c2:
   1. `python -m red footprint`: RAM in use, committed memory, VRAM and CPU for every Red process (Red, the hotkey helper, Ollama, its runner, SearXNG), and whether the model is loaded. The score and the nightly run record it.
-  2. Find the 9 GB. Try, one at a time, and record each:
-     - memory-mapped weights (`--load-mode`);
-     - no `--mmproj`: a text-only entry for the same weights, with the vision part loaded only for `describe_screen`;
-     - a smaller batch (`-b`/`-ub` 1024 → 512);
-     - the KV-cache type.
-
-     Keep what lowers the commit without losing the 0.2 s prompt re-read or ~30 tokens/s.
+  2. Find the 9 GB. Try, one at a time, and record each: memory-mapped weights (`--load-mode`); no `--mmproj` (a text-only entry, the vision part only for `describe_screen`); a smaller batch (`-b`/`-ub` 1024 → 512); the KV-cache type. Keep what lowers the commit without losing the 0.2 s prompt re-read or ~30 tokens/s.
+  5. Fold the hotkey helper into the main process, or make it tiny.
+  - 2026-11-15, `b02558b` `06e96ff` `ff03144` `e3eb8ef` `dfc2fec` and the plan commit. **Measured** (the hidden Red idle with the model loaded, on battery; `scripts/footprint_probe.py` runs in `D:\RED\cache\footprint\`):
+    - **All of Red: 6.05 → 4.59 GB committed** (9.0 GB on the evening of 11-14), **RAM in use 0.63 GB** (target 2 GB: met). Red 1.09 → 0.45 GB, the hotkey helper 0.50 → 0.02 GB, the model runner 4.34 → 4.00 GB, VRAM 4.0 → 2.94 GB (11-14 evening → now).
+    - **Kept:** the text-only entry (VRAM −0.85 GB, commit −1.0 GB), batch 512 (−0.5 GB), `use_mmap` (−0.4 GB commit and 0.48 GB less locked RAM; `red/light.py` then empties the runner's working set once a load settles: 3.09 → 0.20 GB, "Gave back … 2.54 GB" in red.log), a 1 GiB prompt cache and 4 checkpoints (the default 8 GiB cache grew the runner to 8-9 GB over a day). **Not kept:** q8 KV cache (−0.1 GB, load 10 s instead of 5). Prompt re-read 0.064-0.091 s and 50-54 tokens/s in every kept variant.
+    - **The two biggest finds:** importing numpy committed **0.49 GB** in each Python process (OpenBLAS's 32 MiB per thread × 16): `OPENBLAS_NUM_THREADS=1` in `red/__init__.py`. And the hotkey helper loaded numpy and the audio stack just for `normalize_hotkey` (now `red/hotkeys.py`). The helper can't be folded into Red: it is the watchdog that starts a crashed Red again.
+    - **Why 4 GB committed isn't met:** Windows charges every byte a process holds in VRAM as commit as well (the runner's 44 × 64 MiB private blocks = 2,816 MiB = its weights + KV + state buffers). So a loaded runner commits at least its VRAM (2.94 GB) + ~1 GB of CUDA. That commit takes no RAM and no paging; Windows only reserves pagefile room for it. Red without that part commits 1.65 GB. See the question under A2c2.
+    - Suite 2888 passed, 209 skipped. `red.sim run --limit 10`: **9/10**, first word **0.72 s** median (p90 0.96) on battery, and the sim didn't reload the model (same runner before and after). The one failure was the sim's rule calling 1 a.m. "afternoon" (fixed: 0-4 h is night).
+  - **For track B:** `docs/architecture.md` should get the AGENTS.md "Light on the PC" paragraph. B7's "Free memory now" can unload the model through Ollama (`keep_alive: 0`) once A2c2's unload code is in; the tray line can use `footprint.measure(home)`.
+  - **Try:** `python -m red footprint` (Red idle). Then use the PC as usual with Red running; it should feel lighter. The GPU is still held all the time until A2c2.
+- [ ] **A2c2. Light on the PC, the GPU and the CPU** (the rest of A2c):
   3. The unload rules, with the setting (*Always loaded* / *15 min* / *5 min* / *Only while talking*):
      - `OllamaKeeper` and `_keep_cache` stop priming once the model is unloaded;
      - a game or full screen in front (`foreground_app()` from B4; until then, a full-screen check), or another GPU process over 1 GB (NVML or `nvidia-smi`), unloads within 10 s;
      - the wake starts the reload.
   4. The wake check runs Whisper only when the cheap stage says a name is possible (loudness, length, the openWakeWord peak, start of a phrase). Measure Red's CPU per hour before and after with the voice simulator's background talk, without losing any wake.
-  5. Fold the hotkey helper into the main process, or make it tiny.
   6. Start SearXNG on the first look-up and stop it after 10 unused minutes, but only if that first look-up stays under 3 s.
+
+  The unload code goes in `red/light.py` (its `Watch` thread already runs every 5 s for Red's own Ollama).
+  - **Question for the user (from A2c):** the "≤ 4 GB committed, model loaded" row can't be met with the 4B model on the GPU, because Windows counts VRAM as commit too (2.94 GB here, using no RAM). Should that row count commit *outside* the GPU's share (1.65 GB today, target ≤ 2 GB), or stay at 4 GB in all (only a smaller model, or unloading, meets it)? Until you answer, the score keeps the 4 GB row as written.
   - Exit check: every footprint row of the Red Score met on this PC, plugged in; the numbers before and after recorded here.
 - [ ] **A2d.** The Lite run with the short notes, after A2c (which frees the RAM it needs): `python -m red bench --lite-run` needs 2.5 GB of free RAM (it stayed at 1.4-2.3 GB on 2026-11-14 with VS Code, Chrome and two Claude sessions open; or run it from the nightly run, or when the user is away). If it's still over 2.5 s: (1) the cold prime: the whole prompt takes 72-80 s on 4 CPU threads, and every request times out after 120 s (`_post_json`/`_stream_lines`) and counts as a stall that restarts Ollama, so a slower 4-core PC could loop. Give the prime (and the Lite warm-up) a longer timeout that isn't a stall. (2) Per turn: the model reads a short new piece at about 25 tokens/s, so trim what's left (the "The user says:" prefix, the notes) or read the sentence into the cache from the speculative transcript before the pause ends. (3) The voice's first piece: 0.3-1.3 s of Kokoro on 4 threads.
 - Exit check: first word ≤ 1.0 s median on the 4050 and ≤ 2.5 s on Lite, measured; bake-off decided; the footprint targets met (A2c).
@@ -552,7 +558,7 @@ Each day's exit check must pass before the next day starts. The lines under a ti
 
 ## Flaws the user noticed (new ones go here; they come first in their track)
 Put each flaw on its own line with A or B. The flaws from before this plan are folded into the days above. A flaw that names a part is done in that part.
-- **A** (2026-11-14): Ollama makes the PC slow: 9 GB committed, 4 GB VRAM held all the time, 1.6 GB of RAM left free. → **A2c**, right after A2b.
+- **A** (2026-11-14): Ollama makes the PC slow: 9 GB committed, 4 GB VRAM held all the time, 1.6 GB of RAM left free. → **A2c** (the memory: done 2026-11-15, 9.0 → 4.59 GB committed) and **A2c2** (the GPU and the CPU).
 - **A** (2026-11-14): Asked to type "continue" in VS Code and press Enter at 12:20, Red set reminders and said it can't ("security reasons", "no fingers"), then lectured. → **A6b**.
 - **B** (2026-11-14, found by track A in red.log at 20:46): opened windows are never brought to the front: "'Win32Desktop' object has no attribute 'front'" (`red/executor.py` run_later → `red/windows.py` `_front`). In `red/windows.py`, `def front(self, hwnd)` sits indented under the `win32()` function (after its `return`) instead of inside `class Win32Desktop`. Move it into the class and add a test that `Win32Desktop` has `front`.
   - ✅ 2026-11-14, `d317135`. `front` is a `Win32Desktop` method again; two tests (the real class has every `Desktop` method, and `front` goes through `front_window`) fail on the old code and pass now. A real `win32()` here has `front`. Suite 2848 passed; `red.sim run --limit 10` 9/10 (one chat reply too long, track A). **Try** (after track A restarts the hidden Red): "open Downloads" with another window in front; the folder should come to the front.
