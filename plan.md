@@ -11,7 +11,7 @@ This is the only plan file. It lists **everything** that has to be done to ship 
 | ~~Day 1~~ | ✅ **Kaggle: done.** The access token is in `D:\RED\config\secrets\kaggle\access_token.txt` and the GPU is on | Training (Day 7) |
 | **Day 1** | **Accounts (all free):** SignPath Foundation application (code signing for open source), SourceForge, itch.io, a Microsoft Partner Center developer account (free for individuals; check when signing up), Chocolatey. **The texts are ready in `docs/accounts.md`** (the repo is public now, as SignPath, SourceForge and free GitHub Pages need) | Signed installer and the download sites |
 | ~~Day 1~~ | ✅ **Repo public; the clean-Windows install test passed** (GitHub Actions, `installer`) | This PC has Windows 11 Home (no Sandbox) and Smart App Control blocks the unsigned exe |
-| **Day 3** | Listen to the voice, laugh, whistle and nature-sound sheet (`D:\RED\cache\voice-picks-young\`) and pick | Only you can judge how they sound |
+| **Day 3** | Listen to the voice, laugh, whistle and nature-sound sheet (`D:\RED\cache\voice-picks-young\`) and pick. Also the bake-off sheet (`D:\RED\cache\voice-bakeoff\2026-11-14-1941\sheet.html`): do the Chatterbox laughs sound like each companion? | Only you can judge how they sound |
 | **Day 4** | Allow "keep clips Red misheard" (stays on this PC, never uploaded or committed) | Misheard voice gets fed back into the tests |
 | **Day 8** | Use Red for the day: talk, dictate, drag the companions around; fill the 10-line score sheet | The one day you test by hand |
 | **Day 9** | Approve the website text and the store listings | It's your public page |
@@ -323,7 +323,20 @@ Each day's exit check must pass before the next day starts. The lines under a ti
 
 ### Day 2: fast answers, the voice decision
 - [ ] **A2.** One-call understanding (no separate route call for chat); smart end-of-speech; answer from knowledge first; no "I'm searching" (a short line of the companion's own if a search takes over 2 s).
-- [ ] **B2.** `scripts/voice_bakeoff.py` (with track A's engines) + the listening sheet; `red/bench.py` tier benchmark at first run; a full Lite run with the GPU hidden.
+- [x] **B2.** `scripts/voice_bakeoff.py` (with track A's engines) + the listening sheet; `red/bench.py` tier benchmark at first run; a full Lite run with the GPU hidden.
+  - 2026-11-14, `f7ca2b9` `17c85de` `862cf4e` `90ffd96` `15a899a`. **Measured:**
+    - **Tier benchmark** (`python -m red bench`, 12 s here; the wizard runs it after the downloads with `--apply`; the app's Hardware page shows the tier; `config\tier.json`, an `override` there wins). This PC: **Plus**, first word **1.98 s** (target 1.0): hearing 0.28 + model 1.21 (27 tokens/s, 0.68 s of it re-reading the prompt: Qwen3.5 gets no prompt cache) + Kokoro 0.49. With `--hide-gpu`: Lite, 2.03 s.
+    - **Full Lite run** (`--lite-run`: GPU hidden, 4 CPU threads, qwen2.5-3b, 10 real talk lines through the real turn loop): **3.89 s median** (target 2.5 s, **not met**): hearing 0.34, model to first sentence 2.77, Kokoro 0.74. One line went through the router: **79 s** (the 3.5k-token router prompt is read cold on the CPU). Report: `D:\RED\cache\bench\lite-2026-11-14-1932\lite.md`.
+    - **Bake-off decided** (`D:\RED\cache\voice-bakeoff\2026-11-14-1941\`). 7 candidates checked for licence and size. Kokoro and Chatterbox-Turbo (MIT, official ONNX export, so no torch) were measured. Dia, Orpheus and Maya1 don't fit next to the 4B model on a 4 or 6 GB GPU, and CSM and NeuTTS have no laugh tags. Chatterbox-Turbo cloned from each companion's Kokoro voice: first audio **3.69 s** on the CPU (RTF 1.8), word errors 1%, 0 tags read aloud, 9 of 9 tags made a real laugh, chuckle or sigh (+0.3 to 0.6 s). Kokoro: 0.70 s, 0%. **Live engine for Plus: none** (Plus speaks with Kokoro and clips, `bench.LIVE_ENGINE = None`). **Clip-bank engine: Chatterbox-Turbo ONNX** at build time.
+    - Smart App Control is on here, and yet torch 2.6 loaded today, after it was blocked on 11-13: its verdict is reputation-based. So torch is fine at build time, but too risky to ship.
+    - Suite 2795 passed. `red.sim run --limit 10`: 8/10.
+  - **For track A:**
+    - **A2:** on Lite each turn re-reads the per-turn chat prompt (2.8 s), and a router turn costs 79 s. One cached prompt fixes both.
+    - **A3:** the clip banks can reuse `ChatterboxTurbo` in `scripts/voice_bakeoff.py` (numpy + onnxruntime + tokenizers; clone from Kokoro with `voice_for`, about 5 s). Remy (192 Hz) and Asha (197 Hz) are only **5 Hz apart** (the target is 15+).
+    - **Score:** `bench.latest_lite(home)["first_word_median"]` fills the score's "First word, Lite tier".
+  - **Try:**
+    - `python -m red bench`, then open Settings → Hardware Check to see the Tier row.
+    - Open `D:\RED\cache\voice-bakeoff\2026-11-14-1941\sheet.html` and compare the Chatterbox laughs with Kokoro, companion by companion.
 - Exit check: first word ≤ 1.0 s median on the 4050 and ≤ 2.5 s on Lite, measured; bake-off decided.
 
 ### Day 3: voices, laughs, the right size
