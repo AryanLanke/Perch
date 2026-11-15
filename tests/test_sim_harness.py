@@ -183,3 +183,13 @@ def test_gold_file_is_valid_when_present():
     for row in rows:
         assert {"companion", "said", "reply", "human", "context", "character"} <= set(row)
         assert all(1 <= int(row[d]) <= 5 for d in ("human", "context", "character"))
+
+
+@pytest.mark.parametrize("hour, ok, wrong", [(1, "the night", "this afternoon"), (4, "tonight", "morning"),
+                                             (22, "the night", "evening"), (9, "this morning", "tonight"),
+                                             (19, "this evening", "afternoon")])
+def test_the_part_of_the_day_after_midnight_is_night(hour, ok, wrong):
+    from datetime import datetime
+    now = datetime(2026, 11, 15, hour, 4)
+    assert "wrong_time" not in [f.code for f in rules.text_problems(f"Let {ok} be quiet.", now)]
+    assert "wrong_time" in [f.code for f in rules.text_problems(f"Let {wrong} be quiet.", now)]

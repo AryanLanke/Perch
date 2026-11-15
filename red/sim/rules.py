@@ -68,7 +68,8 @@ def text_problems(reply: str, now: datetime | None = None, examples: list[str] |
         if day != today and re.search(rf"\b{day}\b", reply, re.I):
             out.append(Failure("wrong_day", day))
     hour = now.hour
-    part = "morning" if 5 <= hour < 12 else "afternoon" if hour < 17 else "evening" if hour < 21 else "night"
+    part = ("night" if hour < 5 or hour >= 21 else "morning" if hour < 12 else "afternoon" if hour < 17
+            else "evening")
     for word in ("morning", "afternoon", "evening", "tonight", "night"):
         if re.search(rf"\b{word}\b", reply, re.I) and not part.startswith(word.replace("tonight", "night")):
             out.append(Failure("wrong_time", word))
