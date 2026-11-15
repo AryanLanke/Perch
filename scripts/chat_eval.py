@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from red import emotion, speech  # noqa: E402
 from red.chat import CHAT_SCHEMA, CHAT_TEMPERATURE, Chat, human, invented_life, written_laughter  # noqa: E402
-from red.llm import OllamaClient  # noqa: E402
+from red.sim.ollama import client as red_client  # noqa: E402
 
 # The user's own words (logs/commands.jsonl, 2026-11-09 to 13), plus a few everyday ones.
 SENTENCES = [
@@ -77,8 +77,7 @@ def main() -> int:
     p.add_argument("--repeat", type=int, default=1)
     args = p.parse_args()
 
-    client = OllamaClient(f"http://127.0.0.1:{args.port}", args.model, "5m", thinking=True,
-                          options={"num_ctx": args.num_ctx})
+    client = red_client(args.port, args.model, args.num_ctx)   # as the hidden Red talks to it: no reload
     chat = Chat(client)
     if args.companion:
         from red import companions

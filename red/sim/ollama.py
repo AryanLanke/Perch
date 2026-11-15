@@ -7,7 +7,7 @@ import re
 import subprocess
 import urllib.request
 
-from ..llm import OllamaClient
+from ..llm import OWN_OLLAMA_OPTIONS, TEXT_SUFFIX, OllamaClient
 
 DEFAULT_MODEL = "qwen3.5:4b-q4_K_M"
 DEFAULT_CTX = 8192
@@ -42,11 +42,28 @@ def loaded_context(port: int, model: str) -> int | None:
     return None
 
 
+def listed(port: int) -> set[str]:
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/tags", timeout=5) as r:
+            return {m.get("name") for m in json.load(r).get("models", [])}
+    except Exception:  # noqa: BLE001
+        return set()
+
+
 def client(port: int | None = None, model: str = DEFAULT_MODEL, num_ctx: int | None = None) -> OllamaClient:
+    """A client that talks to the hidden Red's model exactly as Red does, so nothing reloads.
+
+    Any other context size or batch makes Ollama load the model again (10 to 40 s on this GPU, for the
+    user's Red too), so everyone sends 8192 and Red's own options. A vision model is used through its
+    text-only entry ("-text", red/llm.py text_only_tag) when Ollama lists it, as the hidden Red does.
+    """
     port = port or find_port()
     if port is None:
         raise RuntimeError("Red's Ollama isn't running (the sim never starts a second one)")
-    # 8192 is what common.md tells every session to send. A different size makes Ollama reload the
-    # model (10 to 40 s on this GPU, for the user's Red too), so sessions must agree on one.
     ctx = num_ctx or DEFAULT_CTX
-    return OllamaClient(f"http://127.0.0.1:{port}", model, "5m", thinking=True, options={"num_ctx": ctx})
+    text = model + TEXT_SUFFIX
+    vision = None
+    if not model.endswith(TEXT_SUFFIX) and text in listed(port):
+        model, vision = text, model
+    return OllamaClient(f"http://127.0.0.1:{port}", model, "5m", thinking=True, vision=vision is not None,
+                        vision_model=vision, options={"num_ctx": ctx, **OWN_OLLAMA_OPTIONS})

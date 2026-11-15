@@ -355,7 +355,12 @@ def run(settings, *, hide: bool = False, port: int | None = None, say=print, m: 
             if probe and m.ram_free_gb is not None and m.ram_free_gb < LITE_MIN_FREE_RAM_GB:
                 raise RuntimeError(f"only {m.ram_free_gb:.1f} GB of RAM is free, so {tag} wasn't loaded "
                                    "next to Red's own model")
-            measure_llm(url, tag, t, options=lite_options() if start.name == LITE else None, unload=probe)
+            # Red's own entry and options, as the hidden Red sends them: anything else reloads its model.
+            from .llm import OWN_OLLAMA_OPTIONS, TEXT_SUFFIX
+            if has_model(url, tag + TEXT_SUFFIX):
+                tag = tag + TEXT_SUFFIX
+            measure_llm(url, tag, t, options=lite_options() if start.name == LITE else dict(OWN_OLLAMA_OPTIONS),
+                        unload=probe)
     except Exception as e:  # noqa: BLE001
         t.notes.append(f"The model couldn't be measured: {type(e).__name__}: {e}")
     tier = pick(m, t)

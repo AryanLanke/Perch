@@ -40,7 +40,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from red import companions, speech  # noqa: E402
 from red.chat import Chat, invented_life, written_laughter  # noqa: E402
-from red.llm import OllamaClient  # noqa: E402
+from red.sim.ollama import client as red_client  # noqa: E402
 
 # Open chat: what a person says to a friend on the PC. The first 20 are used for distinctness.
 CHAT = [
@@ -257,8 +257,7 @@ def main() -> int:
 
     ids = [c.strip() for c in args.companions.split(",") if c.strip()]
     suites = {"distinct", "talk", "taste", "help"} if args.suite == "all" else set(args.suite.split(","))
-    client = OllamaClient(f"http://127.0.0.1:{args.port}", args.model, "5m", thinking=True,
-                          options={"num_ctx": args.num_ctx})
+    client = red_client(args.port, args.model, args.num_ctx)   # as the hidden Red talks to it: no reload
     judge = Judge(client)
     rng = random.Random(args.seed)
 

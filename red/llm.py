@@ -39,6 +39,12 @@ log = logging.getLogger(__name__)
 SAC_BLOCKED = 0xC0E90002  # STATUS_SYSTEM_INTEGRITY_POLICY_VIOLATION
 WARM_TIMEOUT_SECONDS = 90.0       # a model load takes 6-25 s on this PC; longer means stuck
 RESTART_GAP_SECONDS = 180.0       # OllamaKeeper starts Ollama again at most this often
+VISION_KEEP_ALIVE = "1m"          # how long the full (vision) model stays after describe_screen
+# Sent with every request to Red's own Ollama. num_batch 512 (Ollama's -b/-ub 1024): 0.5 GB less committed
+# and 0.08 GB less VRAM, the same 0.07 s re-read and 53 tokens/s (footprint_probe.py, 2026-11-14).
+OWN_OLLAMA_OPTIONS = {"num_batch": 512}
+TEXT_SUFFIX = "-text"             # the text-only entry of a vision model: "qwen3.5:4b-q4_K_M-text"
+PROJECTOR = "application/vnd.ollama.image.projector"
 
 
 class LLMError(RuntimeError):
@@ -270,11 +276,15 @@ class OllamaClient:
     """Ollama's native /api/chat, with the JSON schema passed as `format`."""
 
     def __init__(self, base_url: str, model: str, keep_alive: str = "5m", *,
-                 thinking: bool = False, vision: bool = False, options: dict | None = None):
+                 thinking: bool = False, vision: bool = False, options: dict | None = None,
+                 vision_model: str | None = None):
         self.base_url = base_url.rstrip("/")
         self.model, self.keep_alive = model, keep_alive
         self.thinking = thinking          # a model that thinks unless told not to
         self.vision = vision              # it can look at images (describe_screen)
+        # The same weights with the vision projector, for a request with images only: `model` is then
+        # the text-only entry (text_only_tag), 0.85 GB less VRAM and 1 GB less committed all day.
+        self.vision_model = vision_model
         self.options = dict(options or {})   # extra Ollama options, e.g. {"num_gpu": 0}
         # Called with the reason when a request times out (OllamaKeeper starts Ollama again).
         self.on_stall: Callable[[str], object] | None = None
@@ -294,14 +304,17 @@ class OllamaClient:
               history: list[dict] | None = None) -> dict:
         self.requests += 1
         messages = _messages(system, user, history)
-        if images and self.vision:
+        looks = bool(images and self.vision)
+        if looks:
             messages[-1]["images"] = list(images)
+        see = looks and bool(self.vision_model)
         body = {
-            "model": self.model,
+            "model": self.vision_model if see else self.model,
             "messages": messages,
             "format": schema,
             "stream": stream,
-            "keep_alive": self.keep_alive,
+            # the full model goes again soon after a look, so it never sits in VRAM next to the text one
+            "keep_alive": VISION_KEEP_ALIVE if see else self.keep_alive,
             "options": {"temperature": temperature, "num_predict": max_tokens or DEFAULT_MAX_TOKENS,
                         "num_ctx": 4096, **self.options},
         }
@@ -540,6 +553,23 @@ def learn_gpu_library(library_file: Path, log_text: str, pinned: bool) -> bool:
     return True
 
 
+RUNNER_ENV = {
+    # llama-server's RAM prompt cache. It is what makes coming back to the conversation after another
+    # prompt (the memory learner, a tool) cost 0.07 s instead of 2.0 s, but at its default of 8 GiB it
+    # grew the runner from 6.4 to 8-9 GB committed over a day: about 0.35 GB per prompt kept.
+    "LLAMA_ARG_CACHE_RAM": "1024",
+    # Context checkpoints per slot (default 32): 4 is enough for the one call's append-only turns
+    # and keeps 0.25 GB less in RAM (footprint_probe.py, 2026-11-14).
+    "LLAMA_ARG_CTX_CHECKPOINTS": "4",
+}
+
+
+def runner_env(environ: dict | None = None) -> dict[str, str]:
+    """llama.cpp settings Ollama's runner reads from its environment; the user's own values win."""
+    environ = os.environ if environ is None else environ
+    return {k: v for k, v in RUNNER_ENV.items() if k not in environ}
+
+
 def start_ollama(settings: Settings) -> tuple[str, ManagedServer | None]:
     """Use a running Ollama, or start Red's own. Returns (base_url, server or None)."""
     if http_ok(f"{OLLAMA_DEFAULT_URL}/api/version"):
@@ -562,6 +592,7 @@ def start_ollama(settings: Settings) -> tuple[str, ManagedServer | None]:
             USERPROFILE=str(home),                         # Ollama's ~/.ollama goes to RED_HOME
             CUDA_CACHE_PATH=str(settings.cache_dir / "cuda"),
             **gpu_env,
+            **runner_env(),
         )
         server = ManagedServer("ollama", [str(exe), "serve"], f"{base_url}/api/version", log_path, env)
         offset = log_path.stat().st_size if log_path.exists() else 0
@@ -663,6 +694,44 @@ class OllamaKeeper:
             server.stop()
 
 
+def manifest_path(models_dir: Path, tag: str) -> Path:
+    """Where Ollama keeps a library model's manifest under OLLAMA_MODELS (models_dir)."""
+    name, _, version = tag.partition(":")
+    return models_dir / "manifests" / "registry.ollama.ai" / "library" / name / (version or "latest")
+
+
+def text_only_tag(models_dir: Path, tag: str) -> str:
+    """The same model without its vision projector, as a second Ollama entry; `tag` if there is none.
+
+    Ollama loads a vision model's projector (`--mmproj`, 0.64 GB for qwen3.5:4b) with every load,
+    though only describe_screen sends images. Measured on 2026-11-14 (scripts/footprint_probe.py,
+    RTX 4050): without it the runner holds 0.85 GB less VRAM and commits 1.0 GB less, with the same
+    0.07 s prompt re-read and 53 tokens/s. The entry is a manifest naming the same blobs minus the
+    projector layer, written next to the original, so nothing is downloaded or copied.
+    """
+    src = manifest_path(models_dir, tag)
+    try:
+        manifest = json.loads(src.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return tag
+    layers = manifest.get("layers") or []
+    kept = [layer for layer in layers if layer.get("mediaType") != PROJECTOR]
+    if len(kept) == len(layers):
+        return tag
+    text_tag = tag + TEXT_SUFFIX
+    data = json.dumps(dict(manifest, layers=kept), separators=(",", ":"))
+    dst = manifest_path(models_dir, text_tag)
+    try:
+        if not dst.is_file() or dst.read_text(encoding="utf-8") != data:
+            tmp = dst.with_name(dst.name + ".part")
+            tmp.write_text(data, encoding="utf-8")
+            os.replace(tmp, dst)
+    except OSError as e:
+        log.warning("Couldn't write the text-only entry %s (%s); using %s", text_tag, e, tag)
+        return tag
+    return text_tag
+
+
 def keep_ollama_alive(settings: Settings, client, server):
     """Wrap Red's own Ollama in an OllamaKeeper; anything else comes back as it was."""
     if server is None or not isinstance(client, OllamaClient):
@@ -760,9 +829,17 @@ def connect(settings: Settings) -> tuple[LLM, ManagedServer | None]:
             base_url, server = start_ollama(settings)
             spec = _model_spec(settings.llm_model)
             client = OllamaClient(base_url, spec.ollama_tag, settings.llm_keep_alive,
-                                  thinking=spec.thinking, vision=spec.vision)
+                                  thinking=spec.thinking, vision=spec.vision,
+                                  options=dict(OWN_OLLAMA_OPTIONS) if server is not None else None)
             if not client.has_model():
                 client.pull()
+            if server is not None and spec.vision:        # Red's own Ollama: chat without the projector
+                text = text_only_tag(settings.models_dir / "ollama", spec.ollama_tag)
+                if text != spec.ollama_tag:
+                    client.model, client.vision_model = text, spec.ollama_tag
+                    if not client.has_model():
+                        log.warning("Ollama doesn't list %s; chatting on %s", text, spec.ollama_tag)
+                        client.model, client.vision_model = spec.ollama_tag, None
             return client, server
         except (LLMError, ServerExited, TimeoutError, OSError) as e:
             if server:
