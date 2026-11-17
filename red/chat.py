@@ -331,6 +331,16 @@ class Chat:
         if note and self.one is not None:
             self.one.note(said, reply)
 
+    def drop_last(self) -> bool:
+        """Undo the last remembered exchange — a half answer the user talked over (A2g)."""
+        if len(self.turns) < 2 or self.turns[-1][0] != "Red" or self.turns[-2][0] != "User":
+            return False
+        _, reply = self.turns.pop()
+        _, said = self.turns.pop()
+        if self.one is not None:
+            self.one.drop_note(said, reply)
+        return True
+
     def turn_context(self, said: str, *, taste: bool = True) -> str:
         """What this sentence brings into the prompt: the saved facts and the companion's taste that
         fit it, and the time when they talk about time."""

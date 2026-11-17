@@ -399,3 +399,57 @@ def test_a_bad_tool_call_gets_a_plain_sorry(world, monkeypatch):  # noqa: F811
     app, speaker, llm = one_call_app(world, monkeypatch, script, "Do the thing.")
     app.handle("hotkey")
     assert speaker.said == ["Sorry, I didn't understand that. Could you say it another way?"]
+
+
+# --- A2g: rolling back a half answer the user talked over ---------------------------
+
+def test_drop_last_undoes_the_last_call_turn():
+    one, chat, llm = make_one({"Tell me a joke.": {SAY: "Why did the chicken cross the road?"}})
+    one.understand("Tell me a joke.", tools=False)
+    assert len(one.thread) == 2
+    assert one.drop_last() is True
+    assert one.thread == []
+    assert one.drop_last() is False              # nothing left to undo
+
+
+def test_drop_last_keeps_earlier_turns():
+    one, chat, llm = make_one({"First.": {SAY: "One."}, "Second.": {SAY: "Two."}})
+    one.understand("First.", tools=False)
+    one.understand("Second.", tools=False)
+    assert one.drop_last() is True
+    assert len(one.thread) == 2
+    assert "First." in one.thread[0]["content"]
+
+
+def test_chat_drop_last_removes_the_exchange_and_its_note():
+    one, chat, llm = make_one({})
+    chat.remember("Open my downloads.", "Opening Downloads.")
+    assert chat.drop_last() is True
+    assert list(chat.turns) == []
+    assert one.notes == []
+    assert chat.drop_last() is False
+
+
+def test_chat_drop_last_removes_a_tool_note_too():
+    one, chat, llm = make_one({})
+    one._tool_said = "Open my downloads."
+    chat.remember("Open my downloads.", "Opening Downloads.")
+    assert one.notes == ['the tool ran and you said: "Opening Downloads."']
+    assert chat.drop_last() is True
+    assert one.notes == []
+
+
+def test_drop_note_leaves_other_notes_alone():
+    one, chat, llm = make_one({})
+    one.note("Earlier.", "An earlier answer.")
+    chat.remember("Open my downloads.", "Opening Downloads.")
+    chat.drop_last()
+    assert one.notes == ['they said "Earlier." and you answered "An earlier answer.".']
+
+
+def test_rolling_back_a_talk_turn_clears_both_histories():
+    one, chat, llm = make_one({"Tell me a joke.": {SAY: "A good one."}})
+    one.understand("Tell me a joke.", tools=False)
+    assert chat.drop_last() is True
+    assert one.drop_last() is True
+    assert list(chat.turns) == [] and one.thread == [] and one.notes == []

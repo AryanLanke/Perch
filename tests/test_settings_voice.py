@@ -98,3 +98,54 @@ def test_the_microphone_shortcut_setting(monkeypatch, tmp_path):
     assert load_settings(tmp_path).mic_hotkey is None
     monkeypatch.setenv("RED_MIC_HOTKEY", "Ctrl+Shift+M")
     assert load_settings(tmp_path).mic_hotkey == "Ctrl+Shift+M"
+
+
+A2G_VARS = ("RED_UNFINISHED_WAIT", "RED_TAKE_BACK_SECONDS", "RED_CUT_LOG_SECONDS",
+            "RED_PAUSE_LEARNING", "RED_MIC_MODE")
+
+
+@pytest.fixture
+def clean_a2g(monkeypatch):
+    for name in A2G_VARS:
+        monkeypatch.delenv(name, raising=False)
+    yield
+    for name in A2G_VARS:
+        os.environ.pop(name, None)
+
+
+def test_never_cut_off_defaults(tmp_path, clean_a2g):
+    s = load_settings(tmp_path)
+    assert s.unfinished_wait_seconds == 2.5
+    assert s.take_back_seconds == 1.5
+    assert s.cut_log_seconds == 2.0
+    assert s.pause_learning is True
+    assert s.mic_mode == "name"
+
+
+def test_never_cut_off_from_env(tmp_path, monkeypatch, clean_a2g):
+    monkeypatch.setenv("RED_UNFINISHED_WAIT", "3.0")
+    monkeypatch.setenv("RED_TAKE_BACK_SECONDS", "2.0")
+    monkeypatch.setenv("RED_CUT_LOG_SECONDS", "1.0")
+    monkeypatch.setenv("RED_PAUSE_LEARNING", "off")
+    monkeypatch.setenv("RED_MIC_MODE", "button")
+    s = load_settings(tmp_path)
+    assert s.unfinished_wait_seconds == 3.0 and s.take_back_seconds == 2.0
+    assert s.cut_log_seconds == 1.0 and s.pause_learning is False and s.mic_mode == "button"
+
+
+@pytest.mark.parametrize("name, value", [("RED_UNFINISHED_WAIT", "0.5"),
+                                         ("RED_UNFINISHED_WAIT", "9"),
+                                         ("RED_UNFINISHED_WAIT", "soon"),
+                                         ("RED_TAKE_BACK_SECONDS", "-1"),
+                                         ("RED_CUT_LOG_SECONDS", "6"),
+                                         ("RED_MIC_MODE", "telepathy")])
+def test_bad_never_cut_off_values(tmp_path, monkeypatch, clean_a2g, name, value):
+    monkeypatch.setenv(name, value)
+    with pytest.raises(ValueError, match=name):
+        load_settings(tmp_path)
+
+
+def test_mic_mode_accepts_the_three_ways(tmp_path, monkeypatch, clean_a2g):
+    for mode in ("name", "always", "button"):
+        monkeypatch.setenv("RED_MIC_MODE", mode)
+        assert load_settings(tmp_path).mic_mode == mode

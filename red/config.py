@@ -59,6 +59,18 @@ DEFAULT_MAX_COMMAND = 20.0     # seconds; a command is cut off after this
 DEFAULT_FOLLOW_UP = 10.0
 # Conversation mode (the companion's mic button) ends after this long with nothing said.
 DEFAULT_CONVERSATION_IDLE = 60.0
+# A2g: an unfinished sentence ("open Edge and...") waits this long before Red decides you finished,
+# longer than a finished sentence's quick pause. RED_PAUSE_LEARNING learns your own pauses and waits
+# a little longer than your typical one instead (red/pauses.py), between 2 and 3 seconds.
+DEFAULT_UNFINISHED_WAIT = 2.5
+# After Red decides you finished, it keeps the mic open this long; if you carry on talking within
+# RED_TAKE_BACK_SECONDS it stops its half-reply and answers the whole thought (red/audio.py ResumeWatch).
+DEFAULT_CUT_LOG_SECONDS = 2.0
+DEFAULT_TAKE_BACK_SECONDS = 1.5
+# How Red listens: "name" (say Hey Red), "always" (no name on screen) or "button" (tap to talk, tap
+# to finish; nothing ends on a pause). RED_MIC_MODE; the wizard writes it, the listener reads it.
+MIC_MODES = ("name", "always", "button")
+DEFAULT_MIC_MODE = "name"
 
 # Values that turn the hotkey or the wake word off.
 _OFF = {"0", "off", "none", "no", "false", "disabled"}
@@ -114,6 +126,12 @@ class Settings:
     max_command_seconds: float = DEFAULT_MAX_COMMAND
     follow_up_seconds: float = DEFAULT_FOLLOW_UP
     conversation_idle_seconds: float = DEFAULT_CONVERSATION_IDLE
+    # A2g: never cut off mid-thought (red/pauses.py, red/audio.py ResumeWatch).
+    unfinished_wait_seconds: float = DEFAULT_UNFINISHED_WAIT
+    take_back_seconds: float = DEFAULT_TAKE_BACK_SECONDS
+    cut_log_seconds: float = DEFAULT_CUT_LOG_SECONDS
+    pause_learning: bool = True
+    mic_mode: str = DEFAULT_MIC_MODE
     # Pause listening while another app has the microphone (red/conversation.py OtherAppGuard).
     mic_guard: bool = True
     # Answer only the owner's voice (red/voice_match.py). Off until tested.
@@ -255,6 +273,12 @@ def load_settings(home: Path | None = None) -> Settings:
     max_command = _seconds("RED_MAX_COMMAND_SECONDS", DEFAULT_MAX_COMMAND, 3.0, 120.0)
     follow_up = _seconds("RED_FOLLOW_UP_SECONDS", DEFAULT_FOLLOW_UP, 0.0, 30.0)
     conversation_idle = _seconds("RED_CONVERSATION_IDLE", DEFAULT_CONVERSATION_IDLE, 10.0, 600.0)
+    unfinished_wait = _seconds("RED_UNFINISHED_WAIT", DEFAULT_UNFINISHED_WAIT, 1.0, 5.0)
+    take_back = _seconds("RED_TAKE_BACK_SECONDS", DEFAULT_TAKE_BACK_SECONDS, 0.0, 5.0)
+    cut_log = _seconds("RED_CUT_LOG_SECONDS", DEFAULT_CUT_LOG_SECONDS, 0.0, 5.0)
+    mic_mode = (_env("RED_MIC_MODE") or DEFAULT_MIC_MODE).lower()
+    if mic_mode not in MIC_MODES:
+        raise ValueError(f"RED_MIC_MODE must be one of {MIC_MODES}, got {mic_mode!r}")
     tts =(_env("RED_TTS") or "kokoro").lower()
     if tts not in TTS_CHOICES:
         raise ValueError(f"RED_TTS must be one of {TTS_CHOICES}, got {tts!r}")
@@ -321,6 +345,11 @@ def load_settings(home: Path | None = None) -> Settings:
         max_command_seconds=max_command,
         follow_up_seconds=follow_up,
         conversation_idle_seconds=conversation_idle,
+        unfinished_wait_seconds=unfinished_wait,
+        take_back_seconds=take_back,
+        cut_log_seconds=cut_log,
+        pause_learning=(_env("RED_PAUSE_LEARNING") or "on").lower() not in {"off", "0", "false", "no"},
+        mic_mode=mic_mode,
         mic_guard=(_env("RED_MIC_GUARD") or "on").lower() not in {"off", "0", "false", "no"},
         voice_match=match_text in {"on", "1", "true", "yes"},
         voice_match_threshold=float(match_threshold) if match_threshold is not None else None,

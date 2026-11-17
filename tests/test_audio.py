@@ -4,8 +4,8 @@ import numpy as np
 import pytest
 
 import red.audio as audio
-from red.audio import (SAMPLE_RATE, Endpointer, PinnedFiles, hf_url, record_command, resample,
-                       rms, to_float32, to_int16)
+from red.audio import (SAMPLE_RATE, Endpointer, PinnedFiles, ResumeWatch, hf_url, record_command,
+                       resample, rms, to_float32, to_int16)
 from red.llm import Asset
 from voice_fakes import FakeMic, fake_download, noise, tone
 
@@ -181,3 +181,72 @@ def test_the_microphone_chime_plays_on_its_own_stream_and_is_quiet(monkeypatch):
     off, on = written
     assert 0.15 < off.size / 22_050 < 0.3 and abs(off).max() < 0.1
     assert off.shape == on.shape and not (off == on).all()      # falling is not the same as rising
+
+
+# --- A2g: the take-back watch ---------------------------------------------------
+
+def test_carrying_on_talking_joins_both_parts():
+    first = tone(1.0, amp=0.3)
+    calls = []
+    mic = FakeMic(noise(0.3), tone(0.8, amp=0.3), noise(3.0))
+    watch = ResumeWatch(first, mic=mic, on_resume=lambda: calls.append(1)).start()
+    assert watch.wait(timeout=5.0)
+    assert watch.resumed and calls == [1]
+    joined = watch.joined()
+    assert joined[:first.size].tolist() == first.tolist()       # the first part, untouched
+    assert joined.size > first.size + int(0.8 * SAMPLE_RATE)    # the continuation is in
+    loud = np.flatnonzero(np.abs(joined[first.size:]) > 0.1)
+    assert (loud[-1] - loud[0]) / SAMPLE_RATE == pytest.approx(0.8, abs=0.05)
+    assert not mic.is_open
+
+
+def test_silence_expires_the_watch():
+    mic = FakeMic()
+    watch = ResumeWatch(tone(1.0), mic=mic, hold=0.5).start()
+    assert watch.wait(timeout=5.0)
+    assert not watch.resumed and watch.joined() is None
+    assert not mic.is_open
+
+
+def test_a_new_thought_after_the_take_back_window_is_left_alone():
+    mic = FakeMic(noise(1.7), tone(0.5), noise(2.0))
+    watch = ResumeWatch(tone(1.0), mic=mic, take_back=1.5, hold=2.5).start()
+    assert watch.wait(timeout=5.0)
+    assert not watch.resumed and watch.joined() is None
+
+
+def test_reds_own_voice_is_not_a_take_back():
+    # While Red speaks, a sound at Red's own level must not count; the same sound in
+    # silence (Red quiet) does.
+    mic = FakeMic(noise(0.3), tone(0.8, amp=0.015), noise(2.0))
+    watch = ResumeWatch(tone(1.0), mic=mic, speaking=lambda: True, hold=1.5).start()
+    assert watch.wait(timeout=5.0)
+    assert not watch.resumed
+    mic = FakeMic(noise(0.3), tone(0.8, amp=0.015), noise(2.0))
+    watch = ResumeWatch(tone(1.0), mic=mic, hold=1.5).start()
+    assert watch.wait(timeout=5.0)
+    assert watch.resumed
+
+
+def test_expire_stops_the_watch():
+    mic = FakeMic()
+    watch = ResumeWatch(tone(1.0), mic=mic, hold=100.0).start()
+    watch.expire()
+    assert watch.done and not watch.resumed
+    watch.expire()                                   # twice is safe
+
+
+def test_the_stop_event_stops_the_watch():
+    stop = threading.Event()
+    stop.set()
+    mic = FakeMic(tone(5.0))
+    watch = ResumeWatch(tone(1.0), mic=mic, stop_event=stop).start()
+    assert watch.wait(timeout=5.0)
+    assert not watch.resumed
+
+
+def test_a_mic_that_dies_ends_the_watch_quietly():
+    mic = FakeMic(noise(1.0), fail_after=3)
+    watch = ResumeWatch(tone(1.0), mic=mic).start()
+    assert watch.wait(timeout=5.0)
+    assert not watch.resumed and not mic.is_open

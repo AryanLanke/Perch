@@ -564,8 +564,10 @@ class SilentThenWords:
 
     @property
     def timeouts(self):
-        """The calls without the pause check (VoiceApp always passes one)."""
-        return [{k: v for k, v in kw.items() if k not in ("is_complete", "stats", "stop_event")}
+        """The calls without the per-turn pause machinery VoiceApp always passes (the check, the
+        A2g unfinished wait and pause learning, the stats and stop event)."""
+        return [{k: v for k, v in kw.items()
+                 if k not in ("is_complete", "stats", "stop_event", "silence_seconds", "on_pause")}
                 for kw in self.calls]
 
 
@@ -758,7 +760,8 @@ def test_an_unfinished_pause_check_is_transcribed_again(world):
     app, speaker, *_ = make_app(world, transcriber=transcriber)
 
     def record(**kw):
-        assert kw["is_complete"](Audio(8000)) is False    # "Open my": keep listening
+        # "Open my" is unfinished: A2g waits the longer spell (a number), not the quick pause.
+        assert kw["is_complete"](Audio(8000)) == app.settings.unfinished_wait_seconds
         return Audio(16000)                               # more audio came after
     app.voice.record = record
     app.handle("wakeword")

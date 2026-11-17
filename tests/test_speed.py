@@ -138,6 +138,36 @@ def test_a_failing_guess_just_waits_the_full_pause():
     assert 2.6 < out.size / SAMPLE_RATE < 3.0
 
 
+# --- A2g: measuring the pauses you talk through, and waiting longer when unfinished ----
+
+def test_a_pause_you_talk_through_is_measured():
+    # "open Edge ... and YouTube": the 1 s middle pause ends no sentence; it's a thinking pause.
+    pauses = []
+    mic = FakeMic(noise(0.5), tone(0.6), noise(1.0), tone(0.6), noise(3.0))
+    out = record_command(silence_seconds=1.5, quick_silence=0.8,
+                         is_complete=Checks(False, True), mic=mic, on_pause=pauses.append)
+    assert len(pauses) == 1
+    assert 0.8 <= pauses[0] <= 1.2
+    assert out.size / SAMPLE_RATE > 3.0                  # both parts are in
+
+
+def test_the_final_pause_is_not_measured():
+    pauses = []
+    mic = FakeMic(noise(0.5), tone(1.0), noise(3.0))
+    record_command(silence_seconds=1.5, quick_silence=0.8,
+                   is_complete=Checks(True), mic=mic, on_pause=pauses.append)
+    assert pauses == []                                  # only thinking pauses count, not the goodbye
+
+
+def test_an_unfinished_check_waits_the_longer_spell():
+    # is_complete says 2.5: the recording holds on for the user to finish their thought.
+    mic = SlowMic(noise(0.5), tone(1.0), noise(4.0))
+    stats = {}
+    record_command(silence_seconds=2.5, quick_silence=0.5, speculate_after=0.15,
+                   is_complete=lambda audio: 2.5, mic=mic, stats=stats)
+    assert 2.4 <= stats["quiet"] < 3.0
+
+
 class Clock:
     def __init__(self):
         self.t = 0.0

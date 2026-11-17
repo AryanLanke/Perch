@@ -442,6 +442,17 @@ never said), `too_long_for_remark` (>2 sentences to a short remark; the once-eve
 system line and is set aside), `question_after_action` (a question after playing), and the stock lines
 ("I'm here when you're ready" and the like). The night's real lines (2026-11-15) are replay tests.
 
+**Never cut off mid-thought (A2g, in progress).** `record_command` (`red/audio.py`) measures each
+mid-sentence pause you talk through (`on_pause`) and `red/pauses.py` learns your own pause lengths
+(last 10 in `cache/pauses.json`, median + 0.5 s clamped to 2-3 s). An unfinished transcript waits
+`RED_UNFINISHED_WAIT` (or the learned wait) instead of the plain silence spell, keeping the speculative
+transcript. `ResumeWatch` (`red/audio.py`) holds the mic open for `RED_CUT_LOG_SECONDS` after a cut:
+speech resuming within `RED_TAKE_BACK_SECONDS` cancels the half reply and joins both parts
+(`joined()`), with a stricter speech threshold while Red speaks so its own echo is not a take-back.
+`Chat.drop_last()` and `OneCall.drop_last()` roll the half exchange out of both histories so the
+rejoin answers the whole thought. Wiring the watch into the turn, and the optional button mode
+(`RED_MIC_MODE`), are the remaining steps.
+
 ---
 
 ## 14. Safety and privacy

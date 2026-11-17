@@ -7,6 +7,7 @@ fake audio and never open a real device.
 
 from __future__ import annotations
 
+import logging
 import os
 import queue
 import threading
@@ -19,6 +20,8 @@ import numpy as np
 
 from red.downloads import download
 from red.llm import Asset
+
+log = logging.getLogger("red")
 
 SAMPLE_RATE = 16_000
 BLOCK_SECONDS = 0.03            # 30 ms blocks for silence detection
@@ -185,10 +188,11 @@ class Endpointer:
     """
 
     def __init__(self, silence_seconds: float = 0.8, samplerate: int = SAMPLE_RATE,
-                 min_rms: float = MIN_SPEECH_RMS):
+                 min_rms: float = MIN_SPEECH_RMS, speech_factor: float = SPEECH_FACTOR):
         self.sr = samplerate
         self.silence_samples = int(silence_seconds * samplerate)
         self.min_rms = min_rms
+        self.speech_factor = speech_factor   # ResumeWatch raises this while Red speaks (echo)
         self._blocks: list[np.ndarray] = []
         self._calibration: list[float] = []
         self._calibration_samples = 0
@@ -202,7 +206,7 @@ class Endpointer:
     @property
     def threshold(self) -> float:
         floor = self.noise_floor if self.noise_floor is not None else 0.0
-        return max(self.min_rms, floor * SPEECH_FACTOR)
+        return max(self.min_rms, floor * self.speech_factor)
 
     @property
     def started(self) -> bool:
@@ -309,7 +313,8 @@ def record_command(max_seconds: float = 8.0, silence_seconds: float = 0.8, *,
                    is_complete: Callable[[np.ndarray], object] | None = None,
                    speculate_after: float = 0.0,
                    stats: dict | None = None,
-                   prefix: np.ndarray | None = None) -> np.ndarray:
+                   prefix: np.ndarray | None = None,
+                   on_pause: Callable[[float], None] | None = None) -> np.ndarray:
     """Record one spoken command from the microphone.
 
     `prefix`: speech already heard (the wake word's "Hey Red, open..." said in one
@@ -336,6 +341,10 @@ def record_command(max_seconds: float = 8.0, silence_seconds: float = 0.8, *,
     `stats` (a dict) gets "quiet": the seconds of quiet waited, and, when a guess
     ended it, "ready": how many seconds after you stopped the text was ready.
 
+    `on_pause` is called with the length of each mid-sentence pause: a quiet spell long enough to
+    check that you then talk through (you paused, then carried on). The final pause that ends the
+    command never calls it. red/pauses.py learns the user's own pauses from these (A2g).
+
     Returns 16 kHz mono float32.
     """
     if start_timeout is None:
@@ -351,6 +360,7 @@ def record_command(max_seconds: float = 8.0, silence_seconds: float = 0.8, *,
     checked = False         # this pause was already checked (without speculation)
     pause_id = 0            # which pause we are in; a new one starts each time you stop talking
     in_pause = False
+    pause_peak = 0.0        # the longest quiet reached in this pause (a mid-sentence pause's length)
     guess: _Speculation | None = None
     result_audio: np.ndarray | None = None
     with mic:
@@ -366,11 +376,17 @@ def record_command(max_seconds: float = 8.0, silence_seconds: float = 0.8, *,
                     continue
                 quiet = ep.quiet_seconds
                 if quiet == 0.0:
-                    checked = in_pause = False       # talking again: a new pause can be checked
+                    # Talking again: a pause you talked through is a mid-sentence pause (A2g).
+                    if in_pause and checked and on_pause is not None:
+                        on_pause(pause_peak)
+                    checked = in_pause = False       # a new pause can be checked
+                    pause_peak = 0.0
                     continue
                 if not in_pause:
                     in_pause = True
                     pause_id += 1
+                if quiet > pause_peak:
+                    pause_peak = quiet
                 if early:
                     if guess is not None and guess.done and guess.pause_id == pause_id:
                         need = _needed_quiet(guess.result, quick_silence)
@@ -401,6 +417,102 @@ def _needed_quiet(result: object, quick_silence: float) -> float | None:
     if isinstance(result, (int, float)) and not isinstance(result, bool) and result > 0:
         return max(float(result), quick_silence)
     return None
+
+
+# --- The take-back watch (A2g) -------------------------------------------------
+
+ECHO_SPEECH_FACTOR = 6.0        # while Red speaks, only clearly louder sound counts as you resuming
+
+
+class ResumeWatch:
+    """Keeps the mic open for a moment after a command ends, in case you carry on talking.
+
+    record_command closes the mic when a pause ends the command; if that pause was only a
+    breath mid-thought, the reply about to be made is half an answer. This watch listens on
+    for `hold` seconds: speech resuming within `take_back` seconds calls `on_resume` (the
+    caller cancels the half reply), records the continuation to its own pause, and `joined()`
+    gives both parts as one utterance. Time is counted in samples read, so a fake mic in
+    tests runs at any speed. `speaking()` (True while Red's voice is out) raises the speech
+    threshold so Red's own echo is not mistaken for you.
+    """
+
+    def __init__(self, first: np.ndarray, *, mic: AudioSource | None = None,
+                 take_back: float = 1.5, hold: float = 2.0, silence_seconds: float = 0.8,
+                 max_seconds: float = 8.0, on_resume: Callable[[], None] | None = None,
+                 speaking: Callable[[], bool] | None = None,
+                 stop_event: threading.Event | None = None):
+        self.first = first
+        self.take_back = take_back
+        self.hold = hold
+        self.silence_seconds = silence_seconds
+        self.max_seconds = max_seconds
+        self.resumed = False
+        self.continuation: np.ndarray | None = None
+        self._mic = mic if mic is not None else Microphone()
+        self._on_resume = on_resume
+        self._speaking = speaking
+        self._stop = stop_event if stop_event is not None else threading.Event()
+        self._done = threading.Event()
+        self._thread: threading.Thread | None = None
+
+    def start(self) -> "ResumeWatch":
+        self._thread = threading.Thread(target=self._run, name="red-resume-watch", daemon=True)
+        self._thread.start()
+        return self
+
+    @property
+    def done(self) -> bool:
+        return self._done.is_set()
+
+    def expire(self) -> None:
+        """Stop watching (the next recording owns the mic now). Safe to call twice."""
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout=1.0)
+
+    def wait(self, timeout: float | None = None) -> bool:
+        return self._done.wait(timeout)
+
+    def joined(self) -> np.ndarray | None:
+        """Both parts as one utterance, or None when you didn't carry on talking."""
+        if not self.resumed or self.continuation is None:
+            return None
+        return np.concatenate([self.first, self.continuation])
+
+    def _run(self) -> None:
+        try:
+            with self._mic:
+                ep = Endpointer(silence_seconds=self.silence_seconds)
+                hold_samples = int(self.hold * SAMPLE_RATE)
+                take_back_samples = int(self.take_back * SAMPLE_RATE)
+                while ep.total < hold_samples and not self._stop.is_set():
+                    ep.speech_factor = (ECHO_SPEECH_FACTOR if self._speaking is not None
+                                        and self._speaking() else SPEECH_FACTOR)
+                    try:
+                        ended = ep.feed(self._mic.read(timeout=0.2))
+                    except AudioError:
+                        return                      # the mic went away: nothing to watch
+                    if not ep.started:
+                        continue
+                    if ep.start > take_back_samples:
+                        return                      # a new thought later, not a take-back
+                    self.resumed = True
+                    log.info("Cut-off: you carried on talking — joining both parts")
+                    if self._on_resume is not None:
+                        self._on_resume()
+                    ep.speech_factor = SPEECH_FACTOR    # the half reply is cancelled: normal hearing again
+                    limit = ep.start + int(self.max_seconds * SAMPLE_RATE)
+                    while not ended and ep.total < limit and not self._stop.is_set():
+                        try:
+                            ended = ep.feed(self._mic.read(timeout=0.2))
+                        except AudioError:
+                            break
+                    self.continuation = ep.audio()
+                    return
+        except Exception:  # noqa: BLE001 - the watch must never take the app down
+            log.exception("The take-back watch failed")
+        finally:
+            self._done.set()
 
 
 def chime(frequency: float = 880.0, seconds: float = 0.12, volume: float = 0.2) -> None:

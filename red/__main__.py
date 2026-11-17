@@ -389,6 +389,9 @@ class VoiceApp:
         from .mic_level import MicLevel
         cache = getattr(settings, "cache_dir", None)
         self.mic_level = MicLevel(cache / "mic-level.json" if cache else None)   # "your microphone is quiet"
+        from .pauses import Pauses
+        self.pauses = Pauses(cache / "pauses.json" if cache else None,
+                             enabled=getattr(settings, "pause_learning", True))   # A2g: the user's own pauses
         self._spoke_at = 0.0            # when Red last stopped talking (time.monotonic)
         self._names: tuple[list[str], list[str]] | None = None   # (companion names, contacts), read once
         self._held = ""                 # a sentence Red asked "For me?" about, waiting for the answer
@@ -845,6 +848,9 @@ class VoiceApp:
         """
         heard: dict = {}
         stats: dict = {}
+        # A2g: an unfinished thought waits longer than a finished sentence — the user's own learned
+        # pause (red/pauses.py) when there are enough samples, else RED_UNFINISHED_WAIT.
+        unfinished_wait = self.pauses.wait or self.settings.unfinished_wait_seconds
 
         def is_complete(audio):
             # A short pause: if what you said so far is a whole sentence,
@@ -855,7 +861,7 @@ class VoiceApp:
             heard.update(size=getattr(audio, "size", None), text=words,
                          seconds=time.perf_counter() - start)
             if not sounds_finished(text):
-                return False
+                return unfinished_wait      # "open Edge and...": wait the longer spell, transcript ready
             # "Hope." or "Yes." may be the start of more: a little longer for one or two words.
             return True if len(text.split()) >= 3 else max(SHORT_REPLY_SILENCE, 0.0)
 
@@ -873,6 +879,10 @@ class VoiceApp:
         kwargs["stop_event"] = self.conversation.stop      # the mic button (zip) stops it at once
         if self.settings.quick_end_silence_seconds > 0:
             kwargs["is_complete"] = is_complete
+            # The endpointer's full wait must reach the unfinished spell, or it would cut in first.
+            kwargs["silence_seconds"] = max(self.settings.end_silence_seconds, unfinished_wait)
+            if self.settings.pause_learning:
+                kwargs["on_pause"] = self.pauses.learn      # measure the pauses you talk through
         if prefix is not None:
             kwargs["prefix"] = prefix
         self._recording = True

@@ -224,6 +224,24 @@ class OneCall:
             self.notes.append(f"you said \"{reply[:NOTE_CHARS]}\".")
         del self.notes[:-4]                # the last few are plenty
 
+    def drop_last(self) -> bool:
+        """Undo the last call's turn: its answer was cut off and will be made again (A2g)."""
+        if (len(self.thread) >= 2 and self.thread[-1]["role"] == "assistant"
+                and self.thread[-2]["role"] == "user"):
+            del self.thread[-2:]
+            return True
+        return False
+
+    def drop_note(self, said: str, reply: str) -> None:
+        """Forget the note about an exchange Chat dropped (the half answer), so the rejoin
+        isn't told about a reply that never finished."""
+        said, reply = " ".join(said.split()), " ".join(reply.split())
+        for note in (f"they said \"{said[:NOTE_CHARS]}\" and you answered \"{reply[:NOTE_CHARS]}\".",
+                     f"the tool ran and you said: \"{reply[:NOTE_CHARS]}\""):
+            if self.notes and self.notes[-1] == note:
+                self.notes.pop()
+                return
+
     def clear(self) -> None:
         """A fresh conversation (Chat forgets after a quiet spell)."""
         self.thread.clear()
