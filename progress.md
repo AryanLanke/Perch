@@ -2,7 +2,9 @@
 
 This file is for developers and coding agents. [README.md](README.md) is for users. Read [AGENTS.md](AGENTS.md) for commands and how the code fits together.
 
-Last updated: 2026-11-09.
+Last updated: 2026-11-17.
+
+The 2026-11-17 competitor wave (W5–W12, from the heynixi v0.5.5 teardown) is in [plan.md](plan.md)'s Day 2 list, right after A2h: Nixi-style UI, the companion roster + the silent noisy companion, voice cues + dictation + hands, MCP, now-playing, UIA actions, cards, routines/agent. Teardown docs and evidence: `D:\RED\competitor-intelligence\` (outside this repo).
 
 ---
 
