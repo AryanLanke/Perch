@@ -17,8 +17,8 @@ def results():
 
 
 def test_every_real_sentence_is_labelled():
-    assert len(LINES) >= 170                                  # 168 from commands.jsonl + the dropped ones
-    assert sum(line.seen for line in LINES if line.source == "commands") == 195
+    assert len(LINES) >= 170                                  # 177 from commands.jsonl + the dropped ones
+    assert sum(line.seen for line in LINES if line.source == "commands") == 204
     assert {line.source for line in LINES} == {"commands", "dropped"}
 
 
@@ -116,3 +116,19 @@ def test_run_model_grades_tools_and_talk(tmp_path):
     s = replay.summarize(model=got)
     assert s["requests"] == 2 and s["requests_correct"] == 1 and s["stock_lines"] == 0
     assert s["talk_first_word_median"] is not None
+
+
+def test_stock_measure_counts_only_stock_not_reply_fit():
+    """The A1 'Stock lines / invented life / written laughter' measure counts only those three.
+    The A2f reply-fit codes still mark a line as a problem, but they are not stock lines."""
+    def res(code):
+        r = replay.Result(line=replay.Line(said="hi", want=["talk"]))
+        r.failures = [f"{code}: detail"]
+        r.problems = [f"{code}: detail"]
+        return r
+    model = [res("stock"), res("invented_life"), res("laughter"),
+             res("too_long_for_remark"), res("parroted"), res("invented_reference"),
+             res("question_after_action")]
+    s = replay.summarize(model=model)
+    assert s["stock_lines"] == 3                      # stock + invented_life + laughter only
+    assert all(not r.ok for r in model)               # every reply-fit failure is still a problem

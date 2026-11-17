@@ -256,7 +256,11 @@ def run_offline(lines: list[Line] | None = None, *, title: str = EDITOR_TITLE) -
 
 CORRECT_CODES = {"wrong_tool", "missed_command", "spurious_command", "literal_query", "crash", "empty",
                  "placeholder", "no_confirm", "unsafe"}
-TEXT_CODES = {"stock", "invented_life", "laughter"}
+TEXT_CODES = {"stock", "invented_life", "laughter", "parroted", "invented_reference",
+              "too_long_for_remark", "question_after_action"}
+# The Red Score's "Stock lines / invented life / written laughter" measure (A1) counts only these
+# three. The A2f reply-fit codes above still mark a line as a problem, but they are not stock lines.
+STOCK_CODES = {"stock", "invented_life", "laughter"}
 
 
 def expectation(line: Line) -> dict:
@@ -298,7 +302,10 @@ def _model_line(line: Line, llm, real_home, rules, SimWorld) -> Result:
         res = Result(line=line, via=turn.via, tool=turn.tool or "none", reply=turn.reply or "",
                      first_word=turn.first_word, first_piece=(turn.spoken or [""])[0])
         res.outcome = _outcome(world, turn)
-    res.failures = [str(f) for f in rules.grade(turn, expectation(line)) if f.code != "slow"]
+        prompt = world.chat.system()
+    history = [("you", line.after)] if line.after else []
+    res.failures = [str(f) for f in rules.grade(turn, expectation(line), history=history, prompt=prompt)
+                    if f.code != "slow"]
     if line.kind == "zip" and res.outcome != "zipped":
         res.failures.append(f"wrong_tool: should zip, got {res.outcome}")
     res.problems = [f for f in res.failures if f.split(":", 1)[0] in CORRECT_CODES | TEXT_CODES]
@@ -324,7 +331,7 @@ def summarize(offline: list[Result] | None = None, model: list[Result] | None = 
             f.split(":", 1)[0] in CORRECT_CODES for f in r.failures))
         out["talk_lines"] = len(talk)
         out["talk_first_word_median"] = (statistics.median(r.first_word for r in talk) if talk else None)
-        out["stock_lines"] = sum(1 for r in model for f in r.failures if f.split(":", 1)[0] in TEXT_CODES)
+        out["stock_lines"] = sum(1 for r in model for f in r.failures if f.split(":", 1)[0] in STOCK_CODES)
         out["model_dropped"] = sum(1 for r in model if r.line.for_red and r.outcome in ("dropped", "quiet"))
     return out
 

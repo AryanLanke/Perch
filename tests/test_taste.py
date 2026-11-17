@@ -72,6 +72,9 @@ def test_songs_and_taste_pass_the_schema_and_bad_ones_are_dropped(tmp_path):
     "your favorites", "surprise me", "something calm", "some music", "music", "something", "anything",
     "a song you'd pick", "you pick", "dealer's choice", "something to study to", "songs for the gym",
     "something upbeat", "a random song", "Something you love.", "one of yours",
+    "give me a song", "give me a song, ok", "recommend me a song that good", "recommend a song",
+    "suggest a track", "a song for this mood", "put something on", "put a song on", "give us some music",
+    "pick a tune",
 ])
 def test_the_companion_chooses(query):
     assert taste.wants_own_pick(query)
@@ -81,6 +84,7 @@ def test_the_companion_chooses(query):
     "Believer", "something by Queen", "anything from Arijit Singh", "lofi beats", "the Punisher trailer",
     "my liked songs", "it", "the next song", "a podcast about loneliness", "Your Song by Elton John",
     "something like Daft Punk", "", "Imagine Dragons",
+    "give me a song by Queen", "recommend something from Arijit Singh", "a song like Believer",
 ])
 def test_the_user_chooses(query):
     assert not taste.wants_own_pick(query)

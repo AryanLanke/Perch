@@ -193,3 +193,62 @@ def test_the_part_of_the_day_after_midnight_is_night(hour, ok, wrong):
     now = datetime(2026, 11, 15, hour, 4)
     assert "wrong_time" not in [f.code for f in rules.text_problems(f"Let {ok} be quiet.", now)]
     assert "wrong_time" in [f.code for f in rules.text_problems(f"Let {wrong} be quiet.", now)]
+
+
+# --- A2f: replies that fit what was said -------------------------------------------------------------
+
+def test_the_new_stock_lines_are_caught():
+    for line in ["I'm here when you're ready.", "Take your time.", "I'm here for you."]:
+        assert "stock" in [f.code for f in rules.text_problems(line)], line
+
+
+def test_parroting_the_persona_example_is_caught():
+    from red.chat import CHAT_SYSTEM
+    # The example is written to show the voice, not to be said back.
+    assert rules.parroted("Talking to you, mostly. What are you up to?", CHAT_SYSTEM)
+    assert rules.parroted("Yeah, that stung. My bad.", CHAT_SYSTEM) is None          # under 6 words
+    assert rules.parroted("Yeah, rough day. Want to talk about it?", CHAT_SYSTEM) is None
+
+
+def test_an_invented_reference_is_caught_but_a_real_one_is_not():
+    # "you mentioned Ghibli" when Ghibli was never said: the model's own idea, sold as the user's.
+    assert rules.invented_reference("You mentioned Ghibli earlier.", [], "What Whisper model are you using?")
+    # Really in the history, or in this very line: fine.
+    assert rules.invented_reference("You mentioned Ghibli earlier.", [("you", "I love Ghibli films")], "") is None
+    assert rules.invented_reference("You said you hate Mondays.", [], "I hate Mondays") is None
+    # A trailing ", right?" tag is not an invented thing.
+    assert rules.invented_reference("You mentioned Ghibli, right?", [("you", "Ghibli is great")], "") is None
+    assert rules.invented_reference("No worries.", [], "anything") is None
+
+
+def test_a_short_remark_gets_a_short_reply():
+    assert rules.remark_problems("One. Two. Three.", "I don't know", "none")
+    assert rules.remark_problems("Rough one? What wore you out?", "I am so tired today", "none") == []
+    # A long exchange may have a long reply.
+    long = "tell me a really long story about the time you went to the market and bought fruit"
+    assert rules.remark_problems("One. Two. Three.", long, "none") == []
+
+
+def test_the_once_ever_name_question_is_not_rambling():
+    from red.chat import ASK_NAME
+    # Two sentences plus the fixed name question is still a short reply (the question is a system line).
+    assert rules.remark_problems(f"Bored is the worst. Got a show to check? {ASK_NAME}", "Man I'm so bored", "none") == []
+    assert rules.remark_problems(f"One. Two. Three. {ASK_NAME}", "I don't know", "none")
+
+
+def test_no_question_after_playing_a_song():
+    assert rules.remark_problems("Putting on Believer. Want it louder?", "give me a song", "play_online")
+    assert rules.remark_problems("Putting on Believer. Trust me.", "give me a song", "play_online") == []
+    assert rules.remark_problems("Want it louder?", "give me a song", "none") == []   # only after a play
+
+
+def test_grade_wires_the_new_checks():
+    from red.chat import CHAT_SYSTEM
+
+    class T:
+        tool, args, error = "none", {}, ""
+        companion, companion_after, asked, via, first_word = "red", "red", [], "one", 0.2
+        heard = "What Whisper model are you using?"
+        reply = "You mentioned Ghibli earlier. Talking to you, mostly. What are you up to?"
+    codes = [f.code for f in rules.grade(T, history=[], prompt=CHAT_SYSTEM)]
+    assert "invented_reference" in codes and "parroted" in codes

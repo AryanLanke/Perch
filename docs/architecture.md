@@ -431,6 +431,17 @@ The install folder (read-only to Red) holds the embedded Python, `red`, the ship
 
 Tests never touch the user's memory, plugins, secrets or real windows (`tests/conftest.py` guards, kept current).
 
+**Replies that fit (A2f).** The chat rules (`red/chat.py` `CHAT_SYSTEM`) and the router's tool notes
+(`red/understand.py`) carry four rules: a request is done, not discussed (a vague "give me a song" plays
+the companion's own pick, no question after); never reuse the persona's example words; never claim the
+user mentioned something that isn't in the conversation; a remark of 8 words or fewer gets one or two
+sentences. The deterministic backstop is `red/fastpath.py` `_VAGUE_PLAY` (plays before the model is asked)
+and `red/taste.py` `wants_own_pick`. The sim and replay grade these by rule (`red/sim/rules.py`):
+`parroted` (6+ words shared with the system prompt), `invented_reference` ("you mentioned X" when X was
+never said), `too_long_for_remark` (>2 sentences to a short remark; the once-ever name question is a fixed
+system line and is set aside), `question_after_action` (a question after playing), and the stock lines
+("I'm here when you're ready" and the like). The night's real lines (2026-11-15) are replay tests.
+
 ---
 
 ## 14. Safety and privacy

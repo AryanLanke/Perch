@@ -217,3 +217,29 @@ def test_known_apps_and_folders_by_default():
     assert fp.match("open edge")["tool"] == "open_app"
     assert fp.match("open downloads")["tool"] == "open_folder"
     assert fp.match("open youtube")["tool"] == "open_url"
+
+
+@pytest.mark.parametrize("said", [
+    "give me a song", "Give me a song, OK?", "Just give me a song, OK?", "recommend a song",
+    "Can you recommend me a song that good?", "suggest a track", "put something on", "put a song on",
+    "a song for this mood", "play something", "give me some music", "pick a tune", "throw on a song",
+])
+def test_a_vague_play_request_plays_without_a_question(said):
+    # A2f: "give me a song" is a complete request, played with the companion's own pick.
+    got = match(said)
+    assert got and got["tool"] == "play_online", said
+    assert got["args"]["query"], said
+
+
+@pytest.mark.parametrize("said", [
+    "give me a song by Queen", "recommend something from Arijit Singh", "a song like Believer",
+    "pick a song from my playlist",
+])
+def test_a_named_vague_request_goes_to_the_model(said):
+    assert match(said) is None, said
+
+
+@pytest.mark.parametrize("said, query", [("play Believer", "Believer"), ("put on Kun Faya Kun", "Kun Faya Kun")])
+def test_a_named_song_plays_the_name(said, query):
+    got = match(said)
+    assert got and got["tool"] == "play_online" and got["args"]["query"] == query

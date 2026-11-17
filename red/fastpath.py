@@ -132,6 +132,14 @@ def _delay_minutes(said: str) -> int | None:
 _SET_VOLUME = re.compile(r"(?:set (?:the )?volume to|volume(?: to)?|turn (?:the )?volume to) (\d{1,3})(?: ?(?:percent|%))?")
 _OPEN = re.compile(r"(?:open|launch|start|open up|bring up|go to) (?:the |my )?(.+?)(?: app| application| website| site| folder)?")
 _PLAY = re.compile(r"(?:play|put on) (.+?)(?: on youtube)?")
+# "Give me a song", "recommend a song", "a song for this mood": a complete request, played with
+# Red's own pick (A2f). Named forms ("a song by Queen") don't fullmatch and go to the model.
+_VAGUE_PLAY = re.compile(
+    r"(?:(?:give|recommend|suggest|pick|choose|play|put on|throw on) (?:me |us )?"
+    r"(?:a |one |some )?(?:good |nice |cool )?(?:song|track|tune|music|songs|something|anything)"
+    r"|(?:a|one|some) (?:song|track|tune|music) for (?:this|the|my|any) mood"
+    r"|put (?:me |us )?(?:a |one |some )?(?:song|track|tune|music|songs|something|anything) on)"
+    r"(?:[, ]+(?:that'?s? )?(?:good|nice|cool|ok|okay|please|now|right now|for (?:this|the|my) mood))*")
 _SEARCH_YT = re.compile(r"(?:search (?:on )?youtube for|search youtube|youtube search(?: for)?|find on youtube) (.+)"
                         r"|(?:search(?: for)?|find|look for) (.+?) on youtube")
 _SEARCH_WEB = re.compile(r"(?:search (?:the web|online|google|the internet) for|google|search for|search) (.+)")
@@ -264,6 +272,9 @@ def _match(said: str, apps: Callable[[str], bool], folders: Callable[[str], bool
                 or re.search(r"\bspotify\b", query, re.I)):     # the spotify plugin's search
             return None
         return _call("web_search", query=query, **({"browser": browser} if browser else {}))
+    m = _VAGUE_PLAY.fullmatch(said)
+    if m:
+        return _call("play_online", query=said)
     m = _PLAY.fullmatch(said)
     if m:
         query = m.group(1).strip()

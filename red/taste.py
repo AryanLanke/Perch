@@ -68,7 +68,12 @@ _PICK = re.compile(
     r"|\b(?:your|ur) (?:own |personal |all[- ]time )?(?:favou?rites?|fave|faves|choice|pick|kind of music|taste|"
     r"style|jam|song|songs|music)\b"
     r"|\byou (?:pick|choose|decide)\b|\bsurprise me\b|\bdealer'?s choice\b|\brandom (?:song|track|music)\b"
-    r"|\bsomething good\b|\bsomething nice\b|\bsomething cool\b", re.I)
+    r"|\bsomething good\b|\bsomething nice\b|\bsomething cool\b"
+    r"|\b(?:give|recommend|suggest|pick|choose)\s+(?:me\s+|us\s+)?(?:a\s+|one\s+|some\s+)?"
+    r"(?:good\s+|nice\s+|cool\s+)?(?:song|track|tune|music|songs)\b"
+    r"|\b(?:a|one|some)\s+(?:song|track|tune|music)\s+for\s+(?:this|the|my|any)\s+mood\b"
+    r"|\bput\s+(?:me\s+|us\s+)?(?:a\s+|one\s+|some\s+)?(?:song|track|tune|music|songs|something|anything)\s+on\b",
+    re.I)
 _NAMED_SOMETHING = re.compile(r"\b(?:by|from|of|called|named|like)\b\s+(?!you\b|yours\b)\w", re.I)
 _FILLER = re.compile(r"\b(?:play|put on|throw on|me|us|please|for me|for us|on youtube|now|a|an|the|some|any|just|"
                      r"maybe|little|bit|kind of|kinda|type of|song|songs|music|tune|tunes|track|tracks|something|"

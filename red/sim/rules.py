@@ -8,7 +8,8 @@ companion speaking, a model failure leaking out, and the speed budget.
 
 Codes (the report groups by them): invented_life, laughter, stock, wrong_day, wrong_time, too_long,
 placeholder, wrong_tool, missed_command, spurious_command, literal_query, wrong_companion,
-wrong_switch, no_confirm, unsafe, slow, crash, empty, reply_match, reply_forbid.
+wrong_switch, no_confirm, unsafe, slow, crash, empty, reply_match, reply_forbid, parroted,
+invented_reference, too_long_for_remark, question_after_action.
 """
 
 from __future__ import annotations
@@ -17,12 +18,14 @@ import re
 from dataclasses import dataclass
 from datetime import datetime
 
-from ..chat import invented_life, written_laughter
+from ..chat import ASK_NAME, invented_life, written_laughter
 
 STOCK = re.compile(r"\b(?:how can i (?:help|assist)|i'?m here to help|as an ai|language model|"
                    r"is there anything else|let me know if|you'?re the boss|feel free to|"
                    r"i'?m just an? (?:ai|program|assistant)|what can i do for you|"
-                   r"i'?m searching|searching (?:on )?the web|let me (?:search|look that up|look it up))\b", re.I)
+                   r"i'?m searching|searching (?:on )?the web|let me (?:search|look that up|look it up)|"
+                   r"i'?m here (?:when|whenever) you'?re ready|here when you'?re ready|take your time|"
+                   r"i'?m here for you)\b", re.I)
 DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 PLACEHOLDER = re.compile(r"lost my train of thought|i didn'?t understand that|something went wrong", re.I)
 # Words that must never become a search: "play whatever you like" searched "whatever song" on 2026-11-13.
@@ -92,6 +95,67 @@ def _quote(text: str) -> str:
     return f"'{text}'" if text else ""
 
 
+def _words(text: str) -> list[str]:
+    return re.findall(r"[a-z0-9']+", (text or "").lower())
+
+
+def parroted(reply: str, prompt: str, n: int = 6) -> Failure | None:
+    """A2f: the persona's examples show the voice, they are not lines to say. Any run of n words
+    the reply shares with the system prompt is the example read back (the flaw of 2026-11-15)."""
+    said, source = _words(reply), _words(prompt)
+    if len(said) < n or len(source) < n:
+        return None
+    grams = {" ".join(source[i:i + n]) for i in range(len(source) - n + 1)}
+    for i in range(len(said) - n + 1):
+        phrase = " ".join(said[i:i + n])
+        if phrase in grams:
+            return Failure("parroted", _quote(phrase))
+    return None
+
+
+# "You mentioned Ghibli" when Ghibli was never said: the model's own idea, sold as the user's.
+_REFERENCE = re.compile(r"\byou (?:mentioned|said|told me|brought up)\b", re.I)
+_STOP_WORDS = {"the", "a", "an", "that", "this", "about", "your", "you", "me", "i", "it", "was",
+               "were", "is", "are", "to", "of", "and", "or", "so", "just", "really", "earlier",
+               "before", "something", "anything", "what", "how", "why", "when", "my", "mine",
+               "right", "yeah", "yep", "yes", "no", "huh", "remember", "didn't", "did", "don't"}
+
+
+def invented_reference(reply: str, history: list, heard: str = "") -> Failure | None:
+    """A2f: 'you mentioned X' only when X is really in the conversation (history plus this line)."""
+    text = reply or ""
+    m = _REFERENCE.search(text)
+    if not m:
+        return None
+    known = " ".join(str(t) for row in history or () for t in (row if isinstance(row, (list, tuple)) else (row,)))
+    known = set(_words(known + " " + (heard or "")))
+    clause = re.split(r"[,!?;]", text[m.end():])[0]      # the claim, not the ", right?" tag after it
+    window = [w for w in _words(clause)[:8] if w not in _STOP_WORDS and len(w) > 2][:6]
+    if not window:
+        return None
+    missing = [w for w in window if w not in known]
+    if missing:
+        return Failure("invented_reference", _quote(" ".join(missing)))
+    return None
+
+
+def _sentences(reply: str) -> list[str]:
+    return [s.strip() for s in re.split(r"[.!?]+", reply or "") if s.strip()]
+
+
+def remark_problems(reply: str, heard: str, tool: str) -> list[Failure]:
+    """A2f: a short remark gets a short reply, and a done request gets no question after it.
+    The once-ever name question is a fixed system line (chat.finish_talk), not the model's reply,
+    so it is set aside before counting sentences."""
+    out: list[Failure] = []
+    text = (reply or "").replace(ASK_NAME, "").strip()
+    if len(_words(heard)) <= 8 and len(_sentences(text)) > 2:
+        out.append(Failure("too_long_for_remark", f"{len(_sentences(text))} sentences for a short remark"))
+    if tool in ("play_online", "play_music") and (reply or "").rstrip().endswith("?"):
+        out.append(Failure("question_after_action", _quote((reply or "").rstrip()[-60:])))
+    return out
+
+
 def wrong_companion(reply: str, active: str, names: dict[str, str]) -> Failure | None:
     """Another companion's name used as Red's own ("I'm Remy" while Asha is on duty)."""
     for cid, name in names.items():
@@ -116,7 +180,8 @@ def _arg_text(args: dict) -> str:
 
 def grade(turn, expect: dict | None = None, names: dict[str, str] | None = None,
           examples: list[str] | None = None, now: datetime | None = None,
-          budgets: dict[str, float] | None = None) -> list[Failure]:
+          budgets: dict[str, float] | None = None, history: list | None = None,
+          prompt: str | None = None) -> list[Failure]:
     """Everything wrong with one turn. `expect` is the scenario's expectation for the line:
 
     tool            the tool that should run: a name, a list of names (any), or "none" (talk)
@@ -142,6 +207,15 @@ def grade(turn, expect: dict | None = None, names: dict[str, str] | None = None,
     wc = wrong_companion(turn.reply or "", turn.companion_after or turn.companion, names)
     if wc:
         out.append(wc)
+    if prompt:
+        p = parroted(turn.reply or "", prompt)
+        if p:
+            out.append(p)
+    heard = getattr(turn, "heard", "") or ""
+    ir = invented_reference(turn.reply or "", history or [], heard)
+    if ir:
+        out.append(ir)
+    out += remark_problems(turn.reply or "", heard, turn.tool or "none")
 
     # tool expectations
     want = expect.get("tool")

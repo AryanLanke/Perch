@@ -76,7 +76,8 @@ def run_pair(sc: Scenario, companion: str, llm, *, judge: Judge | None = None, s
         def play(meant: str, heard: str | None, expect: dict) -> None:
             nonlocal persona_text
             turn = world.say(meant, heard)
-            failures = rules.grade(turn, expect, names, shared_examples, budgets=budgets)
+            failures = rules.grade(turn, expect, names, shared_examples, budgets=budgets,
+                                   history=list(history), prompt=world.chat.system())
             row = turn.to_dict()
             # Speed is reported (median, p90, "slow" warnings) but doesn't fail a conversation unless
             # strict: five sessions and the user share one GPU, so a single slow turn is often not Red's fault.

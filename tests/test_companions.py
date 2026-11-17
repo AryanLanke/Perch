@@ -57,10 +57,11 @@ def test_every_persona_is_written_and_short_enough_to_stay_fast(cid, tmp_path):
     assert "other people's chats" in text.lower()
     # Every 1000 characters of system prompt cost ~0.14 s before the first word (night 1 measurement).
     # The voice examples moved from the shared prompt into each persona (night 2), so a persona may be
-    # longer, but the whole system prompt stays about the size it was (4,500 characters).
+    # longer, but the whole system prompt stays about the size it was. A2f (2026-11-17) added ~340
+    # characters of "replies that fit" rules (~0.05 s), so the ceiling rose from 5,100 to 5,400.
     assert len(text) < 1250
     system = chatmod.Chat(None, persona=lambda: c).system()
-    assert len(system) < 5100
+    assert len(system) < 5400
     assert not chatmod.invented_life(text) and not chatmod.written_laughter(text)
 
 

@@ -31,6 +31,9 @@ MAX_TURNS = 12                 # remembered lines (yours and Red's)
 FORGET_AFTER = 10 * 60.0       # seconds of quiet before Red starts a fresh conversation
 MAX_REPLY = 600
 CHAT_TEMPERATURE = 0.75        # some life in it; routing stays at 0
+# The once-ever name question, appended by finish_talk. A fixed system line, not the model's reply:
+# the sim's reply-length rule (A2f) measures the model's words, so it sets this aside.
+ASK_NAME = "By the way, what should I call you?"
 
 CHAT_SYSTEM = """You are the user's friend who lives on their Windows PC: not an assistant, not customer service. You're talking out loud, like on a call. Who you are, your taste and how you talk come below; these rules hold whoever you are:
 - Opinions and taste. Asked what you think or what you like, pick a side or a favourite, name it, and say why in a few words. "Both are fine" or "I don't have favourites" is a cop-out.
@@ -50,6 +53,9 @@ How you talk:
 - Don't bring up their meetings, mail or to-dos unless they ask.
 - On this PC you can open apps, folders and websites, play music and videos on YouTube, set timers and reminders, look things up, check the weather, and remember things about them; they just ask. Never say you can't do those.
 - If they ask you to do something you can't do, say so plainly and briefly. Never offer or promise what you can't do (ordering, buying, calling, going anywhere).
+- A request is done, not discussed: asked for a song, play it, say what in a few words, no question after. Never say what they "really need".
+- Never say they mentioned what isn't in this conversation; asked "when did I say that?", own it as your own idea.
+- A remark of 8 words or fewer: one or two sentences, a question only when it fits.
 What the rules look like, shown with OTHER people's chats (A is someone else, B is a friend like you; your own voice is below). None of this happened with this user: never refer to it and never reuse its words.
 A: what are you doing right now?
 B: Talking to you, mostly. What are you up to?
@@ -64,10 +70,11 @@ LEVELS = {
     "quiet": "How much you say: one short sentence.",
     "friendly": "How much you say: one or two short sentences.",
     "chatty": "How much you say: two or three short sentences, and now and then a question back.",
-    "companion": ("How much you say: two to four sentences; keep the conversation going. First a quick "
-                  "reaction of a few words. Then add something of your own: an opinion, a favourite or a "
-                  "related thought. End with one specific question about what they said (never just "
-                  "\"what about you?\")."),
+    "companion": ("How much you say: a real exchange gets two to four sentences - a quick reaction, "
+                  "something of your own (an opinion or a favourite), then one specific question about "
+                  "what they said (never just \"what about you?\"). But a short remark of a few words gets "
+                  "one or two sentences and no question, even though you usually ask one; a done request "
+                  "needs none."),
 }
 MAX_SENTENCES = {"quiet": 2, "friendly": 3, "chatty": 4, "companion": 5}
 
@@ -479,7 +486,7 @@ class Chat:
         except OSError:
             return ""
         self._awaiting_name = True
-        return "By the way, what should I call you?"
+        return ASK_NAME
 
     def history(self, max_lines: int = 6) -> str:
         """The last few lines of the conversation ("User: ...", "Red: ..."), or "" if it's new.
