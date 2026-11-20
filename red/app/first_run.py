@@ -1,7 +1,8 @@
 """The first-run wizard: the first time Red starts from the installer.
 
-Eight pages: hello (your name, what you do, what you'd like help with: into the profile) · your PC ·
-faster answers or a lighter PC (how long the brain stays loaded, RED_KEEP_LOADED) · microphone · how
+Nine pages: hello (your name, what you do, what you'd like help with: into the profile) · your PC ·
+faster answers or a lighter PC (how long the brain stays loaded, RED_KEEP_LOADED) · brain and ears (the
+model cards, red/app/model_picker.py: the ones that suit this PC are chosen, the user can change them) · microphone · how
 Red listens (RED_MIC_MODE, the dictation key RED_DICTATION_HOTKEY) · who is Red for you (companion
 pick, voice with a ▶ sample, humour, chattiness, temper and a persona) · downloads · done (how to call
 the companion you picked). Nothing is written until Finish, and a setting left at its default isn't
@@ -16,8 +17,8 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import QProcess, QProcessEnvironment, Qt
-from PySide6.QtWidgets import (QComboBox, QLabel, QLineEdit, QPlainTextEdit, QProgressBar, QPushButton,
-                               QVBoxLayout, QWizard, QWizardPage, QHBoxLayout, QFormLayout)
+from PySide6.QtWidgets import (QComboBox, QFrame, QLabel, QLineEdit, QPlainTextEdit, QProgressBar, QPushButton,
+                               QScrollArea, QVBoxLayout, QWizard, QWizardPage, QHBoxLayout, QFormLayout)
 
 from red import companions
 from red.memory import Memory
@@ -26,6 +27,7 @@ from . import env_file
 from .companions_page import (CHATTINESS_LABELS, HUMOUR_LABELS, SAMPLE_LINE, TEMPER_LABELS,
                               default_play, default_voice_preview, save_companion, shipped_companion)
 from .launch import mark_first_run_done
+from .model_picker import ModelPicker
 from .pages import AudioSetupPage, HardwareCheckPage, _hint, _title, voice_label
 
 log = logging.getLogger(__name__)
@@ -215,6 +217,28 @@ class ListeningPage(QWizardPage):
         return self.dictation.currentText().replace(" (recommended)", "")
 
 
+class ModelsPage(QWizardPage):
+    """Brain and ears: the model cards (red/app/model_picker.py), with the one that suits this PC chosen.
+    Only a choice here: the next steps download what was picked, and Finish writes it."""
+
+    def __init__(self, settings, catalog=None):
+        super().__init__()
+        self.setTitle("Brain and ears")
+        layout = QVBoxLayout(self)
+        layout.addWidget(_hint("Red thinks and hears with models that run on this PC. The ones that suit it are "
+                               "picked; change them if you like. Nothing is downloaded until the step after "
+                               "next."))
+        self.picker = ModelPicker(settings, catalog=catalog, downloads=False, prefer_best=True)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setWidget(self.picker)
+        layout.addWidget(scroll)
+
+    def values(self) -> dict[str, str]:
+        return self.picker.values()
+
+
 class PcPage(QWizardPage):
     def __init__(self, hardware, home=None):
         super().__init__()
@@ -339,9 +363,10 @@ class DownloadPage(QWizardPage):
     (`red bench --apply`, red/bench.py: about 20 s, writes the tier and its model), and shows their output.
     A custom `command` (the tests) runs alone unless a `bench_command` is given too."""
 
-    def __init__(self, settings, command=None, bench_command=None):
+    def __init__(self, settings, command=None, bench_command=None, env_provider=None):
         super().__init__()
         self.settings = settings
+        self.env_provider = env_provider or (lambda: {})     # the models picked on the Brain and ears page
         self.setTitle("Download Red's brain and voice")
         if command is None:
             command = [sys.executable, "-m", "red", "--home", str(settings.home), "setup"]
@@ -391,6 +416,8 @@ class DownloadPage(QWizardPage):
         self.process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
         env = QProcessEnvironment.systemEnvironment()
         env.insert("RED_HOME", str(self.settings.home))
+        for key, value in self.env_provider().items():       # setup fetches the picked models
+            env.insert(key, value)
         self.process.setProcessEnvironment(env)
         self.process.readyReadStandardOutput.connect(self._read)
         self.process.finished.connect(self._step_done)
@@ -477,7 +504,7 @@ class DonePage(QWizardPage):
 
 class FirstRunWizard(QWizard):
     def __init__(self, settings, *, hardware=None, devices=None, monitor_factory=None, voice_preview=None,
-                 play=None, download_command=None, bench_command=None, parent=None):
+                 play=None, download_command=None, bench_command=None, model_catalog=None, parent=None):
         super().__init__(parent)
         self.settings = settings
         self.setWindowTitle("Welcome to Red")
@@ -487,14 +514,15 @@ class FirstRunWizard(QWizard):
         self.intro = IntroPage()
         self.pc = PcPage(hardware, settings.home)
         self.light = LightPage(settings)
+        self.models = ModelsPage(settings, model_catalog)
         self.mic = MicPage(settings, devices, monitor_factory)
         self.listening = ListeningPage(settings)
         self.character = CharacterPage(settings, voice_preview or default_voice_preview(settings),
                                        play or default_play)
-        self.downloads = DownloadPage(settings, download_command, bench_command)
+        self.downloads = DownloadPage(settings, download_command, bench_command, env_provider=self.models.values)
         self.done = DonePage()
-        for page in (self.intro, self.pc, self.light, self.mic, self.listening, self.character, self.downloads,
-                     self.done):
+        for page in (self.intro, self.pc, self.light, self.models, self.mic, self.listening, self.character,
+                     self.downloads, self.done):
             self.addPage(page)
         self.applied = False
 
@@ -518,7 +546,7 @@ class FirstRunWizard(QWizard):
         if values:
             env_file.save_values(self.settings, values)
             said.append("microphone")
-        choices = {**self.light.values(), **self.listening.values()}
+        choices = {**self.light.values(), **self.models.values(), **self.listening.values()}
         if choices:
             env_file.save_values(self.settings, choices)
             said.extend(k.removeprefix("RED_").lower().replace("_", " ") for k in choices)

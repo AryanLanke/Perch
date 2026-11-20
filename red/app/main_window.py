@@ -11,11 +11,12 @@ from red.listener import normalize_hotkey
 
 from .env_file import save_values
 from .companions_page import CompanionsPage
+from .model_picker import ModelPicker
 from .pages import (AudioSetupPage, GeneralSettingsPage, HardwareCheckPage, MemoryPage,
                     ModelStatusPage, PluginsPage, VoiceSettingsPage)
 
 _OFF = {"", "off", "none", "0", "no", "false", "disabled"}
-TITLES = ("Hardware Check", "Model Status", "Audio Setup", "Voice Settings", "General Settings",
+TITLES = ("Hardware Check", "Models", "Audio Setup", "Voice Settings", "General Settings",
           "Companions", "Memory", "Plugins")
 
 
@@ -24,7 +25,8 @@ class MainWindow(QMainWindow):
 
     def __init__(self, settings: Settings, *, save=save_values, hardware=None, model_rows=None,
                  devices=None, monitor_factory=None, memory=None, discover_plugins=None,
-                 voice_preview=None, sound_api="default", play=None, parent=None):
+                 voice_preview=None, sound_api="default", play=None, model_catalog=None,
+                 model_download=None, model_remove=None, parent=None):
         super().__init__(parent)
         self.settings = settings
         self._save = save
@@ -45,7 +47,12 @@ class MainWindow(QMainWindow):
 
         self.tabs = QTabWidget()
         self.hardware_page = HardwareCheckPage(hardware=hardware, home=settings.home)
-        self.models_page = ModelStatusPage(settings, model_rows=model_rows)
+        # The model cards read this PC and Ollama: the real app has them; a test that fakes the rows
+        # gets them only by passing its own catalog.
+        picker = None
+        if model_catalog is not None or model_rows is None:
+            picker = ModelPicker(settings, catalog=model_catalog, download=model_download, remove=model_remove)
+        self.models_page = ModelStatusPage(settings, model_rows=model_rows, picker=picker)
         self.audio_page = AudioSetupPage(settings, devices=devices, monitor_factory=monitor_factory)
         self.voice_page = VoiceSettingsPage(settings)
         self.general_page = GeneralSettingsPage(settings)
@@ -76,7 +83,7 @@ class MainWindow(QMainWindow):
 
     def values(self) -> dict[str, str]:
         values: dict[str, str] = {}
-        for page in (self.audio_page, self.voice_page, self.general_page):
+        for page in (self.models_page, self.audio_page, self.voice_page, self.general_page):
             values.update(page.values())
         return values
 

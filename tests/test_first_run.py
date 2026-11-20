@@ -46,10 +46,15 @@ def make_wizard(settings, tmp_path, **kw):
     played = []
     wav = tmp_path / "sample.wav"
     wav.write_bytes(b"RIFF")
+    from red.app import model_cards
+    pc = model_cards.PcFacts("Test GPU", 6.0, 16.0)
     wizard = FirstRunWizard(settings, hardware=lambda: [("CPU", "Test CPU"), ("GPU", "Test GPU"), ("VRAM", "6 GB"),
                                                         ("RAM", "16 GB"), ("Red's pick", "qwen3.5-4b")],
                             devices=lambda: [(0, "Built-in Mic"), (2, "USB Mic")], monitor_factory=Monitor,
-                            voice_preview=lambda v, t: wav, play=played.append, **kw)
+                            voice_preview=lambda v, t: wav, play=played.append,
+                            model_catalog=lambda: (pc, model_cards.catalog(
+                                settings, pc, brain_installed=lambda i: False, ears_installed=lambda i: False)),
+                            **kw)
     wizard.played = played
     return wizard
 
@@ -57,8 +62,8 @@ def make_wizard(settings, tmp_path, **kw):
 def test_the_wizard_has_its_pages_in_order(app, settings, tmp_path):
     w = make_wizard(settings, tmp_path)
     titles = [w.page(i).title() for i in w.pageIds()]
-    assert titles == ["Hello", "Your PC", "Faster answers or a lighter PC?", "Microphone", "How should I listen?",
-                      "Who is Red for you?", "Download Red's brain and voice", "All set"]
+    assert titles == ["Hello", "Your PC", "Faster answers or a lighter PC?", "Brain and ears", "Microphone",
+                      "How should I listen?", "Who is Red for you?", "Download Red's brain and voice", "All set"]
     assert w.character.companion.count() == 5
     assert not w.grab().isNull()
 

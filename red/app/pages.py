@@ -5,7 +5,7 @@ from __future__ import annotations
 from PySide6.QtCore import QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
-                               QListWidget, QListWidgetItem, QPlainTextEdit, QPushButton, QSlider,
+                               QListWidget, QListWidgetItem, QPlainTextEdit, QPushButton, QScrollArea, QSlider,
                                QVBoxLayout, QWidget)
 
 from red import audio as audio_mod
@@ -179,13 +179,27 @@ class HardwareCheckPage(QWidget):
 class ModelStatusPage(QWidget):
     """Which models are on disk, and where to get the ones that aren't."""
 
-    def __init__(self, settings: Settings, *, model_rows=None, parent=None):
+    def __init__(self, settings: Settings, *, model_rows=None, picker=None, parent=None):
         super().__init__(parent)
         self.settings = settings
         self._rows = model_rows or status.model_rows
-        layout = QVBoxLayout(self)
-        layout.addWidget(_title("Model Status"))
-        layout.addWidget(_hint("Every model runs on this PC. Missing ones are one setup away."))
+        self.picker = picker                      # the model cards (red/app/model_picker.py), or None
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        inner = QWidget()
+        layout = QVBoxLayout(inner)
+        scroll.setWidget(inner)
+        outer.addWidget(scroll)
+        layout.addWidget(_title("Models"))
+        layout.addWidget(_hint("Every model runs on this PC. Nothing is downloaded or changed until you press a "
+                               "button on its card." if picker is not None else
+                               "Every model runs on this PC. Missing ones are one setup away."))
+        if picker is not None:
+            layout.addWidget(picker)
+            layout.addWidget(_title("Files on this PC"))
         self.list_layout = QVBoxLayout()
         self.list_layout.setSpacing(8)
         layout.addLayout(self.list_layout)
@@ -196,7 +210,13 @@ class ModelStatusPage(QWidget):
         self.rows: list[tuple[QLabel, QLabel, QLabel]] = []
         self.refresh()
 
+    def values(self) -> dict[str, str]:
+        """The settings the model cards changed (RED_LLM_MODEL, RED_WHISPER_MODEL, RED_WHISPER_DEVICE)."""
+        return self.picker.values() if self.picker is not None else {}
+
     def refresh(self) -> None:
+        if self.picker is not None:
+            self.picker.refresh()
         _clear(self.list_layout)
         self.rows = []
         try:
