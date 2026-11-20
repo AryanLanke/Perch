@@ -105,3 +105,14 @@ def test_well_under_a_millisecond_each():
         match(t)
     per = (time.perf_counter() - start) / len(texts)
     assert per < 0.002                      # measured ~0.05 ms here; generous for slow CI
+
+
+# red.log 2026-11-20 10:32: "Shut it down after 45 minutes, not 3 hours." went to the model, which said
+# "Got it! Shutting down in 45 minutes." and did nothing. Shutdown is still read back before it runs.
+@pytest.mark.parametrize("text, minutes", [
+    ("Shut it down after 45 minutes, not 3 hours.", 45), ("OK, shut down my PC after 45 minutes.", 45),
+    ("Turn off my PC after 3 hours", 180), ("shut down in 2 hours", 120), ("shut down", 0),
+    ("shut this down in an hour", 60),
+])
+def test_a_shutdown_with_a_delay_needs_no_model(text, minutes):
+    assert match(text) == {"tool": "shutdown", "args": {"minutes": minutes}}

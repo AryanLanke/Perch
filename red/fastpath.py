@@ -37,7 +37,7 @@ SITES = {
 _DOMAIN = re.compile(r"(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|io|dev|in|co|ai|app|edu|gov|tv|me)")
 
 # Politeness and Red's name, taken off both ends before matching.
-_LEAD = re.compile(r"^(?:(?:hey|ok|okay|yo)\s+)?(?:red\b[,\s]*)?(?:(?:can|could|would|will) you\s+|"
+_LEAD = re.compile(r"^(?:(?:hey|ok|okay|yo)[,\s]+)?(?:red\b[,\s]*)?(?:(?:can|could|would|will) you\s+|"
                    r"please\s+|just\s+|go ahead and\s+|i want you to\s+)*")
 _TAIL = re.compile(r"(?:\s+(?:for me|please|now|right now|red|real quick|quickly))+$")
 
@@ -96,12 +96,16 @@ _FIXED_RE = [(re.compile(p), c) for p, c in _FIXED]
 # "shut down", "shut down in 2 hours", "restart the pc": the delay is parsed
 # here, so even offline these go straight to the tool (the Executor still
 # confirms, since shutdown and restart are destructive).
-_DELAY_SUFFIX = r"(?:\s+in\s+(.+))?"
+# "in 2 hours", "after 45 minutes", and a correction after it ("after 45 minutes, not 3 hours", red.log
+# 2026-11-20 10:32: it went to the model, which said "Got it!" and did nothing).
+_DELAY_SUFFIX = r"(?:\s+(?:in|after)\s+(.+?))?(?:,?\s+not\s+(?:in\s+|after\s+)?[\w ]+)?"
 _DEVICE = r"(?:the|my|this)\s+(?:pc|computer|laptop|system|machine)"
 _POWER = re.compile(
     r"(?:(?:shut\s?down|shutdown|power\s+off|turn\s+off)(?:\s+" + _DEVICE + r")?"
     r"|shut\s+" + _DEVICE + r"\s+down"
-    r"|turn\s+" + _DEVICE + r"\s+off)" + _DELAY_SUFFIX)
+    r"|turn\s+" + _DEVICE + r"\s+off)" + _DELAY_SUFFIX
+    # "shut it down after 45 minutes": with a delay it's the PC (alone it may be a window: the model decides)
+    + r"|shut\s+(?:it|this)\s+down\s+(?:in|after)\s+(.+?)(?:,?\s+not\s+(?:in\s+|after\s+)?[\w ]+)?")
 _RESTART = re.compile(r"(?:restart|reboot)(?:\s+" + _DEVICE + r")?" + _DELAY_SUFFIX)
 _CANCEL = re.compile(r"cancel(?:\s+the)?\s+(?:shutdown|shut\s?down|restart|reboot)")
 
@@ -438,7 +442,8 @@ def _match(said: str, apps: Callable[[str], bool], folders: Callable[[str], bool
             return {"tool": call["tool"], "args": dict(call["args"])}
     m = _POWER.fullmatch(said)
     if m:
-        minutes = _delay_minutes(m.group(1)) if m.group(1) else 0
+        delay = m.group(1) or m.group(2)
+        minutes = _delay_minutes(delay) if delay else 0
         if minutes is not None:
             return _call("shutdown", minutes=minutes)
     m = _RESTART.fullmatch(said)
