@@ -319,12 +319,21 @@ def test_general_page_shows_the_hotkey_and_overlay(app, settings):
     page = pages.GeneralSettingsPage(settings)
     assert page.hotkey.text() == "Ctrl+Alt+R"
     assert page.overlay.currentData() == "companion"
+    assert page.mic_mode.currentData() == "name"
     page.hotkey.setText("Ctrl+Shift+R")
     page.overlay.setCurrentIndex(page.overlay.findData("card"))
-    assert page.values() == {"RED_HOTKEY": "Ctrl+Shift+R", "RED_OVERLAY": "card",
-                             "RED_CHATTINESS": "friendly"}
+    assert page.values() == {"RED_HOTKEY": "Ctrl+Shift+R", "RED_MIC_MODE": "name",
+                             "RED_OVERLAY": "card", "RED_CHATTINESS": "friendly"}
     page.chattiness.setCurrentIndex(page.chattiness.findData("chatty"))
     assert page.values()["RED_CHATTINESS"] == "chatty"
+
+
+def test_general_page_round_trips_the_listening_mode(app, settings):
+    page = pages.GeneralSettingsPage(replace(settings, mic_mode="button"))
+    assert page.mic_mode.currentData() == "button"
+    assert page.values()["RED_MIC_MODE"] == "button"
+    page.mic_mode.setCurrentIndex(page.mic_mode.findData("name"))
+    assert page.values()["RED_MIC_MODE"] == "name"
 
 
 def test_no_hotkey_shows_as_off(app, settings):
@@ -360,6 +369,7 @@ def test_save_changes_only_what_the_app_owns(app, settings):
     window.voice_page.speed.setValue(125)
     window.general_page.hotkey.setText("Ctrl+Shift+R")
     window.general_page.overlay.setCurrentIndex(window.general_page.overlay.findData("card"))
+    window.general_page.mic_mode.setCurrentIndex(window.general_page.mic_mode.findData("button"))
     window.audio_page.device_combo.setCurrentIndex(window.audio_page.device_combo.findData("2"))
 
     assert window.save() is True
@@ -368,6 +378,7 @@ def test_save_changes_only_what_the_app_owns(app, settings):
     assert "# My own notes" in text and "RED_LLM_MODEL=my-model" in text
     assert "RED_HOTKEY=<ctrl>+<shift>+r" in text            # pynput's form, as Red reads it
     assert "RED_OVERLAY=card" in text
+    assert "RED_MIC_MODE=button" in text
     assert "RED_TTS=piper" in text
     assert "RED_VOICE=af_bella" not in text
     assert "RED_VOICE=af_heart" in text
@@ -388,7 +399,7 @@ def test_saving_twice_does_not_duplicate_keys(app, settings):
     assert window.save() and window.save()
     text = env.read_text(encoding="utf-8")
     for key in ("RED_TTS", "RED_VOICE", "RED_PIPER_VOICE", "RED_VOICE_SPEED",
-                "RED_HOTKEY", "RED_OVERLAY", "RED_MIC_DEVICE"):
+                "RED_HOTKEY", "RED_OVERLAY", "RED_MIC_DEVICE", "RED_MIC_MODE"):
         assert count_key(text, key) == 1, key
 
 

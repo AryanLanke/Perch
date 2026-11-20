@@ -447,7 +447,18 @@ class GeneralSettingsPage(QWidget):
         grid.addWidget(self.hotkey, 0, 1)
         grid.addWidget(_hint("For example Ctrl+Alt+R. Type off to wake Red by voice only."), 1, 1)
 
-        grid.addWidget(QLabel("Overlay"), 2, 0)
+        grid.addWidget(QLabel("Listening"), 2, 0)
+        self.mic_mode = QComboBox()
+        self.mic_mode.addItem("By name: say \"Hey Red\" (default)", "name")
+        self.mic_mode.addItem("Always listening", "always")
+        self.mic_mode.addItem("Only when you click: tap to start, tap to end", "button")
+        index = self.mic_mode.findData(getattr(settings, "mic_mode", "name"))
+        self.mic_mode.setCurrentIndex(index if index >= 0 else 0)
+        grid.addWidget(self.mic_mode, 2, 1)
+        grid.addWidget(_hint("Button mode: press the hotkey or click the microphone button to talk, "
+                             "and again when you're done. A pause never ends it."), 3, 1)
+
+        grid.addWidget(QLabel("Overlay"), 4, 0)
         self.overlay = QComboBox()
         self.overlay.addItem("A companion peeking over the screen edge", "companion")
         self.overlay.addItem("Glow around the screen edges", "glow")
@@ -456,27 +467,27 @@ class GeneralSettingsPage(QWidget):
         self.overlay.addItem("Off", "off")
         index = self.overlay.findData(settings.overlay)
         self.overlay.setCurrentIndex(index if index >= 0 else 0)
-        grid.addWidget(self.overlay, 2, 1)
+        grid.addWidget(self.overlay, 4, 1)
 
-        grid.addWidget(QLabel("Chattiness"), 3, 0)
+        grid.addWidget(QLabel("Chattiness"), 5, 0)
         self.chattiness = QComboBox()
         self.chattiness.addItem("Quiet: only answers", "quiet")
         self.chattiness.addItem("Friendly: says hello (default)", "friendly")
         self.chattiness.addItem("Chatty: hellos and the odd one-liner", "chatty")
         index = self.chattiness.findData(getattr(settings, "chattiness", "friendly"))
         self.chattiness.setCurrentIndex(index if index >= 0 else 1)
-        grid.addWidget(self.chattiness, 3, 1)
+        grid.addWidget(self.chattiness, 5, 1)
         grid.addWidget(_hint("Never meetings, mail or to-dos unless you ask, and never over a "
-                             "full-screen game or app."), 4, 1)
+                             "full-screen game or app."), 6, 1)
 
-        grid.addWidget(QLabel("Personality"), 5, 0, Qt.AlignmentFlag.AlignTop)
+        grid.addWidget(QLabel("Personality"), 7, 0, Qt.AlignmentFlag.AlignTop)
         self.personality = QPlainTextEdit(read_personality(settings.home))
         self.personality.setPlaceholderText(
             "Optional. Tune how Red talks, in your own words: \"Fewer jokes\", "
             "\"Roast my code\", \"Talk like a calm coach\".")
         self.personality.setMaximumHeight(110)
-        grid.addWidget(self.personality, 5, 1)
-        grid.addWidget(_hint(f"Added to Red's own character. Up to {MAX_PERSONALITY} characters."), 6, 1)
+        grid.addWidget(self.personality, 7, 1)
+        grid.addWidget(_hint(f"Added to Red's own character. Up to {MAX_PERSONALITY} characters."), 8, 1)
         grid.setColumnStretch(1, 1)
         layout.addLayout(grid)
         layout.addStretch(1)
@@ -486,6 +497,7 @@ class GeneralSettingsPage(QWidget):
 
     def values(self) -> dict[str, str]:
         return {"RED_HOTKEY": self.hotkey.text().strip() or "off",
+                "RED_MIC_MODE": self.mic_mode.currentData(),
                 "RED_OVERLAY": self.overlay.currentData(),
                 "RED_CHATTINESS": self.chattiness.currentData()}
 

@@ -240,11 +240,13 @@ class Voice:
     mute_sound: Callable[[bool], None] | None = None   # audio.soft_chime: "microphone off/on"
     # red.conversation.play_sound: "start" (rising chime), "end" (falling chime and the zipper), "zip"
     conversation_sound: Callable[[str], None] | None = None
+    # A fresh microphone for the take-back watch (A2g). None (the tests' fakes): no watch.
+    mic_factory: Callable[[], object] | None = None
 
 
 def load_voice(settings: Settings) -> Voice:
     """The real voice parts. Raises ImportError if the voice packages are missing."""
-    from .audio import chime, record_command, soft_chime
+    from .audio import Microphone, chime, record_command, soft_chime
     from .listener import Listener
     from .stt import Transcriber, default_beam
     from .voice_confirm import spoken_ask
@@ -271,6 +273,7 @@ def load_voice(settings: Settings) -> Voice:
         make_ask=spoken_ask,
         mute_sound=soft_chime,
         conversation_sound=functools.partial(_conversation_sound, settings.home),
+        mic_factory=Microphone,
     )
 
 
@@ -375,6 +378,7 @@ class VoiceApp:
         self._turn = threading.RLock()  # one command or reminder at a time
         self._next_question = 0         # which FOLLOW_UP_QUESTIONS comes next
         self._stream: SpeechStream | None = None   # what Red is saying right now, if streamed
+        self._resume_watch = None       # A2g: listening on after a cut, in case you carry on talking
         self._interrupted = False       # "Hey Red" (or the hotkey) while Red was talking
         self._interruptible = False
         # Conversation mode and the zipped mouth (red/conversation.py), shared with the mic button.
@@ -405,12 +409,14 @@ class VoiceApp:
     # --- starting and stopping ------------------------------------------------
 
     def start_listener(self):
-        """Start the hotkey and the wake word. If the wake word can't start, use the hotkey only."""
+        """Start the hotkey and the wake word. If the wake word can't start, use the hotkey only.
+        Button mode (RED_MIC_MODE=button): no wake word at all — the hotkey and the mic button talk."""
         s = self.settings
         model_dir = s.models_dir / "wakeword"
-        if s.wakeword:
+        wakeword = None if s.mic_mode == "button" else s.wakeword
+        if wakeword:
             try:
-                listener = self.voice.listener_factory(self.handle, s.hotkey, s.wakeword,
+                listener = self.voice.listener_factory(self.handle, s.hotkey, wakeword,
                                                        model_dir=model_dir,
                                                        threshold=s.wakeword_threshold,
                                                        **self._mic_kwargs())
@@ -424,7 +430,7 @@ class VoiceApp:
                 # The details (which can name other models) go to red.log only.
                 self.notice = (f"The wake word \"{pretty_wakeword(s.wakeword)}\" isn't available, "
                                "so only the hotkey works. Details are in red.log.")
-        if not s.hotkey:
+        if not s.hotkey and s.mic_mode != "button":
             raise RuntimeError("The hotkey is off and the wake word isn't available, "
                                "so nothing can start Red. Set RED_HOTKEY in .env.")
         listener = self.voice.listener_factory(self.handle, s.hotkey, None, model_dir=model_dir,
@@ -432,6 +438,9 @@ class VoiceApp:
         listener.start()
         self.listener = listener
         self._wire_interrupt(listener)
+        if s.mic_mode == "button":
+            log.info("Startup: button mode — tap to talk, tap again when done (%.1f s after Red started)",
+                     since_start())
         return listener
 
     def _mic_kwargs(self) -> dict:
@@ -488,6 +497,13 @@ class VoiceApp:
                 log.exception("Couldn't change the wake word while speaking")
 
     def ready_text(self) -> str:
+        if self.settings.mic_mode == "button":
+            ways = []
+            if self.listener is not None and getattr(self.listener, "hotkey", None):
+                ways.append(f"press {pretty_hotkey(self.listener.hotkey)}")
+            ways.append("click the microphone button")
+            text = " or ".join(ways)
+            return f"{text[0].upper()}{text[1:]} to talk, and again when you're done."
         ways = []
         if self.listener is not None and getattr(self.listener, "hotkey", None):
             ways.append(f"press {pretty_hotkey(self.listener.hotkey)}")
@@ -526,6 +542,9 @@ class VoiceApp:
         return True
 
     def shutdown(self) -> None:
+        if self._resume_watch is not None:
+            self._resume_watch.expire()
+            self._resume_watch = None
         if self.mic_guard is not None:
             self.mic_guard.stop()
         greeter = getattr(self, "greeter", None)
@@ -848,6 +867,9 @@ class VoiceApp:
         """
         heard: dict = {}
         stats: dict = {}
+        if self._resume_watch is not None:
+            self._resume_watch.expire()     # the previous turn's watch: this recording owns the mic now
+            self._resume_watch = None
         # A2g: an unfinished thought waits longer than a finished sentence — the user's own learned
         # pause (red/pauses.py) when there are enough samples, else RED_UNFINISHED_WAIT.
         unfinished_wait = self.pauses.wait or self.settings.unfinished_wait_seconds
@@ -877,7 +899,11 @@ class VoiceApp:
             # The command's own limit counts from when you start talking, not from the wait.
             kwargs["max_seconds"] = wait + self.settings.max_command_seconds
         kwargs["stop_event"] = self.conversation.stop      # the mic button (zip) stops it at once
-        if self.settings.quick_end_silence_seconds > 0:
+        if self.settings.mic_mode == "button":
+            # Only the second tap ends it, never a pause: no speculative ending, and the quiet spell
+            # is longer than the recording itself, so the endpointer can't cut in.
+            kwargs["silence_seconds"] = kwargs.get("max_seconds", self.settings.max_command_seconds) + 1.0
+        elif self.settings.quick_end_silence_seconds > 0:
             kwargs["is_complete"] = is_complete
             # The endpointer's full wait must reach the unfinished spell, or it would cut in first.
             kwargs["silence_seconds"] = max(self.settings.end_silence_seconds, unfinished_wait)
@@ -893,6 +919,60 @@ class VoiceApp:
         if heard and heard["size"] == getattr(audio, "size", None):
             return audio, heard["text"], stats
         return audio, None, stats
+
+    # --- the take-back watch (A2g) ---------------------------------------------
+
+    def _start_resume_watch(self, audio) -> None:
+        """Hold the mic open a moment after the cut: the pause may have been only a breath mid-thought."""
+        self._resume_watch = None
+        s = self.settings
+        mic_factory = getattr(self.voice, "mic_factory", None)
+        if mic_factory is None or s.mic_mode == "button" or s.take_back_seconds <= 0 or s.cut_log_seconds <= 0:
+            return                              # button mode: the cut is your own tap, nothing to take back
+        from .audio import ResumeWatch
+        try:
+            self._resume_watch = ResumeWatch(
+                audio, mic=mic_factory(), take_back=s.take_back_seconds, hold=s.cut_log_seconds,
+                silence_seconds=s.end_silence_seconds, max_seconds=s.max_command_seconds,
+                on_resume=self._take_back,
+                speaking=lambda: bool(getattr(self.voice.speaker, "speaking", False)),
+                stop_event=self.conversation.stop).start()
+        except Exception:  # noqa: BLE001 - the turn answers without the watch
+            log.exception("Couldn't start the take-back watch")
+
+    def _take_back(self) -> None:
+        """You carried on talking: stop the half reply. Called on the watch's thread, like interrupt()."""
+        stream = self._stream
+        if stream is not None:
+            stream.cancel()
+        try:
+            self.voice.speaker.stop()
+        except Exception:  # noqa: BLE001
+            log.exception("Couldn't stop the half reply")
+
+    def _cut_off(self) -> bool:
+        watch = self._resume_watch
+        return watch is not None and watch.resumed
+
+    def _rejoin(self, tool, *, follow_up: bool, prefix, conversation: bool,
+                drop_chat: bool = False, drop_one: bool = False):
+        """Answer the whole thought, once: wait for the continuation, roll the half exchange out of
+        the histories it reached, and run the turn again on both parts joined. No new watch starts
+        on the rejoin, so this happens at most once."""
+        watch, self._resume_watch = self._resume_watch, None
+        watch.wait(timeout=watch.max_seconds + watch.hold + 2.0)
+        watch.expire()
+        if drop_chat:
+            self.chat.drop_last()
+        if drop_one and self.chat.one is not None:
+            self.chat.one.drop_last()
+        audio = watch.joined()
+        if audio is None:
+            audio = watch.first         # the continuation never came: the first part, answered fresh
+        logging.getLogger("red.commands").info("Cut-off: answering both parts joined (%d samples)",
+                                               getattr(audio, "size", 0))
+        return self._exchange(tool, follow_up=follow_up, prefix=prefix, conversation=conversation,
+                              rejoin=audio)
 
     def _hear(self, audio) -> Heard:
         """The transcript with Whisper's word confidence when the transcriber gives it (hear()), so Red
@@ -954,24 +1034,30 @@ class VoiceApp:
             log.info("Heard %r, understood %r", text, cleaned)
         return cleaned
 
-    def _exchange(self, tool, *, follow_up: bool, prefix=None, conversation: bool = False):
+    def _exchange(self, tool, *, follow_up: bool, prefix=None, conversation: bool = False, rejoin=None):
         """Listen once and answer. Returns (last reply, tool, whether to keep listening).
 
         `prefix`: "Hey Red, open..." said in one breath. You're already talking, so no chime:
         the recording carries on from it, and "Hey Red" is taken off the transcript.
         `conversation`: conversation mode. No chime each turn (the rising one said it), no "I didn't hear
         anything", and a sentence that isn't for Red is let go quietly.
+        `rejoin`: audio of a whole thought whose first half was cut off (A2g). Answer it without
+        recording again, and without another take-back watch: one rejoin at most.
         """
         conv = self.conversation
-        self._state("listening", "Listening...")
-        if not follow_up:
-            self._prime_chat()
-        if prefix is None and not conversation:
-            self.voice.chime()
-        if follow_up or conversation:
-            self._echo_guard()
+        if rejoin is None:
+            self._state("listening", "Listening...")
+            if not follow_up:
+                self._prime_chat()
+            if prefix is None and not conversation:
+                self.voice.chime()
+            if follow_up or conversation:
+                self._echo_guard()
         timer = Timing(self.settings)
-        audio, early, stats = self._record(follow_up, prefix, conversation)
+        if rejoin is not None:
+            audio, early, stats = rejoin, None, {}
+        else:
+            audio, early, stats = self._record(follow_up, prefix, conversation)
         timer.recorded(quick=early is not None, stats=stats)
         if getattr(audio, "size", 0) == 0:
             if conversation and not conv.stop.is_set():
@@ -985,6 +1071,8 @@ class VoiceApp:
             last = "I didn't hear anything. Could you say it again?"
             self._say(last)
             return last, tool, True
+        if rejoin is None:
+            self._start_resume_watch(audio)
         self.mic_level.heard(audio)
         self._state("thinking", "")
         heard = early if early is not None else self._hear(audio)
@@ -1116,6 +1204,7 @@ class VoiceApp:
         self._state("thinking", f"“{text}”")
         one = self._one_call(text)
         talk = self._talk
+        called_one = False              # did this turn go through the one call (its thread to roll back)?
         try:
             plain = talk_only(text, tool, self.settings)
             if one is not None:
@@ -1136,6 +1225,9 @@ class VoiceApp:
             last = "Sorry, I didn't understand that. Could you say it another way?"
             self._say(last)
             return last, tool, True
+        if self._cut_off():
+            # You carried on talking while Red was thinking: nothing said or remembered yet.
+            return self._rejoin(tool, follow_up=follow_up, prefix=prefix, conversation=conversation)
         if steps is not None and len(steps) > 1:
             return self._run_steps(text, steps, timer)
         # Answers and chat are spoken sentence by sentence while the model
@@ -1145,6 +1237,7 @@ class VoiceApp:
         if steps is None:
             try:
                 with speaking_to(stream):
+                    called_one = True
                     understood = one.understand(text, tools=not plain)
             except (RouteError, LLMError) as e:
                 log.warning("Couldn't understand %r: %s", text, e)
@@ -1154,6 +1247,10 @@ class VoiceApp:
                 self._say(last)
                 return last, tool, True
             timer.mark("understand")
+            if self._cut_off():
+                # The half answer may already be streaming: roll it out of both histories.
+                return self._rejoin(tool, follow_up=follow_up, prefix=prefix, conversation=conversation,
+                                    drop_chat=understood.is_talk, drop_one=True)
             if understood.is_talk:
                 said_it = understood.text
                 steps = [(text, Router.talk_route())]
@@ -1191,6 +1288,10 @@ class VoiceApp:
         finally:
             self._allow_interrupt(False)
             self._stream = None
+        if self._cut_off():
+            # You talked over the reply: roll the half exchange back and answer the whole thought.
+            return self._rejoin(tool, follow_up=follow_up, prefix=prefix, conversation=conversation,
+                                drop_chat=True, drop_one=called_one)
         self.executor.last_later = None
         timer.mark("speak")
         timer.log(text, route.tool)
