@@ -451,7 +451,10 @@ class ResumeWatch:
         self._mic = mic if mic is not None else Microphone()
         self._on_resume = on_resume
         self._speaking = speaking
-        self._stop = stop_event if stop_event is not None else threading.Event()
+        # `stop_event` is the conversation's zip: only read here, never set. Setting it would stop
+        # the next recording at once (it shares the event), so expire() sets a halt of our own.
+        self._zip = stop_event
+        self._halt = threading.Event()
         self._done = threading.Event()
         self._thread: threading.Thread | None = None
 
@@ -466,12 +469,15 @@ class ResumeWatch:
 
     def expire(self) -> None:
         """Stop watching (the next recording owns the mic now). Safe to call twice."""
-        self._stop.set()
+        self._halt.set()
         if self._thread is not None:
             self._thread.join(timeout=1.0)
 
     def wait(self, timeout: float | None = None) -> bool:
         return self._done.wait(timeout)
+
+    def _stopped(self) -> bool:
+        return self._halt.is_set() or (self._zip is not None and self._zip.is_set())
 
     def joined(self) -> np.ndarray | None:
         """Both parts as one utterance, or None when you didn't carry on talking."""
@@ -485,7 +491,7 @@ class ResumeWatch:
                 ep = Endpointer(silence_seconds=self.silence_seconds)
                 hold_samples = int(self.hold * SAMPLE_RATE)
                 take_back_samples = int(self.take_back * SAMPLE_RATE)
-                while ep.total < hold_samples and not self._stop.is_set():
+                while ep.total < hold_samples and not self._stopped():
                     ep.speech_factor = (ECHO_SPEECH_FACTOR if self._speaking is not None
                                         and self._speaking() else SPEECH_FACTOR)
                     try:
@@ -502,7 +508,7 @@ class ResumeWatch:
                         self._on_resume()
                     ep.speech_factor = SPEECH_FACTOR    # the half reply is cancelled: normal hearing again
                     limit = ep.start + int(self.max_seconds * SAMPLE_RATE)
-                    while not ended and ep.total < limit and not self._stop.is_set():
+                    while not ended and ep.total < limit and not self._stopped():
                         try:
                             ended = ep.feed(self._mic.read(timeout=0.2))
                         except AudioError:
