@@ -836,6 +836,8 @@ class VoiceApp:
             self._become(name)
 
     def _become(self, name: str) -> None:
+        if name == "assistant":                     # the user's own name for the assistant (A-5): no switch
+            return
         try:
             if name != companions.active_id(self.settings.home):
                 companions.set_active(name, self.settings.home)
@@ -847,6 +849,8 @@ class VoiceApp:
         """(the companions' names, the contacts' names), read once."""
         if self._names is None:
             own = ["red"]
+            if self.settings.assistant_name:
+                own.append(self.settings.assistant_name.lower())     # A-5: "Nova, ..." is for Red too
             contacts: list[str] = []
             try:
                 own += [c.name.lower() for c in companions.load_all(self.settings.home).values()]

@@ -119,6 +119,8 @@ class Settings:
     overlay: str = DEFAULT_OVERLAY
     # Which companion is on screen; None means the last one picked from its menu (or Red).
     companion: str | None = None
+    # The user's own name for the assistant (A-5): it wakes whoever is on duty, like "Hey Red". "": none.
+    assistant_name: str = ""
     companion_size: str = "medium"
     end_silence_seconds: float = DEFAULT_END_SILENCE
     quick_end_silence_seconds: float = DEFAULT_QUICK_END_SILENCE
@@ -338,6 +340,7 @@ def load_settings(home: Path | None = None) -> Settings:
         browser=browser,
         overlay=overlay,
         companion=companion,
+        assistant_name=assistant_name(_env("RED_ASSISTANT_NAME") or ""),
         companion_size=companion_size,
         end_silence_seconds=end_silence,
         quick_end_silence_seconds=quick_end,
@@ -374,6 +377,27 @@ def _keep_loaded() -> str:
     if text and not KEEP_LOADED_RE.fullmatch(text):
         raise ValueError(f"RED_KEEP_LOADED must be always, talking or a time like 15m, got {text!r}")
     return text.replace(" ", "")
+
+
+# Words that can't be a wake name: they're said all the time, or they're already one.
+_NOT_A_NAME = frozenset({
+    "hey", "hi", "hello", "ok", "okay", "yes", "yeah", "no", "the", "you", "me", "my", "and", "but", "stop",
+    "play", "open", "close", "computer", "assistant", "red", "remy", "asha", "bruno", "winston",
+})
+
+
+def assistant_name(raw: str) -> str:
+    """RED_ASSISTANT_NAME as the name to use, or "" when it can't be one.
+
+    One word of letters (a hyphen or apostrophe inside is fine), 2-16 long, not a common word and not
+    a companion's own name. A bad value is ignored, never an error: a name typed in the wizard must
+    not stop Red from starting. Capitalised as a name ("nova" -> "Nova")."""
+    name = " ".join(raw.split())
+    if not re.fullmatch(r"[^\W\d_](?:[^\W\d_]|['-](?=[^\W\d_])){1,15}", name):
+        return ""
+    if name.lower() in _NOT_A_NAME:
+        return ""
+    return name[:1].upper() + name[1:] if name.islower() else name
 
 
 def _seconds(name: str, default: float, low: float, high: float) -> float:

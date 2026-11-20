@@ -264,8 +264,10 @@ class Chat:
                  now: Callable[[], datetime] = datetime.now,
                  personality: Callable[[], str] | None = None, memory=None, learner=None,
                  persona: Callable[[], object] | None = None,
-                 chattiness: Callable[[], str] | None = None, rng: random.Random | None = None):
+                 chattiness: Callable[[], str] | None = None, rng: random.Random | None = None,
+                 also_called: Callable[[], str] | None = None):
         self.llm = llm
+        self.also_called = also_called or (lambda: "")   # the user's own name for the assistant (A-5)
         self._clock = clock
         self._now = now
         self._personality = personality or (lambda: "")
@@ -535,8 +537,10 @@ class Chat:
             personality = ""
         companion = self.companion()
         level = self.level() if companion is not None else None
+        called = self.also_called()
+        also = f"\nThe user may also call you {called}: that's you, answer to it." if called else ""
         return (with_personality(with_persona(base or CHAT_SYSTEM, companion, level), personality)
-                + self._profile())
+                + also + self._profile())
 
     def prime(self) -> None:
         """Have the model read the chat prompt now, while the user is still talking.
@@ -685,7 +689,8 @@ def make_chat(llm, settings, *, learn: bool = True) -> Chat:
             return getattr(settings, "chattiness", "friendly")
         return companions.active(home).chattiness
     chat = Chat(llm, personality=lambda: read_personality(home), memory=memory,
-                persona=lambda: companions.active(home), chattiness=chattiness)
+                persona=lambda: companions.active(home), chattiness=chattiness,
+                also_called=lambda: getattr(settings, "assistant_name", ""))
     chat.learner = Learner(memory, llm, quiet=chat.quiet_for)
     if learn:
         chat.learner.start()

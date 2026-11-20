@@ -101,6 +101,22 @@ def add_names(names: dict[str, tuple[str, ...]]) -> None:
         NAMES[cid] = (exact | words, close)
 
 
+# The id a wake by the user's own name for the assistant (RED_ASSISTANT_NAME, A-5) reports: no companion
+# in particular, so whoever is on duty answers and nobody is switched.
+ASSISTANT = "assistant"
+
+
+def add_assistant_name(name: str) -> None:
+    """The user's own name for the assistant wakes like a companion's ("Hey Nova", "Nova, ...").
+    `name` is already checked (red.config.assistant_name); "" adds nothing."""
+    words = _words(name)
+    if len(words) != 1 or len(words[0]) < 2:
+        return
+    taken = {w for exact, _ in NAMES.values() for w in exact}
+    if words[0] not in taken:
+        NAMES[ASSISTANT] = (frozenset(words), frozenset())
+
+
 def _fold(text: str) -> str:
     """'Rémy' -> 'Remy'."""
     return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
@@ -401,7 +417,13 @@ class HeyRedDetector:
     @classmethod
     def create(cls, model_dir: Path) -> "HeyRedDetector":
         """The real detector. model_dir is RED_HOME\\models\\wakeword; Whisper goes in models\\whisper."""
-        add_names(companion_names(Path(model_dir).parent.parent))    # RED_HOME\models\wakeword -> RED_HOME
+        home = Path(model_dir).parent.parent                           # RED_HOME\models\wakeword -> RED_HOME
+        add_names(companion_names(home))
+        try:
+            from .config import load_settings
+            add_assistant_name(load_settings(home).assistant_name)
+        except Exception:  # noqa: BLE001 - the companions' names still work
+            log.warning("Couldn't read RED_ASSISTANT_NAME for the wake word", exc_info=True)
         whisper = make_wake_transcriber(model_dir)
         whisper.load()
         profile = load_profile(model_dir)
