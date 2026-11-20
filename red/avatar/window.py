@@ -25,10 +25,10 @@ import time
 from pathlib import Path
 from typing import Callable
 
-from . import (FALLBACK, HOVER_LOOKS, MOUTH, SIDE_OF, SIDES, SIZES, TOP_SIDES, SLEEP_AFTER_SECONDS, WINDOW_SETS,
+from . import (DEFAULT_ACCENT, FALLBACK, HOVER_LOOKS, SIDE_OF, SIDES, SIZES, TOP_SIDES, SLEEP_AFTER_SECONDS, WINDOW_SETS,
                Look, MouthMeter, Sprites, available_companions, clip_paths, companion_folder,
                emotion_from_text, frame_for_side, hover_look, kokoro_synthesizer, load_sprites, make_clips,
-               mark_for, meter_speaker, pick_frame, play_clip, side_for)
+               mark_for, meter_speaker, mouth_offset, pick_frame, play_clip, side_for)
 from .. import events
 from . import dialogs, idle
 from ..overlay import STATES, Overlay, _check_state, _clean
@@ -1348,7 +1348,13 @@ def _window_class():
             p.restore()
             head = self.mark_point(self.frame_name) + QPointF(left + dx, top + dy)
             if self.zipped and not self.muted:
-                self._paint_zip(p, head, unit)
+                # the zip rides on the same transform as the picture (scale from the edge, hop, slide)
+                step = mouth_offset(self.prefix, self.frame_name)
+                if step is not None:
+                    size = SIZES[self.size_name]
+                    at = self.mark_point(self.frame_name)
+                    mouth = QPointF(at.x() + step[0] * size, at.y() + step[1] * size)
+                    self._paint_zip(p, self._on_picture(mouth, w, h, left, edge_y, sx, sy, dx, dy), unit, sx)
             mark = mark_for(self.shown) if hasattr(self, "shown") else None
             if mark:
                 self._paint_mark(p, mark, head, now)
@@ -1358,6 +1364,13 @@ def _window_class():
             self._paint_bubbles(p, head, now)
             self._paint_mic_badge(p, QRectF(left + dx, top + dy, w, h), unit)
             p.end()
+
+        def _on_picture(self, point: QPointF, w: float, h: float, left: float, edge_y: float,
+                        sx: float, sy: float, dx: float, dy: float) -> QPointF:
+            """Where a spot of the picture (display pixels from its top left) lands in the window once
+            paintEvent has moved and scaled the picture: the same translate/scale about the edge."""
+            return QPointF(left + w / 2 + dx + sx * (point.x() - w / 2),
+                           edge_y + dy + sy * (point.y() - (0.0 if self.hanging else h)))
 
         def _paint_heart(self, p, head: QPointF, age: float, unit: float) -> None:
             """A small heart that floats off the head and fades (on hover)."""
@@ -1564,19 +1577,21 @@ def _window_class():
             spot = self.badge_spots[prefix]
             return None if spot is None else QPointF(*spot)
 
-        def _paint_zip(self, p, head: QPointF, unit: float) -> None:
-            """A zipped mouth: a little zip across the companion's own mouth, with its pull tab."""
-            dx, dy = MOUTH.get(self.prefix, MOUTH["peek"])
+        def _paint_zip(self, p, c: QPointF, unit: float, sx: float = 1.0) -> None:
+            """A zipped mouth: a little zip across the companion's own mouth (`c`, already on the
+            transformed picture), in the companion's accent colour, with its pull tab."""
             size = SIZES[self.size_name]
-            c = QPointF(head.x() + dx * size, head.y() + dy * size)
-            half, tooth = 0.02 * size, max(1.5, 0.004 * size)
+            half, tooth = 0.02 * size * sx, max(1.5, 0.004 * size)
+            accent = QColor(self.sprites.accent)
+            if not accent.isValid():
+                accent = QColor(DEFAULT_ACCENT)
             p.save()
             p.setPen(QPen(QColor(250, 250, 252, 230), max(3.0, 4.2 * unit), Qt.PenStyle.SolidLine,
                           Qt.PenCapStyle.RoundCap))
             p.drawLine(QPointF(c.x() - half, c.y()), QPointF(c.x() + half, c.y()))       # a light rim
-            p.setPen(QPen(QColor(55, 58, 66), max(1.6, 2.2 * unit), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+            p.setPen(QPen(accent, max(1.6, 2.2 * unit), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
             p.drawLine(QPointF(c.x() - half, c.y()), QPointF(c.x() + half, c.y()))
-            p.setPen(QPen(QColor(55, 58, 66), max(1.0, 1.3 * unit)))
+            p.setPen(QPen(accent.darker(150), max(1.0, 1.3 * unit)))
             steps = 7
             for i in range(steps + 1):                   # the teeth
                 x = c.x() - half + 2 * half * i / steps
@@ -1584,7 +1599,8 @@ def _window_class():
             hang = 5 * tooth                             # the pull tab hangs toward the feet
             tab = QRectF(c.x() + half - 1.5 * tooth, c.y() - tooth * 0.5 - hang if self.hanging else c.y() + tooth * 0.5,
                          3 * tooth, hang)
-            p.setBrush(QColor(200, 170, 70))
+            p.setBrush(accent.lighter(130))
+            p.setPen(QPen(accent.darker(150), max(1.0, 1.3 * unit)))
             p.drawRoundedRect(tab, tooth, tooth)
             p.restore()
 

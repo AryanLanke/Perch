@@ -31,10 +31,11 @@ log = logging.getLogger(__name__)
 # The companions that have a look today. The voice is used for the pickup clips; "red" speaks with
 # RED_VOICE, the others with their own (docs/architecture.md section 4).
 COMPANIONS = {
-    "red": {"name": "Red", "voice": None},
-    "remy": {"name": "Remy", "voice": "af_bella"},
-    "asha": {"name": "Asha", "voice": "af_kore"},
+    "red": {"name": "Red", "voice": None, "accent": "#e5484d"},
+    "remy": {"name": "Remy", "voice": "af_bella", "accent": "#2f8fa6"},
+    "asha": {"name": "Asha", "voice": "af_kore", "accent": "#e0629f"},
 }
+DEFAULT_ACCENT = "#e5484d"       # a companion with no accent of its own (frames.json "accent") wears Red's
 DEFAULT_COMPANION = "red"
 # Display pixels per metre, the same for every frame set: the head is as big on the edge as when carried.
 # 85% of the first sizes (240/300/380): the whole body, carried, was too big for a laptop screen (B3).
@@ -74,6 +75,7 @@ class Sprites:
     frames: dict = field(default_factory=dict)
     name: str = ""
     voice: str | None = None     # the Kokoro voice for its pickup clips; None: Red's voice
+    accent: str = DEFAULT_ACCENT  # the companion's own colour ("#rrggbb"): the zip, and later its cards
 
     def has(self, name: str) -> bool:
         return name in self.frames
@@ -90,7 +92,8 @@ def load_sprites(folder: Path) -> Sprites:
     known = COMPANIONS.get(folder.name, {})
     sprites = Sprites(folder, float(meta["pxPerMetre"]), {},
                       name=meta.get("name") or known.get("name") or folder.name.title(),
-                      voice=meta.get("voice") or known.get("voice"))
+                      voice=meta.get("voice") or known.get("voice"),
+                      accent=meta.get("accent") or known.get("accent") or DEFAULT_ACCENT)
     for set_name, block in meta["sets"].items():
         sprites.sizes[set_name] = tuple(block["size"])
         for f in block["frames"]:
@@ -252,6 +255,24 @@ def hover_look(rng, last: str | None = None) -> str:
 # zipped mouth is drawn there.
 MOUTH = {"peek": (0.0, 0.02), "body": (0.0, 0.02), "cornerR": (-0.015, 0.02), "cornerL": (0.015, 0.02),
          "top": (0.0, -0.02), "topL": (0.015, -0.02), "topR": (-0.015, -0.02)}
+# A head turned or tipped moves the mouth off that spot (measured on Red's peek frames, metres in the peek
+# picture), and a hand, the collar or a laugh hides it: those poses show no zip rather than a wrong one.
+MOUTH_POSE = {"look_left": (-0.035, 0.0), "look_right": (0.04, 0.004), "look_up": (-0.02, -0.012)}
+MOUTH_HIDDEN = {"sleep", "laugh", "laugh_2", "cry", "shy", "yawn", "stretch", "bored"}
+TURNED_OVER = ("top", "topL", "topR")     # the peek picture turned over: its y (and the head's turn) run the other way
+
+
+def mouth_offset(prefix: str, frame_name: str) -> tuple[float, float] | None:
+    """Metres from the head mark to the mouth on this frame (x to the screen's right, y down the picture),
+    or None where the mouth isn't visible (nothing is drawn on it then)."""
+    pose = frame_name.split("_", 1)[1] if "_" in frame_name else ""
+    if pose in MOUTH_HIDDEN:
+        return None
+    dx, dy = MOUTH.get(prefix, MOUTH["peek"])
+    px, py = MOUTH_POSE.get(pose, (0.0, 0.0))
+    if prefix in TURNED_OVER:
+        px, py = -px, -py
+    return dx + px, dy + py
 
 
 # Little marks drawn over the head, anime style, so a feeling reads even at a small size.

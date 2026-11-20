@@ -225,7 +225,7 @@ class AvatarView(Protocol):
 - **Carried:** the window holds everywhere the body can reach while it swings (31° either way) and stretches
   (`carry_box`), so hands and feet are never cut.
 - **The mic button** sits against the body at shoulder height, on the side away from the screen's edge (measured
-  once per frame set from its idle frame). A zipped mouth shows a little zip on the companion's mouth (`MOUTH`).
+  once per frame set from its idle frame). A zipped mouth shows a little zip on the companion's mouth: `mouth_offset(prefix, frame)` gives the spot from the head mark (the set's `MOUTH` step, moved for a turned or tipped head, or `None` where a hand, the collar or a laugh hides it), `_on_picture` carries it through the same scale/hop/slide transform as the picture, and it is drawn in the companion's accent colour (`Sprites.accent`, from `frames.json` or `COMPANIONS`).
 - **Switching** takes about 0.05 s: pictures load when first shown, into a cache shared by all companions, and a
   timer preloads this companion's frames and the other companions' current set and carried frames, 4 at a time.
 - `scripts/avatar_render/check_window.py` draws the real window offscreen and reports these numbers with a sheet

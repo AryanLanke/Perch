@@ -722,6 +722,71 @@ def test_a_zipped_mouth_is_drawn_on_the_mouth(window):
     assert plain != zipped
 
 
+@pytest.mark.parametrize("side", ["edge", "top"])
+def test_the_zip_squashes_and_moves_with_the_picture(window, side):
+    """B-1: the zip is drawn on the picture's own transform (scale from the edge), not only moved by the hop."""
+    import math
+    from PySide6.QtCore import QPointF
+    w = window.window
+    spots = []
+    w._paint_zip = lambda p, c, unit, sx=1.0: spots.append((QPointF(c), sx))
+    w._on_conv("zipped", True)
+    window.clock.t += 10
+    w.anims.clear()
+    w.place(side)
+    w.anims.clear()
+    w.grab()
+    rest, _ = spots[-1]
+    w.animate("land")
+    window.clock.t += 0.05
+    w.grab()
+    squashed, sx = spots[-1]
+    squash = 0.14 * math.exp(-0.05 * 9) * math.cos(0.05 * 22)
+    edge_y = 0.0 if w.hanging else w.height()
+    # the zip's distance from the edge shrinks by the picture's own factor (1 - squash), and it widens by sx
+    assert abs(squashed.y() - edge_y) / abs(rest.y() - edge_y) == pytest.approx(1 - squash, abs=0.002)
+    assert (squashed.y() > rest.y()) == (not w.hanging)
+    assert sx == pytest.approx(1 + squash * 0.6, abs=1e-6)
+    assert squashed.x() == pytest.approx(rest.x(), abs=0.5)
+
+
+def test_the_zip_has_the_companions_accent_and_hides_where_the_mouth_is_covered(window):
+    from red.avatar import mouth_offset
+    w = window.window
+    assert w.sprites.accent == "#e5484d"                      # Red's colour
+    assert mouth_offset("peek", "peek_idle") == (0.0, 0.02)
+    assert mouth_offset("peek", "peek_sleep") is None          # the head is down
+    assert mouth_offset("peek", "peek_laugh") is None          # hands over the mouth
+    left = mouth_offset("peek", "peek_look_left")
+    assert left[0] < -0.02                                     # the head turned: the mouth went with it
+    top_left = mouth_offset("top", "top_look_left")
+    assert top_left[0] > 0.02 and top_left[1] < 0              # turned over: the turn and the nod run the other way
+    drawn = []
+    real = type(w)._paint_zip
+
+    def record(self, p, c, unit, sx=1.0):
+        drawn.append(self.sprites.accent)
+        return real(self, p, c, unit, sx)
+    type(w)._paint_zip = record
+    try:
+        w._on_conv("zipped", True)
+        w.grab()
+    finally:
+        type(w)._paint_zip = real
+    assert drawn and drawn[-1] == "#e5484d"
+
+
+def test_a_companion_can_bring_its_own_accent(tmp_path):
+    folder = make_sprites(tmp_path / "bruno")
+    meta = json.loads((folder / "frames.json").read_text())
+    meta.update(name="Bruno", accent="#33aa55")
+    (folder / "frames.json").write_text(json.dumps(meta))
+    assert load_sprites(folder).accent == "#33aa55"
+    assert load_sprites(make_sprites(tmp_path / "zed")).accent == avatar.DEFAULT_ACCENT   # unknown id: Red's
+    assert load_sprites(make_sprites(tmp_path / "asha")).accent == avatar.COMPANIONS["asha"]["accent"]
+    assert len({c["accent"] for c in avatar.COMPANIONS.values()}) == len(avatar.COMPANIONS)   # each its own
+
+
 def test_switching_companions_is_quick_and_uses_the_cache(app, tmp_path, monkeypatch):
     import time
     from red.avatar import window as win
