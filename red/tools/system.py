@@ -16,6 +16,7 @@ from typing import Callable, ClassVar
 
 from .. import allowlist as _allowlist
 from .. import known_folders as _known
+from .. import power as _power
 from .. import windows as _windows
 from .apps import AppPaths, FoundApp
 from .base import Tool, ToolError
@@ -260,11 +261,17 @@ class _PowerTool(Tool):
             raise ToolError(f"The delay must be between 0 and {MAX_DELAY_MINUTES} minutes.")
         # A new schedule replaces the old one. With nothing scheduled, /a fails; that's fine.
         run_shutdown_exe(self._runner, "/a")
-        result = run_shutdown_exe(self._runner, self._flag, "/t", str(minutes * 60))
+        _power.disarm()
+        # "Now" waits a few seconds when the voice loop can let go of the GPU first (red/power.py, A2h).
+        seconds = _power.delay_for(minutes)
+        result = run_shutdown_exe(self._runner, self._flag, "/t", str(seconds))
         if result.returncode != 0:
             raise ToolError(f"Windows didn't schedule the {self._noun}: {_output(result)}")
         if minutes == 0:
+            if seconds:
+                self.finish_later(lambda: _power.release(self._noun))   # after "Shutting down now." is said
             return f"{self._doing} now."
+        _power.arm(seconds, self._noun)
         return (f"{self._doing} in {format_duration(minutes)}, at {self._clock(minutes)}. "
                 f"Say cancel the {self._noun} to stop it.")
 
@@ -291,6 +298,7 @@ class CancelShutdown(Tool):
 
     def run(self) -> str:
         result = run_shutdown_exe(self._runner, "/a")
+        _power.disarm()
         if result.returncode == 0:
             return "Cancelled. Your PC won't shut down or restart."
         if result.returncode == ERROR_NO_SHUTDOWN_IN_PROGRESS:

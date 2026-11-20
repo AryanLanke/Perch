@@ -668,6 +668,24 @@ class VoiceApp:
         log.info("Gave Whisper's VRAM back with the model's")
         return True
 
+    def let_go(self) -> None:
+        """Windows is about to shut down or restart (red/power.py, A2h): no CUDA work may be under way
+        while it unloads the drivers. The model leaves the GPU (whoever's Ollama it is: the PC is going
+        down) and so does a Whisper there; quitting then stops Red's own Ollama and SearXNG."""
+        unload = getattr(self.router.llm, "unload", None)
+        if unload is not None:
+            try:
+                unload()
+            except Exception:  # noqa: BLE001 - the shutdown goes ahead regardless
+                log.exception("Couldn't unload the model before the shutdown")
+        hold = self.model_hold
+        if hold is not None:
+            hold.loaded = False                   # keep-warm and the learner leave it alone now
+        try:
+            self.free_ears()
+        except Exception:  # noqa: BLE001
+            log.exception("Couldn't free Whisper before the shutdown")
+
     def reload_model(self) -> None:
         """Load the model, then read the one call's prompt into its cache (2 s on the GPU here).
         A Whisper that went with it loads at the same time (3-6 s), on its own thread."""
@@ -1679,12 +1697,21 @@ def _voice_mode(settings: Settings, router: Router, registry, light=None) -> int
                 wire_menu(overlay, app)                                  # talk, reminders, tasks, music...
             except Exception:  # noqa: BLE001 - the companion is only a display
                 log.exception("Couldn't connect the companion to the voice")
+        from . import power
+
+        def let_go() -> None:            # before Windows shuts down (red/power.py, A2h)
+            app.let_go()
+            stop.set()                   # the worker returns, the window closes, Red quits on purpose
+        power.let_go = let_go
         app.run(stop)
 
+    from . import power
     try:
         code = run_with_overlay(worker, style=settings.overlay, settings=settings)
     except KeyboardInterrupt:
         code = 130
+    finally:
+        power.let_go = None
     if code in (0, 130):
         # "Quit Red" or Ctrl+C: on purpose, so the watchdog must not take it for a crash.
         from .background import release_pid
