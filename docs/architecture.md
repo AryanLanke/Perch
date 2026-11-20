@@ -399,6 +399,13 @@ the model's own folder under `models\whisper`. Every card and button has an acce
 9B") for screen readers and automation. The look is `red/ui_theme.py` (colours, one card stylesheet, the
 companion's accent), which the reminder cards and the tile menu will use.
 
+**The assistant's own name (A-5's field, ✅):** the wizard's Hello page ("What do you want to call your assistant?")
+and Settings → General ("Assistant's name") write `RED_ASSISTANT_NAME` to `config\.env`. `assistant_check`
+(`red/app/pages.py`) runs `red.config.assistant_name` as the user types and says either what to say ("Say “Hey
+Nova”, or just “Nova”. Red hears a new name after it restarts.") or why it won't work (one word of letters, not Red,
+a companion's name or a common word). A bad name writes nothing; an unchanged field writes nothing; a cleared one
+empties the key.
+
 **The companion's cards (W5 step 2, ✅):** `red/avatar/dialogs.py` — `ReminderCard`, `TaskCard`, `TodoCard` (the old
 `*_dialog` names still work) — replace the form dialogs. A card opens next to the companion with a tail in its accent
 colour pointing at it, never blocks, goes on Esc and can be dragged. The reminder card has **one** field

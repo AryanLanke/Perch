@@ -28,7 +28,7 @@ from .companions_page import (CHATTINESS_LABELS, HUMOUR_LABELS, SAMPLE_LINE, TEM
                               default_play, default_voice_preview, save_companion, shipped_companion)
 from .launch import mark_first_run_done
 from .model_picker import ModelPicker
-from .pages import AudioSetupPage, HardwareCheckPage, _hint, _title, voice_label
+from .pages import AudioSetupPage, HardwareCheckPage, _hint, _title, assistant_check, voice_label
 
 log = logging.getLogger(__name__)
 
@@ -82,12 +82,31 @@ class IntroPage(QWizardPage):
         self.about = QPlainTextEdit()
         self.about.setPlaceholderText("Anything else you'd like me to know from the start, one thing per line.")
         self.about.setFixedHeight(90)
+        self.assistant = QLineEdit()
+        self.assistant.setPlaceholderText("Optional: Red, or a name of your own, like Nova")
+        self.assistant.setMaxLength(16)
+        self.assistant.setAccessibleName("What do you want to call your assistant")
+        self.assistant_note = _hint("")
+        self.assistant.textChanged.connect(self._show_assistant)
         form.addRow("Your name", self.name)
+        form.addRow("What do you want to call your assistant?", self.assistant)
+        form.addRow("", self.assistant_note)
+        self._show_assistant()
         form.addRow("What do you do?", self.work)
         form.addRow("What would you like help with?", self.help)
         form.addRow("Anything else", self.about)
         layout.addLayout(form)
         layout.addStretch(1)
+
+    def _show_assistant(self) -> None:
+        name, line = assistant_check(self.assistant.text())
+        self.assistant_note.setText(line)
+        self.assistant_note.setStyleSheet("color: #b3261e;" if self.assistant.text().strip() and not name
+                                          else "color: #6b6b6b;")
+
+    def assistant_name(self) -> str:
+        """The name Red will answer to ("" when none was typed, or it can't be used)."""
+        return assistant_check(self.assistant.text())[0]
 
 
 # How long the language model stays loaded after the last words (plan.md 1g). RED_KEEP_LOADED; not
@@ -547,6 +566,8 @@ class FirstRunWizard(QWizard):
             env_file.save_values(self.settings, values)
             said.append("microphone")
         choices = {**self.light.values(), **self.models.values(), **self.listening.values()}
+        if self.intro.assistant_name():                      # a left-alone default writes nothing
+            choices["RED_ASSISTANT_NAME"] = self.intro.assistant_name()
         if choices:
             env_file.save_values(self.settings, choices)
             said.extend(k.removeprefix("RED_").lower().replace("_", " ") for k in choices)

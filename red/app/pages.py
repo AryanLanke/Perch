@@ -54,6 +54,20 @@ def pretty_hotkey(hotkey: str | None) -> str:
                     for part in hotkey.split("+"))
 
 
+def assistant_check(text: str) -> tuple[str, str]:
+    """(the name Red will use or "", what to tell the user) for what was typed in the assistant-name field.
+    Nothing typed is fine (the field is optional); a name Red can't use says why, in plain words."""
+    from red.config import assistant_name
+    typed = " ".join((text or "").split())
+    if not typed:
+        return "", "Optional. Pick a name and “Hey <name>” wakes whoever is on duty, with no switch."
+    name = assistant_name(typed)
+    if name:
+        return name, f"Say “Hey {name}”, or just “{name}”. Red hears a new name after it restarts."
+    return "", ("That won't work as a name: use one word of letters, and not Red, a companion's name "
+                "or a word that comes up all the time.")
+
+
 def voice_label(name: str) -> str:
     hint = VOICE_HINTS.get(name[:2])
     return f"{name} ({hint})" if hint else name
@@ -508,6 +522,19 @@ class GeneralSettingsPage(QWidget):
         self.personality.setMaximumHeight(110)
         grid.addWidget(self.personality, 7, 1)
         grid.addWidget(_hint(f"Added to Red's own character. Up to {MAX_PERSONALITY} characters."), 8, 1)
+
+        grid.addWidget(QLabel("Assistant's name"), 9, 0)
+        self._saved_assistant = getattr(settings, "assistant_name", "") or ""
+        self.assistant = QLineEdit(self._saved_assistant)
+        self.assistant.setPlaceholderText("What do you want to call your assistant?")
+        self.assistant.setMaxLength(16)
+        self.assistant.setAccessibleName("What do you want to call your assistant")
+        grid.addWidget(self.assistant, 9, 1)
+        self.assistant_note = _hint("")
+        self.assistant_note.setAccessibleName("About the assistant's name")
+        grid.addWidget(self.assistant_note, 10, 1)
+        self.assistant.textChanged.connect(self._show_assistant)
+        self._show_assistant()
         grid.setColumnStretch(1, 1)
         layout.addLayout(grid)
         layout.addStretch(1)
@@ -515,11 +542,22 @@ class GeneralSettingsPage(QWidget):
     def personality_text(self) -> str:
         return self.personality.toPlainText().strip()[:MAX_PERSONALITY]
 
+    def _show_assistant(self) -> None:
+        name, line = assistant_check(self.assistant.text())
+        bad = bool(self.assistant.text().strip()) and not name
+        self.assistant_note.setText(line)
+        self.assistant_note.setStyleSheet("color: #b3261e;" if bad else "color: #6b6b6b;")
+
     def values(self) -> dict[str, str]:
-        return {"RED_HOTKEY": self.hotkey.text().strip() or "off",
-                "RED_MIC_MODE": self.mic_mode.currentData(),
-                "RED_OVERLAY": self.overlay.currentData(),
-                "RED_CHATTINESS": self.chattiness.currentData()}
+        values = {"RED_HOTKEY": self.hotkey.text().strip() or "off",
+                  "RED_MIC_MODE": self.mic_mode.currentData(),
+                  "RED_OVERLAY": self.overlay.currentData(),
+                  "RED_CHATTINESS": self.chattiness.currentData()}
+        name, _ = assistant_check(self.assistant.text())
+        typed = bool(self.assistant.text().strip())
+        if (name or not typed) and name != self._saved_assistant:    # a new name, or cleared; a bad one, or no change, writes nothing
+            values["RED_ASSISTANT_NAME"] = name
+        return values
 
 
 class PluginsPage(QWidget):
