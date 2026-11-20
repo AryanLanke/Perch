@@ -105,3 +105,66 @@ def test_startup_folder_is_known(monkeypatch):
     monkeypatch.setenv("APPDATA", "C:\\Users\\me\\AppData\\Roaming")
     assert st.startup_folder() == Path(
         "C:/Users/me/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup")
+
+
+# --- the sign-in task (A2h step 2) --------------------------------------------------------------
+
+class FakeSchtasks:
+    """Stands in for schtasks.exe: remembers whether the task exists. Never the real one."""
+
+    def __init__(self, create_code=0):
+        self.create_code, self.exists, self.calls, self.xml = create_code, False, [], ""
+
+    def __call__(self, argv, **kwargs):
+        assert argv[0] == "schtasks.exe"
+        self.calls.append(argv[1:])
+        code = 0
+        if argv[1] == "/Create":
+            self.xml = Path(argv[argv.index("/XML") + 1]).read_text(encoding="utf-16")
+            code = self.create_code
+            self.exists = self.exists or code == 0
+        elif argv[1] == "/Query":
+            code = 0 if self.exists else 1
+        elif argv[1] == "/Delete":
+            self.exists = False
+        return subprocess.CompletedProcess(argv, code, stdout="", stderr="Access is denied." if code else "")
+
+
+def with_task(folder, tmp_path, schtasks, shortcuts=None):
+    task = st.SignInTask(tmp_path, runner=schtasks, python=lambda: r"D:\RED\.venv\Scripts\pythonw.exe",
+                         workdir=Path("D:/RED/red"), user=lambda: r"PC\me")
+    return st.Startup(tmp_path, folder=lambda: folder, runner=shortcuts or FakePowerShell(),
+                      python=lambda: r"D:\RED\.venv\Scripts\pythonw.exe", workdir=Path("D:/RED/red"),
+                      task=task)
+
+
+def test_on_makes_a_sign_in_task_with_no_delay_and_removes_the_old_shortcuts(folder, tmp_path):
+    folder.mkdir()
+    (folder / st.SHORTCUT_NAME).write_bytes(b"old")
+    (folder / st.HOTKEY_SHORTCUT_NAME).write_bytes(b"old")
+    schtasks = FakeSchtasks()
+    startup = with_task(folder, tmp_path, schtasks)
+    assert "as soon as you sign in" in startup.on()
+    xml = schtasks.xml
+    assert "<LogonTrigger>" in xml and "<Delay>" not in xml and r"<UserId>PC\me</UserId>" in xml
+    assert "<Priority>4</Priority>" in xml and "<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>" in xml
+    assert "<RunLevel>LeastPrivilege</RunLevel>" in xml
+    assert xml.index("background") < xml.index("hotkey")         # Red first, then the watcher
+    assert not (folder / st.SHORTCUT_NAME).exists() and not (folder / st.HOTKEY_SHORTCUT_NAME).exists()
+    assert startup.is_on() and "Task Scheduler" in startup.status()
+
+
+def test_a_refused_task_falls_back_to_the_startup_folder(folder, tmp_path):
+    startup = with_task(folder, tmp_path, FakeSchtasks(create_code=1))
+    said = startup.on()
+    assert "Startup folder instead" in said and "Access is denied" in said
+    assert (folder / st.SHORTCUT_NAME).exists()
+
+
+def test_off_removes_the_task_and_the_shortcuts(folder, tmp_path):
+    schtasks = FakeSchtasks()
+    startup = with_task(folder, tmp_path, schtasks)
+    startup.on()
+    assert startup.off() == "Red won't start at sign-in any more."
+    assert not schtasks.exists and not startup.is_on()
+    assert startup.off() == "Red wasn't set to start at sign-in."

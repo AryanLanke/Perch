@@ -33,7 +33,7 @@ $env:RED_INTEGRATION = "1"; python -m pytest tests\test_integration_llm.py tests
 
 python -m red setup                   # Ollama, the LLM, Whisper, Piper and the wake word; copies the allowlist, repos and contacts examples
 python -m red doctor                  # read-only checks with fixes (red/doctor.py; starts nothing)
-python -m red startup on|off          # sign-in shortcut (red/startup.py); --home sets RED_HOME for one run
+python -m red startup on|off          # start at sign-in (red/startup.py): a Task Scheduler task with no delay, the Startup-folder shortcuts if that fails; --home sets RED_HOME for one run
 python -m red                         # voice loop with the overlay (Ctrl+C quits)
 python -m red --typed                 # typed loop that runs actions
 python -m red --dry-run               # typed loop that only shows tool calls
