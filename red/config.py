@@ -145,6 +145,8 @@ class Settings:
     chat_hotkey: str | None = "<ctrl>+<alt>+<space>"
     summon_hotkey: str | None = "<ctrl>+<alt>+h"          # show the companion (it waves) or hide it
     tray: str | None = "on"                               # the tray icon with the companion's menu
+    # Dictation (red/dictation.py): hold this key and talk, Red types it into the app in front. "off": no.
+    dictation_hotkey: str = "<ctrl>+<cmd>"
     # Plain talk skips the router and goes straight to chat (red/gate.py). RED_CHAT_FIRST=off undoes it.
     chat_first: bool = True
     # Talk and tools in one model call, with the conversation kept in the model's cache
@@ -360,6 +362,7 @@ def load_settings(home: Path | None = None) -> Settings:
         chat_hotkey=_switchable("RED_CHAT_HOTKEY", "<ctrl>+<alt>+<space>"),
         summon_hotkey=_switchable("RED_SUMMON_HOTKEY", "<ctrl>+<alt>+h"),
         tray=_switchable("RED_TRAY", "on"),
+        dictation_hotkey=(_env("RED_DICTATION_HOTKEY") or "<ctrl>+<cmd>").strip(),
         chat_first=(_env("RED_CHAT_FIRST") or "on").lower() not in {"off", "0", "false", "no"},
         one_call=(_env("RED_ONE_CALL") or "on").lower() not in {"off", "0", "false", "no"},
         ask_when_unsure=(_env("RED_ASK_WHEN_UNSURE") or "on").lower() not in {"off", "0", "false", "no"},

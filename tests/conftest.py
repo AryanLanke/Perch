@@ -81,6 +81,9 @@ def _no_real_memory(monkeypatch, tmp_path):
     import red.chat_window
     monkeypatch.setattr(red.chat_window, "attach_chat_window", lambda app: None)   # no window, no hotkey
     monkeypatch.setattr(red.chat_window, "start_hotkey", _no_hotkey)
+    import red.dictation
+    monkeypatch.setattr(red.dictation, "attach_dictation", lambda app: None)   # no keyboard hook
+    monkeypatch.setattr(red.dictation.KeyWatch, "start", lambda self: _no_hotkey(None, None))
 
 
 def _no_hotkey(hotkey, callback):

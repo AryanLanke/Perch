@@ -557,6 +557,12 @@ class VoiceApp:
         idle = getattr(self, "idle", None)
         if idle is not None:
             idle.stop()
+        key = getattr(self, "dictation_key", None)
+        if key is not None:
+            try:
+                key.stop()
+            except Exception:  # noqa: BLE001 - best effort while quitting
+                log.exception("Couldn't stop the dictation key")
         hotkey = getattr(getattr(self, "chat_window", None), "hotkey", None)
         if hotkey is not None:
             try:
@@ -593,6 +599,8 @@ class VoiceApp:
         self.idle = attach_idle(self)           # looks around, grumbles, plays a song (red/idle.py)
         from . import chat_window
         self.chat_window = chat_window.attach_chat_window(self)   # Ctrl+Alt+Space or "open chat"
+        from . import dictation
+        self.dictation_key = dictation.attach_dictation(self)      # hold Ctrl+Win and talk: typed, not answered
         self._keep_cache(stop)
         try:
             while not stop.wait(0.25):

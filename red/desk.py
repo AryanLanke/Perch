@@ -86,6 +86,43 @@ def set_clipboard(text: str) -> None:
         user32.CloseClipboard()
 
 
+def get_clipboard() -> str | None:
+    """The clipboard's text (CF_UNICODETEXT), or None when it holds no text (an image, files) or is busy.
+    Dictation puts it back after pasting."""
+    if sys.platform != "win32":
+        return None
+    import ctypes
+    from ctypes import wintypes
+    user32, kernel32 = ctypes.windll.user32, ctypes.windll.kernel32
+    user32.GetClipboardData.restype = wintypes.HANDLE
+    user32.GetClipboardData.argtypes = [wintypes.UINT]
+    user32.IsClipboardFormatAvailable.argtypes = [wintypes.UINT]
+    kernel32.GlobalLock.restype = ctypes.c_void_p
+    kernel32.GlobalLock.argtypes = [wintypes.HGLOBAL]
+    kernel32.GlobalUnlock.argtypes = [wintypes.HGLOBAL]
+    if not user32.IsClipboardFormatAvailable(13):
+        return None
+    for _ in range(10):
+        if user32.OpenClipboard(None):
+            break
+        time.sleep(0.05)
+    else:
+        return None
+    try:
+        handle = user32.GetClipboardData(13)
+        if not handle:
+            return None
+        pointer = kernel32.GlobalLock(handle)
+        if not pointer:
+            return None
+        try:
+            return ctypes.wstring_at(pointer)
+        finally:
+            kernel32.GlobalUnlock(handle)
+    finally:
+        user32.CloseClipboard()
+
+
 def _desktop():
     from .windows import Win32Desktop
     return Win32Desktop()
