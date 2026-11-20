@@ -399,6 +399,18 @@ the model's own folder under `models\whisper`. Every card and button has an acce
 9B") for screen readers and automation. The look is `red/ui_theme.py` (colours, one card stylesheet, the
 companion's accent), which the reminder cards and the tile menu will use.
 
+**System Check, one window, and what a Save changes (W5 step 4, ✅):** the Settings window has a **System Check**
+tab (`red/app/system_check.py`): "Red is running" (pid file and a live process) followed by everything
+`red/doctor.py` finds, problems first, then warnings, then what is fine, each with its fix; it only looks, runs off
+the screen's thread the first time the tab is opened, and every row has an accessible name. **One window at a
+time** (`red/app/single.py`): the first copy of the app (or the wizard) listens on a named pipe for this RED_HOME
+(`QLocalServer`, this user only); a second launch connects, says "show", waits for the "ok" and exits, and the first
+brings its window to the front (checked across two real processes). **What applies live:** all of
+`config\.env` is read when Red starts, so the Save line now names exactly what changed ("Red uses the new hotkey,
+voice after it restarts") and says the companion's look, size and place (`cache/companion.json`, which the running
+companion watches) apply at once. Making `.env` settings apply to a running Red needs a reload in Red's core (track
+A: a settings watcher); the app side is ready to say so.
+
 **The assistant's own name (A-5's field, ✅):** the wizard's Hello page ("What do you want to call your assistant?")
 and Settings → General ("Assistant's name") write `RED_ASSISTANT_NAME` to `config\.env`. `assistant_check`
 (`red/app/pages.py`) runs `red.config.assistant_name` as the user types and says either what to say ("Say “Hey

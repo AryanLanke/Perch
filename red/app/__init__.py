@@ -26,8 +26,26 @@ def main(settings=None, *, run: Callable | None = None) -> int:
         from red.config import load_settings
         settings = load_settings()
     app = QApplication.instance() or QApplication(sys.argv[:1])
-    window = MainWindow(settings)
     if run is not None:
-        return run(window)
+        return run(MainWindow(settings))
+    from .single import SingleInstance
+    opened: list = []
+    single = SingleInstance(settings.home, lambda: opened and show_window(opened[0]))
+    if not single.claim():                         # one is open already: it was told to come to the front
+        print("Red's settings are already open; brought them to the front.")
+        return 0
+    window = MainWindow(settings)
+    opened.append(window)
     window.show()
-    return app.exec()
+    code = app.exec()
+    single.close()
+    return code
+
+
+def show_window(window) -> None:
+    """Bring an open app window to the front, un-minimised."""
+    from PySide6.QtCore import Qt
+    window.setWindowState(window.windowState() & ~Qt.WindowState.WindowMinimized | Qt.WindowState.WindowActive)
+    window.show()
+    window.raise_()
+    window.activateWindow()

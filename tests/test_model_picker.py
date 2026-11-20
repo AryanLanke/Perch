@@ -236,7 +236,7 @@ def test_the_settings_window_has_the_picker_and_saves_the_choice(app, settings, 
                         hardware=lambda: [], model_rows=lambda s: [], devices=lambda: [],
                         model_catalog=backend.catalog, model_download=backend.download, model_remove=backend.remove)
     page = window.models_page
-    assert page.picker is not None and window.tabs.tabText(1) == "Models"
+    assert page.picker is not None and window.tabs.tabText(2) == "Models"
     page.picker.buttons["brain:qwen3.5-9b"]["use"].click()
     assert window.values()["RED_LLM_MODEL"] == "qwen3.5-9b"
     assert window.save()

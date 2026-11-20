@@ -40,6 +40,16 @@ def mark_first_run_done(home: Path, **details) -> Path:
     return path
 
 
+def _claim_window(home):
+    """One wizard at a time: the listener to keep alive while it runs, or False when another copy answered."""
+    from PySide6.QtWidgets import QApplication
+
+    from .single import SingleInstance, raise_any
+    QApplication.instance() or QApplication(sys.argv[:1])
+    single = SingleInstance(home, raise_any)
+    return single if single.claim() else False
+
+
 def main(argv: list[str] | None = None, *, wizard: Callable | None = None, start: Callable | None = None,
          running: Callable | None = None, open_settings: Callable | None = None) -> int:
     root = install_root()
@@ -50,10 +60,16 @@ def main(argv: list[str] | None = None, *, wizard: Callable | None = None, start
     settings = load_settings()
     home = settings.home
     if not first_run_done(home):
+        keep = None
         if wizard is None:
             from .first_run import run_wizard as wizard
+            keep = _claim_window(home)
+            if keep is False:
+                return 0                   # the wizard is open already: it was told to come to the front
         if not wizard(settings):
             return 0                       # closed without finishing: nothing is started, it asks again next time
+        if keep:
+            keep.close()
     pid = background.read_pid(home)
     is_on = (running or (lambda: pid is not None and background.is_running(pid)))()
     if not is_on:
