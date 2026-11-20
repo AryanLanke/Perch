@@ -375,3 +375,32 @@ def test_a_checked_phrase_logs_no_skip(caplog):
     det, _, _ = make()
     run(det, noise(1.0), tone(0.7), noise(1.0))
     assert skips(caplog) == []
+
+
+# --- A-3 (2026-11-20): a name first with no comma, when the next word is said *to* someone ----------
+# red.log 09:45: "Remy switched" and "Asa switch to ring" scored 0 and nothing woke.
+
+@pytest.mark.parametrize("heard, who", [
+    ("Remy switched", "remy"), ("Asa switch to ring", "asha"), ("Remy switch to Red", "remy"),
+    ("Asha what's the time", "asha"), ("Red open YouTube", "red"), ("Red can you hear me", "red"),
+    ("Raid, open YouTube", "red"), ("Raid", "red"), ("Rami", "remy"), ("Remi play something", "remy"),
+    ("Asha, switch to Remy.", "asha"),
+])
+def test_a_name_first_with_a_word_said_to_someone_wakes(heard, who):
+    from red.wakeword import match_wake
+    score, name, _ = match_wake(heard, head=len(heard.split()) > 2)
+    assert score >= 0.5 and name == who
+
+
+@pytest.mark.parametrize("heard", [
+    "Red is my favourite colour", "Red and blue", "Remy said hi to me", "Asha was here", "Read open",
+    "Rad, what a game", "Usha", "Usha what's up", "Red wine please", "Raid the fridge",
+    "Asia switch", "read what you wrote",
+])
+def test_talk_about_a_name_or_a_common_word_still_does_not_wake(heard):
+    assert match_score(heard, head=len(heard.split()) > 2) < 0.5
+
+
+def test_a_bare_name_with_a_command_is_stripped_to_the_command():
+    assert strip_wake_phrase("Remy switch to Red.") == "switch to Red."
+    assert strip_wake_phrase("Asa switch to ring") == "switch to ring"

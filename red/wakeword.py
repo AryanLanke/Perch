@@ -73,6 +73,24 @@ NAMES: dict[str, tuple[frozenset[str], frozenset[str]]] = {
 }
 NAME_ALONE_SCORE = 0.6      # "Red." said on its own (a quiet "Hey Red" whose "Hey" was lost)
 NAME_FIRST_SCORE = 0.75     # "Red, open YouTube": the name, set off by a comma, at the start
+NAME_CLOSE_FIRST_SCORE = 0.6   # "Asa switch to Remy": a close spelling, then a word said to someone
+
+# A name with no comma after it still calls the companion when the next word is one you say *to*
+# someone (red.log 2026-11-20: "Remy switched", "Asa switch to ring" scored 0). A name followed by
+# "is", "was", "and" is talk about it ("Red is my favourite colour") and doesn't count.
+ADDRESS_NEXT = frozenset({
+    "switch", "open", "play", "close", "stop", "pause", "resume", "skip", "mute", "unmute", "start",
+    "can", "could", "would", "will", "what", "what's", "whats", "how", "who", "where", "why", "when",
+    "tell", "show", "turn", "set", "remind", "search", "look", "find", "give", "put", "call", "write",
+    "type", "are", "do", "did", "please", "hey", "hi", "hello", "help", "listen", "come", "wake",
+    "minimize", "minimise", "maximize", "snap", "go", "take", "check", "make", "let's", "lets", "you",
+    "volume", "lock", "send", "read", "say", "sing", "talk", "wait", "hold", "hide", "move", "change",
+})
+# Spellings of a name that count on their own or first in a sentence, though not exactly the name.
+# Never everyday words: Red's "read", "rad" and "rid" only count after "hey".
+NAME_ALONE_CLOSE = {"red": frozenset({"raid", "redd", "rhed"}),
+                    "remy": frozenset({"rami", "ramy", "remie", "remey", "reemy", "rammy"}),
+                    "asha": frozenset({"asa", "aasha", "ashah", "ashaa"})}   # not "usha": a common name
 
 
 def add_names(names: dict[str, tuple[str, ...]]) -> None:
@@ -207,13 +225,27 @@ def match_wake(text: str, personal: frozenset[str] = frozenset(), head: bool = F
 def _name_first(text: str, words: list[str]) -> tuple[float, str, int] | None:
     """"Red." alone, or "Asha, what's up?": a companion's name (exactly) said first, on its own."""
     found = name_of(words[0], close=False)
+    close = found is None
+    if close:
+        found = next(((cid, 0.6) for cid, near in NAME_ALONE_CLOSE.items() if words[0] in near), None)
     if found is None:
         return None
     if len(words) == 1:
         return NAME_ALONE_SCORE, found[0], 1
-    if _separated_after_one_word(text):
+    if _addressed(words[1]):
+        return (NAME_CLOSE_FIRST_SCORE if close else NAME_FIRST_SCORE), found[0], 1
+    if not close and _separated_after_one_word(text):
         return NAME_FIRST_SCORE, found[0], 1
     return None
+
+
+def _addressed(word: str) -> bool:
+    """Is this a word said *to* someone, right after their name? ("switched" and "opens" count too.)"""
+    stems = {word}
+    for end in ("ed", "es", "s", "ing"):
+        if word.endswith(end) and len(word) > len(end) + 2:
+            stems.add(word[:-len(end)])
+    return bool(stems & ADDRESS_NEXT)
 
 
 def _standard_score(words: list[str]) -> tuple[float, str, int]:
