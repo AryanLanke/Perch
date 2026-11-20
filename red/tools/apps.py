@@ -32,7 +32,7 @@ KNOWN_APPS: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
     ("VS Code", ("code.exe",), ("vs code", "vscode", "visual studio code", "code")),
     ("Paint", ("mspaint.exe",), ("paint", "ms paint")),
     ("Snipping Tool", ("snippingtool.exe",), ("snipping tool",)),
-    ("Terminal", ("wt.exe",), ("terminal", "windows terminal")),
+    ("Terminal", ("wt.exe", "windowsterminal.exe"), ("terminal", "windows terminal")),
     ("VLC", ("vlc.exe",), ("vlc", "vlc player", "vlc media player")),
     ("Windows Media Player", ("wmplayer.exe",), ("windows media player", "media player")),
     ("WinRAR", ("winrar.exe",), ("winrar",)),

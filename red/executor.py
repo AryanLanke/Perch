@@ -87,7 +87,15 @@ class Executor:
         tool = self.registry.get(route.tool)
 
         confirmed = None
-        if route.destructive or tool.destructive:
+        # A tool may be destructive for some arguments only (typing into a terminal, where Enter runs
+        # it): `destructive_for` can add a question, never take one away.
+        per_call = getattr(tool, "destructive_for", None)
+        try:
+            risky = bool(per_call(**route.args)) if callable(per_call) else False
+        except Exception:  # noqa: BLE001 - unsure: ask
+            log.exception("destructive_for() failed for %s", route.tool)
+            risky = True
+        if route.destructive or tool.destructive or risky:
             # A tool can check its arguments first (a mail to someone Red has no
             # address for), so Red doesn't ask "Send?" for something it can't do.
             prepare = getattr(tool, "prepare", None)

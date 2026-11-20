@@ -18,6 +18,7 @@ from .system import CancelShutdown, OpenApp, OpenFolder, Restart, Shutdown
 from .watch import CancelWatch, NotifyWhenDone, Watchers
 from .web import OpenUrl, WebSearch
 from .window import WindowTool
+from .hands import PressKeys, TypeInto
 from .youtube import PlayOnline
 
 
@@ -37,7 +38,7 @@ def default_registry(google: bool | None = None, plugins: bool | None = None,
         FindFile(), OpenFoundFile(), ComposeMail(),
         Shutdown(), Restart(), CancelShutdown(), SleepPC(), LockPC(),
         PlayOnline(), StopMedia(), PauseMedia(), ResumeMedia(), NextMedia(), PreviousTrack(),
-        Volume(), WindowTool(), OpenSettings(), TellStatus(), TakeScreenshot(), EmptyRecycleBin(),
+        Volume(), WindowTool(), TypeInto(), PressKeys(), OpenSettings(), TellStatus(), TakeScreenshot(), EmptyRecycleBin(),
         SetTimer(), SetReminder(), ListReminders(), CancelReminder(),
         NotifyWhenDone(watchers), CancelWatch(watchers),
         CheckRepos(),
