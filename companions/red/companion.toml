@@ -3,7 +3,7 @@
 id = "red"
 name = "Red"
 wake = ["hey red"]
-aliases = ["redd"]                       # how speech-to-text mishears the name (red/companions.py match_name)
+aliases = ["redd", "raid"]                     # how speech-to-text mishears the name (red/companions.py match_name)
 tagline = "Dry and blunt: do this, skip that. Picks music by the bassline. Gets annoyed fast when ignored."
 hello = "Red here. What do you need?"
 # Said only when a look-up takes over 2 seconds (red/tools/online.py); never "I'm searching".

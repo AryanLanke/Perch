@@ -467,6 +467,12 @@ def switch_target(said: str, home: Path | str | None = None, shipped: Path | Non
     text = " ".join(said.lower().replace(",", " ").split())
     m = _SWITCH.match(text)
     if not m:
+        # "Remy, switch to Red" in a follow-up or conversation turn: nothing took the caller's name off
+        # (the wake does that only for a wake), so look past a companion's name said first (A-4).
+        first, _, rest = text.partition(" ")
+        if rest and match_name(first, home, shipped, fuzzy=False) is not None:
+            m = _SWITCH.match(rest)
+    if not m:
         return None
     who = m.group("who").strip(" '")
     who = re.sub(r"^(?:back to |to )", "", who)

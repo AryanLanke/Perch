@@ -88,6 +88,9 @@ EXAMPLE_CONTACTS = REPO_ROOT / "contacts.example.toml"
 # Lines of the conversation the router sees, to understand "that series".
 CONTEXT_LINES = 4
 
+# "Remy, switch to Red" heard by the wake check (A-4): the caller's own switch waits for the command.
+_SWITCH_WORD = re.compile(r"\b(?:switch\w*|swap\w*|change\w*|talk to|bring\w*)", re.IGNORECASE)
+
 # Tools that tell you something. After their answer Red asks if you want
 # more and keeps listening; after an action it goes quiet.
 INFO_TOOLS = frozenset({"answer", "look_up", "weather", "news", "describe_screen"})
@@ -379,6 +382,7 @@ class VoiceApp:
         self._next_question = 0         # which FOLLOW_UP_QUESTIONS comes next
         self._stream: SpeechStream | None = None   # what Red is saying right now, if streamed
         self._resume_watch = None       # A2g: listening on after a cut, in case you carry on talking
+        self._called = ""                # A-4: who "Remy, switch to Red" called, until the command is heard
         self._interrupted = False       # "Hey Red" (or the hotkey) while Red was talking
         self._interruptible = False
         # Conversation mode and the zipped mouth (red/conversation.py), shared with the mic button.
@@ -812,10 +816,26 @@ class VoiceApp:
         return conv.active
 
     def _switch_to_called(self) -> None:
-        """Woken as "Hey Asha" (or "Remy, ..."): that companion takes over."""
+        """Woken as "Hey Asha" (or "Remy, ..."): that companion takes over.
+
+        "Remy, switch to Red" (A-4): the wake heard a switch word after the name, so the caller waits
+        until the command is heard (`_settle_called`); the command's own switch is then the only handover."""
         name = getattr(self.listener, "wake_name", "") or ""
+        self._called = ""
         if not name:
             return
+        if _SWITCH_WORD.search(getattr(self.listener, "wake_text", "") or ""):
+            self._called = name
+            return
+        self._become(name)
+
+    def _settle_called(self, text: str) -> None:
+        """The command after "Remy, ..." is heard: Remy takes over unless the command switches anyway."""
+        name, self._called = self._called, ""
+        if name and companions.switch_target(text, self.settings.home) is None:
+            self._become(name)
+
+    def _become(self, name: str) -> None:
         try:
             if name != companions.active_id(self.settings.home):
                 companions.set_active(name, self.settings.home)
@@ -1084,6 +1104,8 @@ class VoiceApp:
             if not text:
                 # Only "Hey Red" after all: ask for the command the usual way.
                 return self._exchange(tool, follow_up=follow_up)
+        if self._called:
+            self._settle_called(text)
         if not text:
             if conversation or conv.stop.is_set():
                 return "", tool, conversation

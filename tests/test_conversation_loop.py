@@ -135,3 +135,45 @@ def test_waking_by_a_companion_name_switches_to_it(world, monkeypatch):
     app.listener.take_wake_audio = lambda: None
     app.handle("wakeword")
     assert switched == ["asha"]
+
+
+# --- A-4 (2026-11-20): "Remy, switch to Red" ------------------------------------------------------
+
+def _called_app(world, monkeypatch, texts, wake_text, wake_name="remy"):
+    from red import companions
+    script = Script("speech", None)
+    app, speaker, overlay, out = conv_app(world, monkeypatch, texts, script)
+    switched, active = [], ["asha"]
+
+    def set_active(cid, home=None):
+        switched.append(cid)
+        active[0] = cid
+        return companions.load(cid, home)
+    monkeypatch.setattr(companions, "set_active", set_active)
+    monkeypatch.setattr(companions, "active_id", lambda home=None: active[0])
+    app.listener = FakeListener(app.handle, "<ctrl>+<alt>+r")
+    app.listener.wake_name, app.listener.wake_text = wake_name, wake_text
+    app.listener.take_wake_audio = lambda: None
+    return app, speaker, switched
+
+
+def test_remy_switch_to_red_is_one_handover_straight_to_red(world, monkeypatch):
+    app, speaker, switched = _called_app(world, monkeypatch, ["Switch to Red."], "Remy switched")
+    app.handle("wakeword")
+    assert switched == ["red"]                     # Remy never came out first
+
+
+def test_the_caller_still_comes_when_the_command_is_not_a_switch(world, monkeypatch):
+    app, speaker, switched = _called_app(world, monkeypatch, ["Open my downloads."], "Remy, change the")
+    app.handle("wakeword")
+    assert switched == ["remy"]
+    assert speaker.said[0] == "Opening Downloads."
+
+
+def test_a_name_first_in_a_follow_up_still_switches():
+    from red import companions
+    assert companions.switch_target("Remy, switch to Red.") == "red"
+    assert companions.switch_target("Asha switch to Remy") == "remy"
+    assert companions.switch_target("switch to Asa") == "asha"
+    assert companions.switch_target("Remy said switch to Red") is None
+    assert companions.switch_target("Red is great") is None

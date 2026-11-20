@@ -208,6 +208,7 @@ class Listener:
         self.wake_audio = None
         # Which companion the last wake word called ("red", "asha"...; "" for the hotkey).
         self.wake_name = ""
+        self.wake_text = ""               # what the wake check heard ("Remy, switch to Red")
         # The hotkey's job when set: conversation mode on or off (VoiceApp.toggle_conversation). Called on
         # a thread of its own. None: the hotkey starts one command, as before.
         self.on_hotkey: Callable[[], None] | None = None
@@ -421,6 +422,7 @@ class Listener:
                                 # "Hey Red, open YouTube" in one breath: the command's start.
                                 self.wake_audio = getattr(detector, "command_audio", None)
                                 self.wake_name = getattr(detector, "last_name", "") or ""
+                                self.wake_text = getattr(detector, "last_text", "") or ""
                             self._fire("wakeword")
                 failures = 0
                 self.last_error = None
