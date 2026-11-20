@@ -65,8 +65,8 @@ DEFAULT_CONVERSATION_IDLE = 60.0
 DEFAULT_UNFINISHED_WAIT = 2.5
 # After Red decides you finished, it keeps the mic open this long; if you carry on talking within
 # RED_TAKE_BACK_SECONDS it stops its half-reply and answers the whole thought (red/audio.py ResumeWatch).
-DEFAULT_CUT_LOG_SECONDS = 2.0
-DEFAULT_TAKE_BACK_SECONDS = 1.5
+DEFAULT_CUT_LOG_SECONDS = 3.0
+DEFAULT_TAKE_BACK_SECONDS = 2.5        # 1.5 missed every 2 s pause (scripts/cutoff_check.py, 2026-11-20)
 # How Red listens: "name" (say Hey Red), "always" (no name on screen) or "button" (tap to talk, tap
 # to finish; nothing ends on a pause). RED_MIC_MODE; the wizard writes it, the listener reads it.
 MIC_MODES = ("name", "always", "button")

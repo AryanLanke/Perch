@@ -116,8 +116,8 @@ def clean_a2g(monkeypatch):
 def test_never_cut_off_defaults(tmp_path, clean_a2g):
     s = load_settings(tmp_path)
     assert s.unfinished_wait_seconds == 2.5
-    assert s.take_back_seconds == 1.5
-    assert s.cut_log_seconds == 2.0
+    assert s.take_back_seconds == 2.5
+    assert s.cut_log_seconds == 3.0
     assert s.pause_learning is True
     assert s.mic_mode == "name"
 
