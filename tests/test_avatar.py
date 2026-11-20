@@ -1098,6 +1098,10 @@ def test_a_cut_frame_is_replaced_by_a_whole_one(tmp_path):
     assert avatar.uncut(sprites, "peek_wave_2") == "peek_wave_1"        # the same movement, a whole frame
     assert avatar.uncut(sprites, "peek_stretch") == "peek_idle"          # nothing like it: the idle frame
     assert avatar.uncut(sprites, "peek_nothing") == "peek_nothing"
+    carried = load_sprites(flag_frames(make_sprites(tmp_path / "carried"), {"body_drag_fun"}))
+    assert avatar.uncut(carried, "body_drag_fun") == "body_drag_1"        # a body has no idle frame: its first pose
+    assert avatar.uncut(load_sprites(flag_frames(make_sprites(tmp_path / "all"), {"peek_idle", "peek_stretch"})),
+                        "peek_stretch") == "peek_stretch"                  # nothing whole to put there: it is left
 
 
 def test_the_window_never_shows_a_cut_frame_nor_starts_an_idle_action_that_needs_one(window, tmp_path, monkeypatch):

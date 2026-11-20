@@ -118,8 +118,10 @@ def uncut(sprites: Sprites, name: str) -> str:
             sibling = sprites.frames.get(f"{stem}_{other}")
             if sibling is not None and not sibling.cut:
                 return sibling.name
-    idle = f"{frame.set}_idle"
-    return idle if idle in sprites.frames else name
+    for fallback in (f"{frame.set}_idle", f"{frame.set}_drag_1"):      # a carried body has no idle: its first pose
+        if fallback in sprites.frames and not sprites.frames[fallback].cut:
+            return fallback
+    return name
 
 
 def available_companions(models_dir: Path) -> dict[str, str]:

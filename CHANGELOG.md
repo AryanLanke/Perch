@@ -2,6 +2,31 @@
 
 All notable changes to Red are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+Everything since the draft below; the companion, the app and the way Red looks and feels.
+
+### Added
+- **Model picker.** Settings → Models and a new "Brain and ears" wizard step show this PC in one line and a card for
+  every language and speech model: its size, what it adds in plain words, how well it fits this PC, how fast it is.
+  Download, Use this and Remove are explicit; nothing is downloaded or removed until you press it.
+- **Cards instead of forms.** Setting a reminder is one field ("drink water in 10 minutes"), time chips, a live
+  preview and two taps. The task and to-do cards and the right-click menu are in the same look, in the companion's
+  own colour, with a tail pointing at it. The right-click menu is grouped tiles; every action is still there.
+- **Your own name for your assistant:** a field in the wizard and in Settings (`RED_ASSISTANT_NAME`), checked as you type.
+- **System Check** tab: is Red running, and does everything it needs work, with fixes. **One Red app window at a
+  time:** opening it again shows the open one. Saving says exactly which settings need Red to restart.
+- **Tuck away** (right-click): the companion shrinks to a thin bar at its edge; resting the mouse on it, a click, its
+  name or "Hey Red" brings it back.
+- **The companion stays anywhere on the left and right edges**, at the height you drop it (saved), instead of snapping
+  to a corner.
+
+### Fixed
+- The zipped mouth moves and squashes with the character, sits on the mouth when the head turns, hides where a hand
+  covers it, and is drawn in the companion's colour.
+- A hand never runs off the edge of a picture: frames with a cut hand are replaced by a whole one, and a big head
+  move between two frames blends instead of jumping.
+
 ## [0.1.0] - unreleased (draft)
 
 The first version of Red: a local voice and action assistant for Windows 11. Everything runs on your PC, with no cloud model.

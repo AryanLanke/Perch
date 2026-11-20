@@ -198,6 +198,7 @@ class ModelStatusPage(QWidget):
         self.settings = settings
         self._rows = model_rows or status.model_rows
         self.picker = picker                      # the model cards (red/app/model_picker.py), or None
+        self._picker_ready = False
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         scroll = QScrollArea()
@@ -229,8 +230,9 @@ class ModelStatusPage(QWidget):
         return self.picker.values() if self.picker is not None else {}
 
     def refresh(self) -> None:
-        if self.picker is not None:
-            self.picker.refresh()
+        if self.picker is not None and self._picker_ready:
+            self.picker.refresh()                 # "Check again": the cards read this PC and Ollama again
+        self._picker_ready = True                 # (the picker read them itself when it was built)
         _clear(self.list_layout)
         self.rows = []
         try:

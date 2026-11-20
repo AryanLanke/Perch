@@ -222,6 +222,20 @@ def test_pressing_something_else_disarms_a_remove(app, settings):
     assert backend.removals == [] and page.armed == "brain:qwen3.5-9b"
 
 
+def test_the_models_tab_reads_the_pc_once_when_built_and_again_on_check_again(app, settings, tmp_path):
+    backend = Backend(settings)
+    reads = []
+
+    def counting():
+        reads.append(1)
+        return backend.catalog()
+    window = MainWindow(settings, hardware=lambda: [], model_rows=lambda s: [], devices=lambda: [],
+                        model_catalog=counting)
+    assert len(reads) == 1
+    window.models_page.refresh_button.click()
+    assert len(reads) == 2
+
+
 def test_a_failing_catalog_is_shown_not_raised(app, settings):
     def broken():
         raise RuntimeError("no GPU tools")
