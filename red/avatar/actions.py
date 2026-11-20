@@ -83,6 +83,50 @@ def parse_when(text: str, now: datetime) -> datetime | None:
     return when
 
 
+_LEAD = re.compile(r"^(?:please\s+)?(?:remind me\s+(?:to|that|about|of)?|reminder[:\s]+|remember\s+to)\s*", re.I)
+_JOIN = ("at", "in", "on", "by", "for", "around")        # words that only point at the time: not part of the task
+
+
+def split_reminder(line: str, now: datetime) -> tuple[str, str, datetime | None]:
+    """"drink water in 10 minutes" -> ("drink water", "in 10 minutes", the time). The time is the longest
+    tail (or head) of the words that parse_when can read, so "call mom at 3pm", "take pills 15:30" and
+    "tomorrow 9am call the bank" all split. No time found: (the whole text, "", None)."""
+    text = _LEAD.sub("", " ".join((line or "").split()))
+    if text and parse_when(text, now) is not None:           # only a time: the words are what's missing
+        return "", text, parse_when(text, now)
+    words = text.split()
+    for size in range(min(4, len(words) - 1), 0, -1):        # the tail first: "... in 10 minutes"
+        tail = " ".join(words[-size:])
+        at = parse_when(tail, now)
+        if at is not None:
+            head = words[:-size]
+            while head and head[-1].lower() in _JOIN:
+                head.pop()
+            if head:
+                return " ".join(head), tail, at
+    for size in range(min(4, len(words) - 1), 0, -1):        # then the head: "in 10 minutes drink water"
+        lead = " ".join(words[:size])
+        at = parse_when(lead, now)
+        if at is not None:
+            rest = words[size:]
+            if rest:
+                return " ".join(rest), lead, at
+    return text, "", None
+
+
+def describe_delay(at: datetime, now: datetime) -> str:
+    """"in 10 minutes", "in 2 hours", "tomorrow" for the live preview."""
+    seconds = max(0, round((at - now).total_seconds()))
+    if seconds < 90:
+        return "in a minute"
+    if seconds < 3600 * 1.5:
+        return f"in {round(seconds / 60)} minutes"
+    if seconds < 3600 * 20:
+        hours = round(seconds / 360) / 10
+        return f"in {hours:g} hours" if hours != 1 else "in 1 hour"
+    return "tomorrow" if at.date() > now.date() else "later today"
+
+
 # --------------------------------------------------------------------------
 # The to-do list
 # --------------------------------------------------------------------------

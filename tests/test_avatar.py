@@ -1590,20 +1590,101 @@ def test_the_reminder_dialog(app, window, tmp_path):
     assert dialog.isVisible() and dialog.testAttribute(__import__("PySide6.QtCore", fromlist=["Qt"]).Qt.WidgetAttribute.WA_TranslucentBackground)
     dialog.what.setText("call mom")
     dialog.submit()                                          # no time yet
-    assert not dialog.error.isHidden() and "couldn't read" in dialog.error.text() and dialog.isVisible()
-    dialog.when.setText("in 10 minutes")
+    assert not dialog.error.isHidden() and "Add a time" in dialog.error.text() and dialog.isVisible()
+    dialog.what.setText("call mom in 10 minutes")            # one field: the words and the time together
     dialog.submit()
     assert [t for _, t in fake.added] == ["Reminder: call mom."]
     assert not dialog.isVisible() and w.bubble_text.startswith("Okay, I'll remind you at 10:10")
-    assert not dialog.grab().isNull() if dialog.isVisible() else True
     d2 = dialogs.reminder_dialog(fake.real)
     d2.show()
     assert not d2.grab().isNull()
-    d2.what.setText("")
-    d2.when.setText("in 5 min")
+    d2.what.setText("in 5 min")                              # a time and no words
     d2.submit()
     assert "remind you about" in d2.error.text()
     d2.close()
+
+
+def test_the_reminder_card_splits_words_and_time_and_previews_what_will_be_set(app, tmp_path):
+    from red.avatar import dialogs
+    fake = FakeActions(tmp_path)
+    card = dialogs.reminder_dialog(fake.real)
+    card.show()
+    assert card.preview.text() == dialogs.HINT and not card.save.isEnabled()
+    card.what.setText("drink water")
+    assert card.preview.text() == dialogs.NO_TIME and not card.save.isEnabled()
+    card.what.setText("drink water in 10 minutes")
+    assert card.preview.text() == "Remind you to “drink water” at 10:10 AM, in 10 minutes."
+    assert card.save.isEnabled() and card.preview.property("ready") == "true"
+    card.what.setText("remind me to call mom at 3pm")
+    assert "Remind you to “call mom” at 3:00 PM" in card.preview.text()
+    card.what.setText("tomorrow 9am call the bank")           # the time first
+    assert "Remind you to “call the bank”" in card.preview.text() and "tomorrow" in card.preview.text()
+    card.close()
+
+
+def test_a_reminder_is_set_in_two_taps_after_opening_the_card(app, window, tmp_path):
+    """A chip, then Set (the words are typed once): the same scheduler backend as before."""
+    fake = FakeActions(tmp_path)
+    w = window.window
+    w.actions = fake.real
+    w.open_reminder()
+    card = w.dialogs[-1]
+    card.what.setText("stretch")
+    card.chips["in 10 min"].click()                          # tap 1
+    assert card.what.text() == "stretch in 10 minutes" and card.save.isEnabled()
+    card.chips["in 1 hour"].click()                          # a second chip replaces the time, keeps the words
+    assert card.what.text() == "stretch in 1 hour"
+    card.chips["in 10 min"].click()
+    card.save.click()                                        # tap 2
+    assert [t for _, t in fake.added] == ["Reminder: stretch."]
+    assert not card.isVisible()
+
+
+def test_the_cards_wear_the_companions_accent_point_at_it_and_have_accessible_names(app, window, tmp_path):
+    fake = FakeActions(tmp_path)
+    w = window.window
+    w.actions = fake.real
+    w.sprites.accent = "#2f8fa6"
+    w.open_reminder()
+    card = w.dialogs[-1]
+    assert card.accent == "#2f8fa6" and "#2f8fa6" in card.styleSheet()
+    assert card.tail is not None and card.tail[0] in ("down", "up")
+    assert not card.grab().isNull()                          # draws, tail and all
+    assert card.what.accessibleName() == "What to remind you about, and when"
+    assert card.save.accessibleName() == "Set reminder" and card.chips["tomorrow"].accessibleName() == "Remind tomorrow"
+    card.close()
+    w.open_task()
+    assert w.dialogs[-1].text.accessibleName() == "What needs doing"
+    w.dialogs[-1].close()
+    fake.real.add_task("buy milk")
+    w.open_todo()
+    todo = w.dialogs[-1]
+    assert todo.scroll.accessibleName() == "Your tasks"
+    assert any(b.accessibleName() == "Remove buy milk" for b in todo.holder.findChildren(__import__("PySide6.QtWidgets", fromlist=["x"]).QPushButton))
+    todo.close()
+
+
+def test_split_reminder_cases():
+    from datetime import datetime
+    from red.avatar.actions import describe_delay, split_reminder
+    now = datetime(2026, 11, 13, 10, 0)
+
+    def split(text):
+        words, when, at = split_reminder(text, now)
+        return words, when, at and at.strftime("%d %H:%M")
+    assert split("drink water in 10 minutes") == ("drink water", "in 10 minutes", "13 10:10")
+    assert split("call mom at 3pm") == ("call mom", "at 3pm", "13 15:00")
+    assert split("take pills 15:30") == ("take pills", "15:30", "13 15:30")
+    assert split("Remind me to stretch in 1 hour") == ("stretch", "in 1 hour", "13 11:00")
+    assert split("in 20 minutes check the oven") == ("check the oven", "in 20 minutes", "13 10:20")
+    assert split("pay rent tomorrow 9am") == ("pay rent", "tomorrow 9am", "14 09:00")
+    assert split("buy 2 apples") == ("buy 2 apples", "", None)            # no time in it
+    assert split("in 5 min") == ("", "in 5 min", "13 10:05")              # a time and no words: the words are missing
+    assert split("") == ("", "", None)
+    assert describe_delay(datetime(2026, 11, 13, 10, 10), now) == "in 10 minutes"
+    assert describe_delay(datetime(2026, 11, 13, 12, 0), now) == "in 2 hours"
+    assert describe_delay(datetime(2026, 11, 13, 10, 0, 20), now) == "in a minute"
+    assert describe_delay(datetime(2026, 11, 14, 9, 0), now) == "tomorrow"
 
 
 def test_the_task_and_todo_dialogs(app, window, tmp_path):

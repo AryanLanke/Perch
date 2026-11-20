@@ -1,84 +1,118 @@
-"""Small frameless dialogs for the companion's menu, in the glow look: frosted, milky, no outline.
+"""The companion's cards: a reminder, a task, the to-do list (W5 step 2). They replace the old form dialogs.
 
-- ReminderDialog: what to remind you of, and when (chips for the usual times, or type "15:30", "3pm",
-  "in 20 minutes", "tomorrow 9am").
-- TaskDialog: one line, Enter adds it to the to-do list.
-- TodoDialog: the list, tick things off, remove them, add more.
+A card is a small frameless surface that opens next to the companion with a tail pointing at it, in the
+companion's accent colour (red/ui_theme.py), and never blocks (`show()`, not `exec()`):
 
-They take a `MenuActions` (red/avatar/actions.py) and call `on_done(text)` with a line the companion can
-show. They never block the Qt loop (`show()`, not `exec()`), take the keyboard while they are open, and go
-on Esc. Dragging anywhere on the glass moves them.
+- ReminderCard: one natural-language field ("drink water in 10 minutes"), chips for the usual times, a live
+  preview of exactly what will be set ("Remind you to “drink water” at 10:10 PM, in 10 minutes."), and
+  one-tap save (Enter, or the button once the preview is complete). Two taps after opening it: a chip, then
+  Set. The words are split into what and when by `split_reminder` (red/avatar/actions.py) and set through the
+  same backend as before (`MenuActions.remind` -> the scheduler).
+- TaskCard: one line, Enter adds it to the to-do list.
+- TodoCard: the list, tick things off, remove them, add more.
+
+They take a `MenuActions` and call `on_done(text)` with a line the companion can show; Esc closes them;
+dragging anywhere on the card moves it. Every field and button has an accessible name. The old names
+(`reminder_dialog`, `task_dialog`, `todo_dialog`) still work.
 """
 
 from __future__ import annotations
 
 import functools
+from datetime import datetime
 from typing import Callable
 
-INK = "#1f1f26"
-SOFT = "#6b6f7a"
-ACCENT = "#e5484d"           # Red's colour: the listening dot
-RADIUS = 18
+from .. import ui_theme
+from .actions import describe_delay, split_reminder
 
-STYLE = f"""
+INK = ui_theme.INK
+SOFT = ui_theme.MUTED
+ACCENT = ui_theme.ACCENT         # Red's colour; a companion's own comes in through `accent=`
+RADIUS = 18
+TAIL = 11                        # how far the card's tail reaches toward the companion
+
+# (label, what goes after the words). One tap sets the time; the words stay.
+CHIPS = (("in 10 min", "in 10 minutes"), ("in 1 hour", "in 1 hour"), ("at 6 pm", "at 6pm"),
+         ("tomorrow", "tomorrow 9am"))
+NO_TIME = "Add a time: tap one below, or type it, like “in 10 minutes”."
+HINT = "Type what and when, like “drink water in 10 minutes”, or tap a time below."
+
+
+def style(accent: str | None = None) -> str:
+    a = ui_theme.accent_of(accent)
+    return f"""
 QLabel {{ color: {INK}; font: 10pt "Segoe UI"; background: transparent; }}
 QLabel#title {{ font: 600 12pt "Segoe UI"; }}
 QLabel#hint {{ color: {SOFT}; font: 9pt "Segoe UI"; }}
-QLabel#error {{ color: {ACCENT}; font: 9pt "Segoe UI"; }}
+QLabel#preview {{ color: {INK}; font: 10pt "Segoe UI"; background: rgba(31,31,38,10); border-radius: 10px;
+                  padding: 8px 11px; }}
+QLabel#preview[ready="true"] {{ background: rgba(255,255,255,235); border: 1px solid {a}; }}
+QLabel#error {{ color: {a}; font: 9pt "Segoe UI"; }}
 QLineEdit {{ background: rgba(255,255,255,215); border: none; border-radius: 10px; padding: 8px 11px;
-            color: {INK}; font: 10pt "Segoe UI"; selection-background-color: rgba(229,72,77,90); }}
+            color: {INK}; font: 10pt "Segoe UI"; selection-background-color: {a}; selection-color: white; }}
 QLineEdit:focus {{ background: rgba(255,255,255,255); }}
 QPushButton {{ background: rgba(31,31,38,16); border: none; border-radius: 10px; padding: 7px 13px;
               color: {INK}; font: 9.5pt "Segoe UI"; }}
 QPushButton:hover {{ background: rgba(31,31,38,30); }}
-QPushButton#primary {{ background: {ACCENT}; color: white; font: 600 9.5pt "Segoe UI"; }}
-QPushButton#primary:hover {{ background: #d13d42; }}
+QPushButton#primary {{ background: {a}; color: white; font: 600 9.5pt "Segoe UI"; }}
+QPushButton#primary:hover {{ background: {QColorDarker.of(a)}; }}
+QPushButton#primary:disabled {{ background: rgba(31,31,38,22); color: {SOFT}; }}
 QPushButton#chip {{ padding: 5px 10px; font: 9pt "Segoe UI"; }}
+QPushButton#chip:hover {{ background: {a}; color: white; }}
 QPushButton#remove {{ padding: 2px 8px; color: {SOFT}; background: transparent; }}
-QPushButton#remove:hover {{ color: {ACCENT}; background: rgba(229,72,77,26); }}
+QPushButton#remove:hover {{ color: {a}; background: rgba(31,31,38,16); }}
 QCheckBox {{ color: {INK}; font: 10pt "Segoe UI"; spacing: 9px; background: transparent; }}
 QCheckBox::indicator {{ width: 17px; height: 17px; border-radius: 6px; background: rgba(255,255,255,230); }}
-QCheckBox::indicator:checked {{ background: {ACCENT}; }}
+QCheckBox::indicator:checked {{ background: {a}; }}
 QScrollArea {{ background: transparent; border: none; }}
 QScrollArea > QWidget > QWidget {{ background: transparent; }}
 """
 
-CHIPS = (("10 min", "in 10 minutes"), ("30 min", "in 30 minutes"), ("1 hour", "in 1 hour"),
-         ("Tomorrow 9am", "tomorrow 9am"))
+
+class QColorDarker:
+    """A darker shade of a "#rrggbb" for hover, without needing Qt to build the stylesheet."""
+
+    @staticmethod
+    def of(hex_colour: str) -> str:
+        r, g, b = (int(hex_colour[i:i + 2], 16) for i in (1, 3, 5))
+        return "#%02x%02x%02x" % (int(r * 0.88), int(g * 0.88), int(b * 0.88))
 
 
 @functools.cache
 def _classes():
     from PySide6.QtCore import QPointF, QRectF, Qt
-    from PySide6.QtGui import QColor, QGuiApplication, QLinearGradient, QPainter, QPainterPath
+    from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPolygonF
     from PySide6.QtWidgets import (QCheckBox, QDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton,
                                    QScrollArea, QVBoxLayout, QWidget)
 
-    class GlassDialog(QDialog):
+    class Card(QDialog):
         WIDTH = 340
 
-        def __init__(self, title: str, on_done: Callable[[str], None] | None = None):
+        def __init__(self, title: str, on_done: Callable[[str], None] | None = None, accent: str | None = None):
             super().__init__(None)
             self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint
                                 | Qt.WindowType.Tool)
             self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
             self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-            self.setStyleSheet(STYLE)
+            self.setStyleSheet(style(accent))
             self.setFixedWidth(self.WIDTH)
+            self.setAccessibleName(title)
             self.on_done = on_done
+            self.accent = ui_theme.accent_of(accent)
+            self.tail: tuple[str, float] | None = None      # ("down"|"up", x): the tail toward the companion
             self._drag: QPointF | None = None
             self.column = QVBoxLayout(self)
-            self.column.setContentsMargins(22, 20, 22, 18)
+            self.column.setContentsMargins(22, 14 + TAIL + 4, 22, 14 + TAIL + 2)
             self.column.setSpacing(9)
             head = QLabel(title)
             head.setObjectName("title")
             self.column.addWidget(head)
 
-        # the glass: a soft milky gradient with a faint shadow, and no edge line
+        # the card: a soft milky surface with a faint shadow, an accent tail toward the companion
         def paintEvent(self, event):  # noqa: N802
             p = QPainter(self)
             p.setRenderHint(QPainter.RenderHint.Antialiasing)
-            body = QRectF(self.rect()).adjusted(10, 8, -10, -12)
+            body = QRectF(self.rect()).adjusted(10, 8 + TAIL, -10, -(8 + TAIL))
             for i in range(7, 0, -1):                          # shadow: stacked, fading rounded rects
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(QColor(20, 20, 40, 5 + (7 - i)))
@@ -91,6 +125,14 @@ def _classes():
             p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(gradient)
             p.drawPath(path)
+            if self.tail is not None:
+                side, x = self.tail
+                x = min(max(x, body.left() + RADIUS), body.right() - RADIUS)
+                edge = body.bottom() if side == "down" else body.top()
+                tip = edge + (TAIL if side == "down" else -TAIL)
+                p.setBrush(QColor(self.accent))
+                p.drawPolygon(QPolygonF([QPointF(x - TAIL * 0.8, edge), QPointF(x + TAIL * 0.8, edge),
+                                         QPointF(x, tip)]))
             p.end()
 
         def mousePressEvent(self, event):  # noqa: N802
@@ -122,9 +164,11 @@ def _classes():
             row.setSpacing(8)
             row.addStretch(1)
             cancel = QPushButton("Cancel")
+            cancel.setAccessibleName("Cancel")
             cancel.clicked.connect(self.close)
             primary = QPushButton(ok_text)
             primary.setObjectName("primary")
+            primary.setAccessibleName(ok_text)
             primary.setDefault(True)
             primary.clicked.connect(ok)
             row.addWidget(cancel)
@@ -138,14 +182,17 @@ def _classes():
             self.close()
 
         def show_near(self, anchor, area) -> None:
-            """Open next to `anchor` (the companion's rectangle), kept inside `area` (the work area)."""
+            """Open next to `anchor` (the companion's rectangle), kept inside `area` (the work area), with
+            the tail pointing at the companion's middle."""
             self.adjustSize()
             w, h = self.width(), self.height()
             x = anchor.center().x() - w // 2
-            y = anchor.top() - h - 6 if anchor.top() - h - 6 >= area.top() else anchor.bottom() + 6
+            above = anchor.top() - h - 2 >= area.top()
+            y = anchor.top() - h - 2 if above else anchor.bottom() + 2
             x = max(area.left(), min(x, area.right() - w))
             y = max(area.top(), min(y, area.bottom() - h))
             self.move(int(x), int(y))
+            self.tail = ("down" if above else "up", anchor.center().x() - x)
             self.show()
             self.raise_()
             self.activateWindow()
@@ -154,52 +201,95 @@ def _classes():
         def focus_first(self) -> None:
             pass
 
-    class ReminderDialog(GlassDialog):
-        def __init__(self, actions, on_done=None):
-            super().__init__("Remind me", on_done)
+    class ReminderCard(Card):
+        def __init__(self, actions, on_done=None, accent=None, now: Callable[[], datetime] | None = None):
+            super().__init__("Remind me", on_done, accent)
             self.actions = actions
-            self.what = QLineEdit()
-            self.what.setPlaceholderText("What should I remind you about?")
+            self._now = now or getattr(actions, "_now", datetime.now)
+            self.what = QLineEdit()                               # the one field: the words and the time
+            self.what.setPlaceholderText("What, and when? drink water in 10 minutes")
             self.what.setMaxLength(200)
-            self.when = QLineEdit()
-            self.when.setPlaceholderText("When? 15:30, 3pm, in 20 minutes")
+            self.what.setAccessibleName("What to remind you about, and when")
             self.column.addWidget(self.what)
             chips = QHBoxLayout()
             chips.setSpacing(6)
-            for label, text in CHIPS:
+            self.chips: dict[str, QPushButton] = {}
+            for label, when in CHIPS:
                 chip = QPushButton(label)
                 chip.setObjectName("chip")
-                chip.clicked.connect(functools.partial(self.when.setText, text))
+                chip.setAccessibleName(f"Remind {label}")
+                chip.clicked.connect(functools.partial(self.use_chip, when))
                 chips.addWidget(chip)
+                self.chips[label] = chip
             self.column.addLayout(chips)
-            self.column.addWidget(self.when)
+            self.preview = self.label(HINT, "preview")
+            self.preview.setAccessibleName("What will be set")
+            self.column.addWidget(self.preview)
             self.error = self.label("", "error")
             self.error.hide()
             self.column.addWidget(self.error)
-            self.buttons("Set reminder", self.submit)
-            self.what.returnPressed.connect(self.when.setFocus)
-            self.when.returnPressed.connect(self.submit)
+            self.cancel, self.save = self.buttons("Set reminder", self.submit)
+            self.what.textChanged.connect(self.update_preview)
+            self.what.returnPressed.connect(self.submit)
+            self.update_preview()
 
         def focus_first(self) -> None:
             self.what.setFocus()
 
+        def parsed(self):
+            return split_reminder(self.what.text(), self._now())
+
+        def use_chip(self, when: str) -> None:
+            """One tap: the words stay, the time becomes this one."""
+            words, _, _ = self.parsed()
+            self.what.setText(f"{words} {when}".strip())
+            self.what.setFocus()
+
+        def update_preview(self) -> None:
+            from ..tools.system import format_clock
+            now = self._now()
+            words, when, at = self.parsed()
+            ready = bool(words.strip()) and at is not None
+            if ready:
+                text = f"Remind you to “{words.rstrip('.')}” at {format_clock(at, now)}, {describe_delay(at, now)}."
+            elif words.strip():
+                text = NO_TIME
+            else:
+                text = HINT
+            self.preview.setText(text)
+            self.preview.setProperty("ready", "true" if ready else "false")
+            self.preview.style().unpolish(self.preview)
+            self.preview.style().polish(self.preview)
+            self.save.setEnabled(ready)
+            self.error.hide()
+
         def submit(self) -> None:
-            try:
-                line = self.actions.remind(self.what.text(), self.when.text())
-            except ValueError as e:
-                self.error.setText(str(e))
+            words, when, at = self.parsed()
+            problem = None
+            if not words.strip():
+                problem = "What should I remind you about?"
+            elif at is None:
+                problem = NO_TIME
+            if problem is None:
+                try:
+                    line = self.actions.remind(words, when)
+                except ValueError as e:
+                    problem = str(e)
+            if problem is not None:
+                self.error.setText(problem)
                 self.error.show()
                 self.adjustSize()
                 return
             self.finish(line)
 
-    class TaskDialog(GlassDialog):
-        def __init__(self, actions, on_done=None):
-            super().__init__("Add a task", on_done)
+    class TaskCard(Card):
+        def __init__(self, actions, on_done=None, accent=None):
+            super().__init__("Add a task", on_done, accent)
             self.actions = actions
             self.text = QLineEdit()
             self.text.setPlaceholderText("What needs doing?")
             self.text.setMaxLength(200)
+            self.text.setAccessibleName("What needs doing")
             self.column.addWidget(self.text)
             self.error = self.label("", "error")
             self.error.hide()
@@ -219,15 +309,16 @@ def _classes():
                 return
             self.finish(f"Added to your list: {task.text}")
 
-    class TodoDialog(GlassDialog):
+    class TodoCard(Card):
         MAX_ROWS_HEIGHT = 260
 
-        def __init__(self, actions, on_done=None):
-            super().__init__("To-do", on_done)
+        def __init__(self, actions, on_done=None, accent=None):
+            super().__init__("To-do", on_done, accent)
             self.actions = actions
             self.new = QLineEdit()
             self.new.setPlaceholderText("Add a task and press Enter")
             self.new.setMaxLength(200)
+            self.new.setAccessibleName("Add a task")
             self.column.addWidget(self.new)
             self.holder = QWidget()
             self.rows = QVBoxLayout(self.holder)
@@ -237,14 +328,17 @@ def _classes():
             self.scroll.setWidgetResizable(True)
             self.scroll.setWidget(self.holder)
             self.scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+            self.scroll.setAccessibleName("Your tasks")
             self.column.addWidget(self.scroll)
             self.empty = self.label("Nothing to do. Add something above.", "hint")
             self.column.addWidget(self.empty)
             row = QHBoxLayout()
             clear = QPushButton("Clear done")
+            clear.setAccessibleName("Clear done tasks")
             clear.clicked.connect(self.clear_done)
             close = QPushButton("Close")
             close.setObjectName("primary")
+            close.setAccessibleName("Close the list")
             close.clicked.connect(self.close)
             row.addWidget(clear)
             row.addStretch(1)
@@ -266,6 +360,7 @@ def _classes():
             for task in sorted(tasks, key=lambda t: t.done):
                 line = QHBoxLayout()
                 box = QCheckBox(task.text)
+                box.setAccessibleName(task.text)
                 box.setChecked(task.done)
                 box.toggled.connect(functools.partial(self.tick, task.id))
                 if task.done:
@@ -273,6 +368,7 @@ def _classes():
                 remove = QPushButton("✕")
                 remove.setObjectName("remove")
                 remove.setToolTip("Remove")
+                remove.setAccessibleName(f"Remove {task.text}")
                 remove.clicked.connect(functools.partial(self.remove, task.id))
                 line.addWidget(box, 1)
                 line.addWidget(remove)
@@ -305,16 +401,16 @@ def _classes():
             self.actions.clear_done()
             self.refresh()
 
-    return ReminderDialog, TaskDialog, TodoDialog
+    return ReminderCard, TaskCard, TodoCard
 
 
-def reminder_dialog(actions, on_done=None):
-    return _classes()[0](actions, on_done)
+def reminder_dialog(actions, on_done=None, accent=None):
+    return _classes()[0](actions, on_done, accent)
 
 
-def task_dialog(actions, on_done=None):
-    return _classes()[1](actions, on_done)
+def task_dialog(actions, on_done=None, accent=None):
+    return _classes()[1](actions, on_done, accent)
 
 
-def todo_dialog(actions, on_done=None):
-    return _classes()[2](actions, on_done)
+def todo_dialog(actions, on_done=None, accent=None):
+    return _classes()[2](actions, on_done, accent)

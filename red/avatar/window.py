@@ -1271,15 +1271,15 @@ def _window_class():
 
         def open_reminder(self) -> None:
             if self.actions is not None:
-                self._open_dialog(dialogs.reminder_dialog(self.actions))
+                self._open_dialog(dialogs.reminder_dialog(self.actions, accent=self.sprites.accent))
 
         def open_task(self) -> None:
             if self.actions is not None:
-                self._open_dialog(dialogs.task_dialog(self.actions))
+                self._open_dialog(dialogs.task_dialog(self.actions, accent=self.sprites.accent))
 
         def open_todo(self) -> None:
             if self.actions is not None:
-                self._open_dialog(dialogs.todo_dialog(self.actions))
+                self._open_dialog(dialogs.todo_dialog(self.actions, accent=self.sprites.accent))
 
         def choose_companion(self, companion: str) -> None:
             """From the menu: the host switches the companion everywhere (voice, persona, look); on its

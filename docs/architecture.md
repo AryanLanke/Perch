@@ -384,6 +384,31 @@ Hand-made pages remain only where generated ones can't do the job: Memory, Plugi
 
 **Settings app pages (v0.5):** Home (status, tier, talk button) · Companions (pick, preview voice, preview the avatar, wake names) · Personality (humour, chattiness, temper, custom text) · Voice (voice per companion, speed, earcons, expressive sounds) · Listening (mic, wake test, train my voice, voice match, hotkeys) · Memory · Plugins (on/off, sign-ins) · Models (tier, re-test, downloads) · Screen and privacy · General (start with Windows, updates, logs, about and credits).
 
+**The model picker (W5 step 1, ✅):** the Settings "Models" tab and the wizard's "Brain and ears" step share one
+widget, `red/app/model_picker.py` (`ModelPicker`), over plain data in `red/app/model_cards.py` (`catalog()` builds
+`Card`s from injected `PcFacts`, what is installed, and the tier benchmark's measured first word). One line for this
+PC ("This PC: NVIDIA GeForce RTX 4050 Laptop GPU (6 GB), 15 GB of RAM"), then a card per language model
+(Qwen3.5 4B, 9B, Qwen2.5 3B) and speech model (Whisper small.en, large-v3-turbo): name, size, what it adds in plain
+words, a fit line (Best for this PC / Fits / May run slowly / Needs more memory, from `hardware.recommend()` and
+the card's needs) and a speed line (measured for the one in use, compared in words for the rest). Choices are
+explicit and nothing happens silently: **Download** runs `python -m red setup` for that model alone (one at a
+time, through env `RED_LLM_MODEL` / `RED_WHISPER_MODEL`), **Use this** only marks the choice (`values()` → written
+by the app's Save, or by the wizard's Finish; the wizard starts with the best card chosen and downloads in its
+next step), **Remove** asks twice, never touches the model in use, and deletes through Ollama (`/api/delete`) or
+the model's own folder under `models\whisper`. Every card and button has an accessible name ("Download Qwen3.5
+9B") for screen readers and automation. The look is `red/ui_theme.py` (colours, one card stylesheet, the
+companion's accent), which the reminder cards and the tile menu will use.
+
+**The companion's cards (W5 step 2, ✅):** `red/avatar/dialogs.py` — `ReminderCard`, `TaskCard`, `TodoCard` (the old
+`*_dialog` names still work) — replace the form dialogs. A card opens next to the companion with a tail in its accent
+colour pointing at it, never blocks, goes on Esc and can be dragged. The reminder card has **one** field
+("drink water in 10 minutes"): `split_reminder` (`red/avatar/actions.py`) splits the words from the time (a time at
+the end, at the start, with or without "at"/"in", "remind me to" dropped), chips ("in 10 min", "in 1 hour", "at 6 pm",
+"tomorrow") swap the time and keep the words, and a live preview says exactly what will be set ("Remind you to
+“drink water” at 10:10 PM, in 10 minutes."). Set is enabled once the preview is complete; Enter does the same. A
+reminder takes two taps after opening the card (a chip, Set). The backend is unchanged (`MenuActions.remind` → the
+scheduler; tasks in the todo plugin's file). Every field and button has an accessible name.
+
 ---
 
 ## 11. Files (`RED_HOME`, default `%LOCALAPPDATA%\Red`)
