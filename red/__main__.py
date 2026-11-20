@@ -1645,22 +1645,70 @@ def _model_hold(settings: Settings, llm, light):
     return hold
 
 
-def _voice_mode(settings: Settings, router: Router, registry, light=None) -> int:
-    try:
-        voice = load_voice(settings)
-    except ImportError as e:
-        print(f"error: {VOICE_HELP} ({e})", file=sys.stderr)
-        return 2
+class SpeechLoad:
+    """The speech models load while Ollama starts, Whisper and the voice at the same time (A2h step 2).
+
+    On 2026-11-20 they loaded one after another after Ollama answered: Ollama 3.8 s, then Whisper 7.5 s,
+    then the voice 1.6 s, "listening" 17.8 s after start. `main()` starts this before `connect()`, and
+    `_voice_mode` waits for it."""
+
+    def __init__(self, settings: Settings, load: Callable[[Settings], "Voice"] | None = None):
+        self._settings = settings
+        self._load = load or load_voice
+        self.voice: Voice | None = None
+        self.error: BaseException | None = None
+        self.times: dict[str, float] = {}
+        self._thread = threading.Thread(target=self._run, name="red-speech-load", daemon=True)
+
+    def start(self) -> "SpeechLoad":
+        self._thread.start()
+        return self
+
+    def _timed(self, name: str, fn: Callable[[], object]) -> None:
+        start = time.perf_counter()
+        try:
+            fn()
+        except BaseException as e:  # noqa: BLE001 - reported by result()
+            self.error = self.error or e
+        self.times[name] = time.perf_counter() - start
+
+    def _run(self) -> None:
+        try:
+            voice = self._load(self._settings)
+        except BaseException as e:  # noqa: BLE001 - ImportError: the voice packages aren't installed
+            self.error = e
+            return
+        speaker = threading.Thread(target=self._timed, args=("voice", voice.speaker.load),
+                                   name="red-voice-load", daemon=True)
+        speaker.start()
+        self._timed("whisper", voice.transcriber.load)
+        speaker.join()
+        if self.error is None:
+            self.voice = voice
+
+    def result(self) -> "Voice":
+        """The loaded voice; raises what went wrong."""
+        self._thread.join()
+        if self.error is not None:
+            raise self.error
+        assert self.voice is not None
+        return self.voice
+
+
+def _voice_mode(settings: Settings, router: Router, registry, light=None,
+                speech: SpeechLoad | None = None) -> int:
     from .overlay import run_with_overlay
 
     print("Loading speech models...", file=sys.stderr)
+    speech = speech or SpeechLoad(settings).start()
     try:
-        t0 = time.perf_counter()
-        voice.transcriber.load()
-        t1 = time.perf_counter()
-        voice.speaker.load()
-        log.info("Startup: speech models loaded (Whisper %.1f s, voice %.1f s), %.1f s after Red "
-                 "started", t1 - t0, time.perf_counter() - t1, since_start())
+        voice = speech.result()
+        log.info("Startup: speech models loaded (Whisper %.1f s, voice %.1f s, side by side, with Ollama), "
+                 "%.1f s after Red started", speech.times.get("whisper", 0.0), speech.times.get("voice", 0.0),
+                 since_start())
+    except ImportError as e:
+        print(f"error: {VOICE_HELP} ({e})", file=sys.stderr)
+        return 2
     except Exception as e:  # noqa: BLE001 - missing files, broken download
         print(f"error: couldn't load the voice models: {e}. Run 'python -m red setup'.",
               file=sys.stderr)
@@ -1952,6 +2000,9 @@ def main(argv: list[str] | None = None) -> int:
         _install_examples(settings)
     _check_allowlist(settings)
 
+    speech = None
+    if args.cmd is None and not args.dry_run and not args.typed:
+        speech = SpeechLoad(settings).start()      # the voice mode's ears and voice load while Ollama starts
     print("Starting the local model...", file=sys.stderr)
     try:
         llm, server = connect(settings)
@@ -2002,7 +2053,7 @@ def main(argv: list[str] | None = None) -> int:
                 if reminders is not None and reminders.on_due is _print_reminder:
                     reminders.on_due = None
             return 0
-        return _voice_mode(settings, router, registry, light=light_watch)
+        return _voice_mode(settings, router, registry, light=light_watch, speech=speech)
     finally:
         if light_watch is not None:
             light_watch.stop()
