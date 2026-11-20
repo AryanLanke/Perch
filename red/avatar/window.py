@@ -55,7 +55,9 @@ EMOTION_HOLD = 4.0         # an emotion lingers this long after Red stops talkin
 FAST, NORMAL, SLOW = 33, 100, 500      # timer intervals (ms): animating, awake, asleep
 SIDE_PAD = 24
 CORNER_SNAP = 180          # dropped this close to a side (or the top) of the screen: it goes there
-FADE_FROM = 0.72           # holding a side edge high up: the picture fades out from this share of its height
+TUCK_LENGTH, TUCK_THICK = 96, 10   # B-3: the thin bar it shrinks to (logical pixels)
+TUCK_HOVER_SECONDS = 0.3   # the mouse rests on the bar this long (not just passing over it) and it comes back
+FADE_FROM = 0.72          # holding a side edge high up: the picture fades out from this share of its height
 ANIM_SECONDS = 1.2         # the longest of the little animations below
 MAX_SWING = 31.0           # degrees a carried body leans at most: the pendulum (28) plus the wobble (3)
 STRETCH = (-0.05, 0.16)    # how far the pickup's springy stretch goes, squashed and stretched
@@ -168,7 +170,7 @@ def fullscreen_app_in_front() -> bool:
 
 @functools.cache
 def _window_class():
-    from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
+    from PySide6.QtCore import QPointF, QRect, QRectF, Qt, QTimer, Signal
     from PySide6.QtGui import (QColor, QFont, QFontMetricsF, QGuiApplication, QImage, QLinearGradient, QPainter,
                                QPainterPath, QPen, QPixmap)
     from PySide6.QtWidgets import QMenu, QWidget
@@ -260,6 +262,8 @@ def _window_class():
             self.side = "right"                          # edge, left, right (bottom corners) or top
             self.side_y: float | None = None             # left/right only: the picture's top when it holds the
             #                                              side edge above the corner (B-2); None: the corner
+            self.tucked = False                          # B-3: shrunk to a thin bar at its edge
+            self.tuck_hover: float | None = None         # when the mouse came onto the bar
             self.anims: dict[str, float] = {}
             self.hover_kind: str | None = None           # wave, smile, curious or shy (HOVER_LOOKS)
             self.handover: tuple[str, float] | None = None   # (the named companion, when it slides in)
@@ -387,6 +391,9 @@ def _window_class():
             area = QGuiApplication.primaryScreen().availableGeometry() if self.x_center is None \
                 else self._area_for(self.x_center)
             w, h = self.perch_size
+            if self.tucked:
+                self.setGeometry(self._tuck_rect(area, w, h))
+                return
             width = max(w, BUBBLE_WIDTH) + (SIDE_PAD if self.prefix != "peek" else 2 * SIDE_PAD)
             height = BUBBLE_SPACE + h
             top = round(area.bottom() + 1 - height)
@@ -415,6 +422,73 @@ def _window_class():
         def on_side_edge(self) -> bool:
             """Holding the left or right screen edge above the corner, at the saved height (B-2)."""
             return self.side_y is not None and self.prefix in ("cornerL", "cornerR")
+
+        # --- tucked away (B-3) -----------------------------------------------------
+
+        def _tuck_rect(self, area, w: float, h: float):
+            """The thin bar it shrinks to, on the screen edge it sits at: along the bottom edge (in its
+            corner, or under where it stands), along the top edge when hanging, down the side edge
+            at its saved height."""
+            length, thick = TUCK_LENGTH, TUCK_THICK
+            if self.on_side_edge:
+                x = area.left() if self.prefix == "cornerL" else area.right() + 1 - thick
+                y = min(max(self.side_y, area.top()), area.bottom() + 1 - length)
+                return QRect(round(x), round(y), thick, length)
+            if self.prefix in ("cornerL", "topL"):
+                x = area.left()
+            elif self.prefix in ("cornerR", "topR"):
+                x = area.right() + 1 - length
+            else:
+                centre = self.x_center if self.x_center is not None else area.right() - w / 2
+                x = min(max(centre - length / 2, area.left()), area.right() + 1 - length)
+            y = area.top() if self.hanging else area.bottom() + 1 - thick
+            return QRect(round(x), round(y), length, thick)
+
+        def tuck_away(self) -> None:
+            """From the menu: shrink to a thin bar at its edge. The mouse resting on it, a click, its
+            name, the hotkey or anything it has to say brings it back (`untuck`)."""
+            if self.tucked or self.look.dragging or self.look.falling:
+                return
+            self.cancel_idle()
+            self.handover = None
+            self.tucked, self.tuck_hover = True, None
+            self.mic_rect = QRectF()
+            self.perch()
+            self._save()
+            self.update()
+
+        def untuck(self) -> None:
+            """Back from the bar: it slides out from its edge and waves, like being called."""
+            if not self.tucked:
+                return
+            now = self.clock()
+            self.tucked, self.tuck_hover = False, None
+            self.perch()
+            self._save()
+            self.anims.pop("slide_out", None)
+            self.animate("slide_in")
+            self.until["greeting"] = now + GREETING_SECONDS
+            self.last_activity = now
+            self._speed(FAST)
+            self.tick()
+
+        def out_of_sight(self) -> bool:
+            """Hidden (not shown, but not for a full-screen app) or tucked into its bar: called, it comes out."""
+            return (self.tucked or not self.isVisible()) and not self.hidden_for_fullscreen
+
+        def _paint_tucked(self) -> None:
+            p = QPainter(self)
+            p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            accent = QColor(self.sprites.accent)
+            if not accent.isValid():
+                accent = QColor(DEFAULT_ACCENT)
+            p.setPen(Qt.PenStyle.NoPen)
+            glow = QColor(accent)
+            glow.setAlpha(200 if self.tuck_hover is not None else 150)
+            p.setBrush(glow)
+            r = QRectF(self.rect()).adjusted(1, 1, -1, -1)
+            p.drawRoundedRect(r, min(r.width(), r.height()) / 2, min(r.width(), r.height()) / 2)
+            p.end()
 
         @property
         def hanging(self) -> bool:
@@ -471,9 +545,11 @@ def _window_class():
                 self.side = saved.get("side", "right") if saved.get("side") in SIDES else "right"
                 self.side_y = float(saved["y"]) if saved.get("y") is not None and self.side in ("left", "right") \
                     else None
+                self.tucked = bool(saved.get("tucked"))
             except (OSError, ValueError, KeyError, TypeError):
                 self.x_center = None
                 self.side_y = None
+                self.tucked = False
             self.perch()
 
         def _save(self) -> None:
@@ -487,7 +563,7 @@ def _window_class():
                     data = data if isinstance(data, dict) else {}
                 except (OSError, ValueError):
                     data = {}
-                data.update({"x": self.x_center, "side": self.side, "y": self.side_y,
+                data.update({"x": self.x_center, "side": self.side, "y": self.side_y, "tucked": self.tucked,
                              "companion": self.companion, "size": self.size_name})
                 path.write_text(json.dumps(data), encoding="utf-8")
                 self._state_seen = self._state_stamp()          # our own write is not news
@@ -502,8 +578,8 @@ def _window_class():
             if state != "idle":
                 self.last_activity = now
                 self.cancel_idle()
-                if not self.isVisible() and not self.hidden_for_fullscreen:
-                    self.come_out()                      # hidden ("Hey Red"): it slides out and waves
+                if self.out_of_sight():
+                    self.come_out()                      # hidden or tucked ("Hey Red"): it slides out and waves
             if previous == "sleeping" and state != "idle":
                 self.until["notice"] = now + NOTICE_SECONDS
             if state == "listening" and previous in ("idle", "sleeping"):
@@ -579,7 +655,7 @@ def _window_class():
             self.bubble_text, self.pieces, self.bubble_until = "", [], now
             self._next_reply()
             self.last_activity = now
-            if not self.isVisible() and not self.hidden_for_fullscreen:
+            if self.out_of_sight():
                 self.come_out()
             self._speed(FAST)
             self.tick()
@@ -610,7 +686,7 @@ def _window_class():
             self.type_speed = SAID_SPEED
             self.bubble_until = float("inf")
             self.last_activity = now
-            if not self.isVisible() and not self.hidden_for_fullscreen:
+            if self.out_of_sight():
                 self.come_out()
             self._speed(FAST)
             self.tick()
@@ -677,6 +753,7 @@ def _window_class():
             """Nothing is going on that an idle action would get in the way of."""
             look = self.look
             return (look.state == "idle" and not look.dragging and not look.falling and self.isVisible()
+                    and not self.tucked
                     and not self.until and not (self.bubble_text and now < self.bubble_until)
                     and not (self.heard_text and now < self.heard_until))
 
@@ -765,6 +842,13 @@ def _window_class():
         def tick(self) -> None:
             now = self.clock()
             look = self.look
+            if self.tucked:                              # a bar: nothing to animate, only the mouse to watch
+                if self.tuck_hover is not None and now - self.tuck_hover >= TUCK_HOVER_SECONDS:
+                    self.untuck()
+                    return
+                self._speed(NORMAL)
+                self.update()
+                return
             for key in [k for k, end in self.until.items() if end <= now]:
                 del self.until[key]
                 if key == "emotion":
@@ -868,7 +952,7 @@ def _window_class():
             self.press_at = QPointF(pos)
 
         def move(self, pos: QPointF) -> None:
-            if self.press_at is None:
+            if self.press_at is None or self.tucked:
                 return
             if not self.look.dragging:
                 if (pos - self.press_at).manhattanLength() < DRAG_START:
@@ -905,6 +989,10 @@ def _window_class():
                     self.perch()
                     self._save()
                     self.animate("land")
+                return
+            if self.tucked:                              # a click on the bar brings it back (it opens nothing)
+                if pressed is not None:
+                    self.untuck()
                 return
             if pressed is not None and not self.mic_rect.isEmpty():
                 local = self.mapFromGlobal(pressed.toPoint())
@@ -1037,8 +1125,18 @@ def _window_class():
             if event.button() == Qt.MouseButton.LeftButton:
                 self.release(event.globalPosition())
 
+        def leaveEvent(self, event):  # noqa: N802
+            if self.tucked:
+                self.tuck_hover = None
+                self.update()
+
         def enterEvent(self, event):  # noqa: N802
             now = self.clock()
+            if self.tucked:                              # the bar: it comes back once the mouse rests on it
+                self.tuck_hover = now
+                self._speed(FAST)
+                self.update()
+                return
             if self.look.dragging or self.look.falling:
                 return
             self.cancel_idle()
@@ -1106,6 +1204,7 @@ def _window_class():
             menu.addAction("Microphone on" if self.muted else "Microphone off", self.toggle_mic)
             menu.addSeparator()
             menu.addAction("Settings…", self.open_settings).setEnabled(self.on_settings is not None)
+            menu.addAction("Tuck away", self.tuck_away)
             menu.addAction("Hide", self.hide)
             menu.addAction("Quit Red", self.quit_red)
             return menu
@@ -1114,6 +1213,8 @@ def _window_class():
 
         def show_note(self, text: str, seconds: float = 4.5) -> None:
             """A short line from the companion itself (not spoken): shown, then it fades."""
+            if self.tucked:
+                self.untuck()                            # something to say: it comes out of its bar
             now = self.clock()
             self.pieces = []
             self.bubble_text = self._first_line(text)
@@ -1176,7 +1277,7 @@ def _window_class():
             being carried, or with `slide` off (the app's own setting), the look just changes."""
             if (companion and companion != self.companion and self.models_dir is not None
                     and companion in available_companions(self.models_dir)):
-                if slide and self.isVisible() and not (self.look.dragging or self.look.falling):
+                if slide and self.isVisible() and not self.tucked and not (self.look.dragging or self.look.falling):
                     self.hand_over(companion)
                 else:
                     self.handover = None
@@ -1189,6 +1290,9 @@ def _window_class():
             and waves, on screen in SLIDE_IN_SECONDS."""
             now = self.clock()
             if self.hidden_for_fullscreen:
+                return
+            if self.tucked:
+                self.untuck()
                 return
             self.anims.pop("slide_out", None)
             if not self.isVisible():
@@ -1274,6 +1378,9 @@ def _window_class():
         def summon(self) -> None:
             """The summon/hide hotkey: hidden, it appears and waves; showing, it goes away."""
             now = self.clock()
+            if self.tucked:
+                self.untuck()                            # the hotkey calls it back from its bar
+                return
             if self.isVisible() and not self.hidden_for_fullscreen:
                 self.cancel_idle()
                 self.hide()
@@ -1328,6 +1435,9 @@ def _window_class():
         def paintEvent(self, event):  # noqa: N802
             now = self.clock()
             pm = self.pixmaps.get(self.frame_name) or self.pixmaps["peek_idle"]
+            if self.tucked:
+                self._paint_tucked()
+                return
             dpr = pm.devicePixelRatio()
             w, h = pm.width() / dpr, pm.height() / dpr
             p = QPainter(self)

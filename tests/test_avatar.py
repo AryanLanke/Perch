@@ -970,6 +970,113 @@ def test_the_side_spot_survives_a_restart_and_a_named_place_clears_it(window, tm
     assert json.loads(w.state_file.read_text())["y"] is None
 
 
+@pytest.mark.parametrize("side", ["edge", "left", "right", "top", "top-left", "top-right"])
+def test_tuck_away_shrinks_to_a_thin_bar_on_its_edge(window, side):
+    """B-3: a thin bar on the screen edge it sits at; nothing else of the window is left."""
+    from PySide6.QtGui import QGuiApplication
+    from red.avatar.window import TUCK_LENGTH, TUCK_THICK
+    w = window.window
+    area = QGuiApplication.primaryScreen().availableGeometry()
+    w.place(side)
+    w.tuck_away()
+    g = w.geometry()
+    assert w.tucked and sorted((g.width(), g.height())) == [TUCK_THICK, TUCK_LENGTH]
+    assert g.height() == TUCK_THICK                              # along the bottom or top edge
+    assert (g.top() == area.top()) if side.startswith("top") else (g.bottom() == area.bottom())
+    if side in ("left", "top-left"):
+        assert g.left() == area.left()
+    if side in ("right", "top-right"):
+        assert g.right() == area.right()
+    w.grab()                                                     # draws the bar
+    assert json.loads(w.state_file.read_text())["tucked"] is True
+
+
+def test_tucked_on_a_side_edge_it_is_a_bar_down_the_edge(window):
+    from PySide6.QtCore import QPointF
+    from PySide6.QtGui import QGuiApplication
+    from red.avatar.window import TUCK_LENGTH, TUCK_THICK
+    w = window.window
+    area = QGuiApplication.primaryScreen().availableGeometry()
+    w.press(QPointF(area.center().x(), area.bottom() - 20))
+    drop = QPointF(area.right() - 30, area.top() + 250)
+    w.move(drop)
+    w.release(drop)
+    w.tuck_away()
+    g = w.geometry()
+    assert (g.width(), g.height()) == (TUCK_THICK, TUCK_LENGTH)
+    assert g.right() == area.right() and g.top() == round(drop.y())
+
+
+def test_the_mouse_resting_on_the_bar_brings_it_back_but_passing_over_does_not(window):
+    from red.avatar.window import TUCK_HOVER_SECONDS
+    w = window.window
+    w.tuck_away()
+    w.enterEvent(None)
+    window.clock.t += TUCK_HOVER_SECONDS / 3
+    w.tick()
+    assert w.tucked
+    w.leaveEvent(None)                                           # just passing over
+    window.clock.t += 1
+    w.tick()
+    assert w.tucked
+    w.enterEvent(None)
+    window.clock.t += TUCK_HOVER_SECONDS + 0.05
+    w.tick()
+    assert not w.tucked and "slide_in" in w.anims and "greeting" in w.until     # it slides out and waves
+    assert w.geometry().height() > 100
+    assert json.loads(w.state_file.read_text())["tucked"] is False
+
+
+def test_a_click_its_name_the_hotkey_or_a_note_bring_it_back(window):
+    w = window.window
+    clicked = []
+    w.on_click = lambda: clicked.append(1)
+    from PySide6.QtCore import QPointF
+    w.tuck_away()
+    w.press(QPointF(5, 5))
+    w.release(QPointF(5, 5))
+    assert not w.tucked and clicked == []                        # the click brought it back, nothing else
+    w.tuck_away()
+    w._apply("listening", "")                                    # "Hey Red" / its name: the wake check
+    assert not w.tucked and "slide_in" in w.anims
+    w.tuck_away()
+    w.summon()                                                   # the summon hotkey
+    assert not w.tucked and "slide_in" in w.anims
+    w.tuck_away()
+    w.show_note("Drink some water.")
+    assert not w.tucked and w.bubble_text == "Drink some water."
+    w.tuck_away()
+    w._on_said("Hello there.")                                   # anything it says
+    assert not w.tucked
+
+
+def test_a_tucked_companion_is_not_picked_up_and_stays_tucked_over_a_restart(window, tmp_path):
+    from PySide6.QtCore import QPointF
+    from red.avatar import window as win
+    w = window.window
+    w.tuck_away()
+    w.press(QPointF(5, 5))
+    w.move(QPointF(300, 300))
+    assert not w.look.dragging
+    w.press_at = None
+    again = win.CompanionOverlay(load_sprites(tmp_path / "models" / "companion" / "red"),
+                                 models_dir=tmp_path / "models", state_file=tmp_path / "spot.json",
+                                 voice="af_heart", clock=window.clock, check_fullscreen=lambda: False)
+    try:
+        assert again.window.tucked and again.window.geometry().height() == 10
+    finally:
+        again.close()
+
+
+def test_the_menu_has_tuck_away(window):
+    w = window.window
+    menu = w.build_menu()
+    names = [a.text() for a in menu.actions()]
+    assert "Tuck away" in names and names.index("Tuck away") < names.index("Hide")
+    next(a for a in menu.actions() if a.text() == "Tuck away").trigger()
+    assert w.tucked
+
+
 def test_side_height_rules():
     from red.avatar import side_height
     assert side_height(400, 0, 1000, 300, 180) == 400
@@ -1251,7 +1358,7 @@ def test_the_menu_has_everything_a_desktop_pet_has(window, tmp_path):
     menu = w.build_menu()
     assert menu_labels(menu) == ["Talk to me", "Talk", "Open chat", "Set a reminder…", "Add a task…", "To-do list…",
                                  "Play music", "Move", "Switch companion", "Size", "Sleep", "Quiet mode",
-                                 "Microphone off", "Settings…", "Hide", "Quit Red"]
+                                 "Microphone off", "Settings…", "Tuck away", "Hide", "Quit Red"]
     assert all(a.isEnabled() for a in menu.actions() if not a.isSeparator())
     size = next(a for a in menu.actions() if a.text() == "Size").menu()
     assert {a.text(): a.isChecked() for a in size.actions()} == {"Small": False, "Medium": True, "Large": False}

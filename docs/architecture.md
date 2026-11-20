@@ -215,7 +215,13 @@ class AvatarView(Protocol):
   (`"y"`, null in a corner); the corner frames are used (`cornerL/R`), faded out over their bottom quarter
   (`_faded`, `FADE_FROM`) because the bottom edge that cuts them isn't there. Any named place (menu, idle "corner"
   move, the app) clears it.
-- Click opens the chat window; right-click gives the menu (switch companion, mute, settings, hide).
+- Click opens the chat window; right-click gives the menu (switch companion, mute, settings, tuck away, hide).
+- **Tucked away** (B-3, menu "Tuck away"): the window shrinks to a 96×10 px bar in the companion's accent colour on
+  the screen edge it sits at (`_tuck_rect`: along the bottom or top edge, down a side edge at its saved height).
+  The mouse resting on it for 0.3 s (`TUCK_HOVER_SECONDS`; passing over does nothing), a click, the summon hotkey,
+  its name or "Hey Red" (the wake events reach `come_out`), a note or anything it says bring it back
+  (`untuck`: slide out and wave). A tucked companion isn't picked up and has no idle life; the state is saved as
+  `"tucked"` in `cache/companion.json`.
 - Hides during full-screen apps and games (`fullscreen_app_in_front`, through `foreground_app()` below); sleeps
   after 5 minutes of idle.
 - **Called while hidden** ("Hey Red", the summon hotkey, Red starting to talk): it slides out from behind its edge
