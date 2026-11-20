@@ -37,6 +37,7 @@ BRIEF: dict[str, str] = {
     "cancel_shutdown": "Cancel a planned shutdown or restart.",
     "sleep_pc": "Put the PC to sleep now.",
     "lock_pc": "Lock the PC.",
+    "window": "Close, minimize, maximize, restore or snap a window, show the desktop, switch to an open app; app empty = the one in front. Not open_app.",
     "volume": "Sound volume: up, down, mute, unmute, or set a percent (up and down: 10 unless said).",
     "open_settings": "Open a Windows Settings page.",
     "tell_status": "The time, the date or the battery, only when they ask for it.",
