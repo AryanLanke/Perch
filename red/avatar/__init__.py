@@ -155,6 +155,17 @@ def side_for(x: float, left: float, right: float, snap: float, y: float | None =
     return "edge"
 
 
+def side_height(y: float, top: float, bottom: float, picture_h: float, snap: float) -> float | None:
+    """Where on a left or right screen edge a companion dropped at `y` stays (B-2): the y of the top of
+    its picture, anywhere between the top corner and the bottom corner. None when the drop is down in the
+    bottom corner's reach (the picture would sit within `snap` of where it sits in the corner): it goes
+    to the corner as before. `top` and `bottom` are the screen's usable edges."""
+    corner_top = bottom + 1 - picture_h
+    if y >= corner_top - snap:
+        return None
+    return max(y, top + snap)
+
+
 # --------------------------------------------------------------------------
 # Which frame to show
 # --------------------------------------------------------------------------

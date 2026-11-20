@@ -901,23 +901,80 @@ def test_little_animations(window, monkeypatch):
     assert "jolt" in w.anims                               # woken up: startled
 
 
-def test_dropped_near_a_side_goes_into_the_corner(window):
+def test_dropped_near_a_side_low_down_goes_into_the_corner(window):
     from PySide6.QtCore import QPointF
     from PySide6.QtGui import QGuiApplication
     w = window.window
     area = QGuiApplication.primaryScreen().availableGeometry()
     start = QPointF(area.center().x(), area.bottom() - 20)
     w.press(start)
-    w.move(QPointF(area.left() + 40, area.top() + 300))
-    w.release(QPointF(area.left() + 40, area.top() + 300))
+    w.move(QPointF(area.left() + 40, area.bottom() - 60))
+    w.release(QPointF(area.left() + 40, area.bottom() - 60))
     for _ in range(300):
         window.clock.t += 1 / 30
         w.tick()
         if not w.look.falling:
             break
-    assert w.side == "left"
+    assert w.side == "left" and w.side_y is None
     assert w.geometry().left() == area.left()
+    assert w.geometry().bottom() == area.bottom()
     assert w.frame_name == "cornerL_notice"
+
+
+@pytest.mark.parametrize("side", ["left", "right"])
+def test_dropped_on_a_side_edge_it_stays_at_that_height(window, side):
+    """B-2: anywhere on the left and right edges, not only the corners; the spot is saved."""
+    from PySide6.QtCore import QPointF
+    from PySide6.QtGui import QGuiApplication
+    w = window.window
+    area = QGuiApplication.primaryScreen().availableGeometry()
+    x = area.left() + 40 if side == "left" else area.right() - 40
+    w.press(QPointF(area.center().x(), area.bottom() - 20))
+    drop = QPointF(x, area.top() + 260)
+    w.move(drop)
+    w.release(drop)
+    assert not w.look.falling                                  # it holds the edge: no falling
+    assert w.side == side and w.side_y == pytest.approx(drop.y())
+    assert w.on_side_edge
+    assert w.geometry().top() + 190 == pytest.approx(drop.y(), abs=1)      # BUBBLE_SPACE above the picture
+    assert (w.geometry().left() == area.left()) if side == "left" else (w.geometry().right() == area.right())
+    window.clock.t += 1
+    w.tick()
+    assert w.frame_name.startswith("cornerL_" if side == "left" else "cornerR_")
+    w.grab()                                                   # draws with the faded bottom, no error
+    saved = json.loads((w.state_file).read_text())
+    assert saved["side"] == side and saved["y"] == pytest.approx(drop.y())
+
+
+def test_the_side_spot_survives_a_restart_and_a_named_place_clears_it(window, tmp_path):
+    from PySide6.QtCore import QPointF
+    from PySide6.QtGui import QGuiApplication
+    from red.avatar import window as win
+    w = window.window
+    area = QGuiApplication.primaryScreen().availableGeometry()
+    w.press(QPointF(area.center().x(), area.bottom() - 20))
+    drop = QPointF(area.right() - 30, area.top() + 250)
+    w.move(drop)
+    w.release(drop)
+    again = win.CompanionOverlay(load_sprites(tmp_path / "models" / "companion" / "red"),
+                                 models_dir=tmp_path / "models", state_file=tmp_path / "spot.json",
+                                 voice="af_heart", clock=window.clock, check_fullscreen=lambda: False)
+    try:
+        assert again.window.side == "right" and again.window.side_y == pytest.approx(drop.y())
+        assert again.window.geometry().top() == w.geometry().top()
+    finally:
+        again.close()
+    w.place("right")                                           # the menu's "bottom right corner"
+    assert w.side_y is None and not w.on_side_edge
+    assert w.geometry().bottom() == area.bottom()
+    assert json.loads(w.state_file.read_text())["y"] is None
+
+
+def test_side_height_rules():
+    from red.avatar import side_height
+    assert side_height(400, 0, 1000, 300, 180) == 400
+    assert side_height(100, 0, 1000, 300, 180) == 180          # not above the top corner's reach
+    assert side_height(600, 0, 1000, 300, 180) is None         # 1001 - 300 - 180 = 521: low down, the corner
 
 
 def test_no_pickup_sound_over_reds_voice(window):

@@ -28,7 +28,7 @@ from typing import Callable
 from . import (DEFAULT_ACCENT, FALLBACK, HOVER_LOOKS, SIDE_OF, SIDES, SIZES, TOP_SIDES, SLEEP_AFTER_SECONDS, WINDOW_SETS,
                Look, MouthMeter, Sprites, available_companions, clip_paths, companion_folder,
                emotion_from_text, frame_for_side, hover_look, kokoro_synthesizer, load_sprites, make_clips,
-               mark_for, meter_speaker, mouth_offset, pick_frame, play_clip, side_for)
+               mark_for, meter_speaker, mouth_offset, pick_frame, play_clip, side_for, side_height)
 from .. import events
 from . import dialogs, idle
 from ..overlay import STATES, Overlay, _check_state, _clean
@@ -55,6 +55,7 @@ EMOTION_HOLD = 4.0         # an emotion lingers this long after Red stops talkin
 FAST, NORMAL, SLOW = 33, 100, 500      # timer intervals (ms): animating, awake, asleep
 SIDE_PAD = 24
 CORNER_SNAP = 180          # dropped this close to a side (or the top) of the screen: it goes there
+FADE_FROM = 0.72           # holding a side edge high up: the picture fades out from this share of its height
 ANIM_SECONDS = 1.2         # the longest of the little animations below
 MAX_SWING = 31.0           # degrees a carried body leans at most: the pendulum (28) plus the wobble (3)
 STRETCH = (-0.05, 0.16)    # how far the pickup's springy stretch goes, squashed and stretched
@@ -168,8 +169,8 @@ def fullscreen_app_in_front() -> bool:
 @functools.cache
 def _window_class():
     from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
-    from PySide6.QtGui import (QColor, QFont, QFontMetricsF, QGuiApplication, QPainter, QPainterPath,
-                               QPen, QPixmap)
+    from PySide6.QtGui import (QColor, QFont, QFontMetricsF, QGuiApplication, QImage, QLinearGradient, QPainter,
+                               QPainterPath, QPen, QPixmap)
     from PySide6.QtWidgets import QMenu, QWidget
 
     class CompanionWindow(QWidget):
@@ -257,6 +258,8 @@ def _window_class():
             self.drop_clips: list[Path] = []
             self.x_center: float | None = None
             self.side = "right"                          # edge, left, right (bottom corners) or top
+            self.side_y: float | None = None             # left/right only: the picture's top when it holds the
+            #                                              side edge above the corner (B-2); None: the corner
             self.anims: dict[str, float] = {}
             self.hover_kind: str | None = None           # wave, smile, curious or shy (HOVER_LOOKS)
             self.handover: tuple[str, float] | None = None   # (the named companion, when it slides in)
@@ -404,7 +407,14 @@ def _window_class():
                 left = self.x_center - width / 2
             if self.hanging:
                 top = area.top()                         # hanging: the picture's top on the top edge
+            elif self.on_side_edge:                      # holding the side edge at the spot it was put
+                top = round(min(max(self.side_y - BUBBLE_SPACE, area.top()), area.bottom() + 1 - height))
             self.setGeometry(round(left), top, round(width), round(height))
+
+        @property
+        def on_side_edge(self) -> bool:
+            """Holding the left or right screen edge above the corner, at the saved height (B-2)."""
+            return self.side_y is not None and self.prefix in ("cornerL", "cornerR")
 
         @property
         def hanging(self) -> bool:
@@ -424,6 +434,7 @@ def _window_class():
 
         def place(self, side: str) -> None:
             self.side = side if side in SIDES else "edge"
+            self.side_y = None                           # a named place is the corner or the edge
             self.perch()
             self._save()
             self._plan_warm()                            # the other companions' pictures for this spot
@@ -458,8 +469,11 @@ def _window_class():
                 saved = json.loads(Path(self.state_file).read_text(encoding="utf-8")) if self.state_file else {}
                 self.x_center = float(saved["x"]) if saved.get("x") is not None else None
                 self.side = saved.get("side", "right") if saved.get("side") in SIDES else "right"
+                self.side_y = float(saved["y"]) if saved.get("y") is not None and self.side in ("left", "right") \
+                    else None
             except (OSError, ValueError, KeyError, TypeError):
                 self.x_center = None
+                self.side_y = None
             self.perch()
 
         def _save(self) -> None:
@@ -473,8 +487,8 @@ def _window_class():
                     data = data if isinstance(data, dict) else {}
                 except (OSError, ValueError):
                     data = {}
-                data.update({"x": self.x_center, "side": self.side, "companion": self.companion,
-                             "size": self.size_name})
+                data.update({"x": self.x_center, "side": self.side, "y": self.side_y,
+                             "companion": self.companion, "size": self.size_name})
                 path.write_text(json.dumps(data), encoding="utf-8")
                 self._state_seen = self._state_stamp()          # our own write is not news
             except OSError:
@@ -878,9 +892,13 @@ def _window_class():
                 self.fall_y = self.geometry().top()
                 area = self._area_for(pos.x())
                 self.side = side_for(pos.x(), area.left(), area.right(), CORNER_SNAP, pos.y(), area.top())
+                self.side_y = None
+                if self.side in ("left", "right") and self.prefix in ("cornerL", "cornerR"):
+                    # dropped on a side edge above the corner: it holds on there, at that height (B-2)
+                    self.side_y = side_height(pos.y(), area.top(), area.bottom(), self.perch_size[1], CORNER_SNAP)
                 self._sound(self.drop_clips, "drop")
                 self._speed(FAST)
-                if self.side in TOP_SIDES:               # it grabs the top edge or corner: no falling
+                if self.side in TOP_SIDES or self.side_y is not None:   # it grabs an edge: no falling
                     self.look.falling = False
                     self.x_center = pos.x()
                     self.until["notice"] = self.clock() + NOTICE_SECONDS
@@ -1319,6 +1337,8 @@ def _window_class():
                 self._paint_dangling(p, pm, w, h, now)
                 p.end()
                 return
+            if self.on_side_edge:                        # mid-screen, the cut at the picture's bottom fades out
+                pm = self._faded(pm)
             unit = SIZES[self.size_name] / 300.0
             inward = 1.0 if self.hanging else -1.0       # toward the middle of the screen
             left = self.sprite_left(w)
@@ -1364,6 +1384,26 @@ def _window_class():
             self._paint_bubbles(p, head, now)
             self._paint_mic_badge(p, QRectF(left + dx, top + dy, w, h), unit)
             p.end()
+
+        def _faded(self, pm):
+            """The picture with its bottom quarter fading to nothing, for a companion holding a side edge
+            high up: the pictures are cut at the chest because the screen's bottom edge cuts them, and
+            there is no bottom edge there. Kept per picture."""
+            cache = self.__dict__.setdefault("_fade_cache", {})
+            key = pm.cacheKey()
+            if key not in cache:
+                image = pm.toImage().convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
+                painter = QPainter(image)
+                painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
+                fade = QLinearGradient(0, image.height() * FADE_FROM, 0, image.height())
+                fade.setColorAt(0.0, QColor(0, 0, 0, 255))
+                fade.setColorAt(1.0, QColor(0, 0, 0, 0))
+                painter.fillRect(image.rect(), fade)
+                painter.end()
+                out = QPixmap.fromImage(image)
+                out.setDevicePixelRatio(pm.devicePixelRatio())
+                cache[key] = out
+            return cache[key]
 
         def _on_picture(self, point: QPointF, w: float, h: float, left: float, edge_y: float,
                         sx: float, sy: float, dx: float, dy: float) -> QPointF:

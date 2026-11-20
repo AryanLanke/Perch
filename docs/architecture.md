@@ -209,7 +209,12 @@ class AvatarView(Protocol):
 - Free VRMA motion packs only if their licence allows.
 
 **Behaviour:**
-- Sits on the taskbar or in a corner, and can be dragged anywhere.
+- Sits on the taskbar, in a corner, hanging from the top, or **anywhere on the left or right edge** (B-2): dropped
+  on a side above the bottom corner's reach (`side_height`, `CORNER_SNAP` 180 px), it holds the edge at that height
+  instead of falling to the corner. `side_y` (the picture's top) is saved next to `side` in `cache/companion.json`
+  (`"y"`, null in a corner); the corner frames are used (`cornerL/R`), faded out over their bottom quarter
+  (`_faded`, `FADE_FROM`) because the bottom edge that cuts them isn't there. Any named place (menu, idle "corner"
+  move, the app) clears it.
 - Click opens the chat window; right-click gives the menu (switch companion, mute, settings, hide).
 - Hides during full-screen apps and games (`fullscreen_app_in_front`, through `foreground_app()` below); sleeps
   after 5 minutes of idle.
