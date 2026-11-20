@@ -82,7 +82,7 @@ class QColorDarker:
 def _classes():
     from PySide6.QtCore import QPointF, QRectF, Qt
     from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPolygonF
-    from PySide6.QtWidgets import (QCheckBox, QDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton,
+    from PySide6.QtWidgets import (QCheckBox, QDialog, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton,
                                    QScrollArea, QVBoxLayout, QWidget)
 
     class Card(QDialog):
@@ -401,7 +401,114 @@ def _classes():
             self.actions.clear_done()
             self.refresh()
 
-    return ReminderCard, TaskCard, TodoCard
+    class MenuCard(Card):
+        """The right-click menu as grouped tiles (W5 step 3). It is built from the same QMenu the window
+        always built (`build_menu`), so every action is still there, fires the same callback and is
+        enabled or not the same way; a checkable one shows its state; Move, Switch companion and Size open
+        their choices as a row of chips under the group."""
+
+        COLUMNS = 3
+
+        def __init__(self, model, accent=None, titles=()):
+            super().__init__("Red", None, accent)
+            self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint
+                                | Qt.WindowType.Popup)               # a click outside closes it
+            self.setFixedWidth(self.WIDTH + 24)
+            self.model = model                                       # keeps the actions alive
+            self.tiles: dict[str, QPushButton] = {}
+            self.subtiles: dict[str, QPushButton] = {}
+            self._sub_rows: dict[str, QWidget] = {}
+            self.column.itemAt(0).widget().hide()                    # the card's own title: not for a menu
+            groups: list[list] = [[]]
+            for action in model.actions():
+                if action.isSeparator():
+                    if groups[-1]:
+                        groups.append([])
+                else:
+                    groups[-1].append(action)
+            for number, group in enumerate(g for g in groups if g):
+                title = titles[number] if number < len(titles) else ""
+                if title:
+                    heading = self.label(title, "hint")
+                    heading.setAccessibleName(f"{title} actions")
+                    self.column.addWidget(heading)
+                grid = QGridLayout()
+                grid.setSpacing(6)
+                holder = QVBoxLayout()
+                holder.setSpacing(6)
+                holder.addLayout(grid)
+                self.column.addLayout(holder)
+                for i, action in enumerate(group):
+                    tile = self._tile(action)
+                    grid.addWidget(tile, i // self.COLUMNS, i % self.COLUMNS)
+                    if action.menu() is not None:
+                        row = self._choices(action)
+                        holder.addWidget(row)
+                        self._sub_rows[action.text()] = row
+
+        def _tile(self, action) -> QPushButton:
+            text = action.text().replace("&", "")
+            tile = QPushButton(text)
+            tile.setObjectName("tile")
+            tile.setCheckable(True)
+            tile.setChecked(action.isCheckable() and action.isChecked())
+            tile.setEnabled(action.isEnabled())
+            tile.setMinimumHeight(40)
+            tile.setAccessibleName(text)
+            tile.setAccessibleDescription("Opens its choices" if action.menu() is not None else "")
+            tile.setStyleSheet(self._tile_style(action))
+            if action.menu() is not None:
+                tile.setAutoExclusive(False)
+                tile.setChecked(False)
+                tile.clicked.connect(functools.partial(self._toggle, action.text()))
+            else:
+                tile.clicked.connect(functools.partial(self._fire, action))
+            self.tiles[text] = tile
+            return tile
+
+        def _tile_style(self, action) -> str:
+            return (f"QPushButton#tile {{ background: rgba(31,31,38,12); border-radius: 12px; padding: 6px 8px;"
+                    f" font: 9.5pt 'Segoe UI'; }}"
+                    f"QPushButton#tile:hover {{ background: rgba(31,31,38,28); }}"
+                    f"QPushButton#tile:checked {{ background: {self.accent}; color: white; }}"
+                    f"QPushButton#tile:disabled {{ color: {SOFT}; background: rgba(31,31,38,6); }}")
+
+        def _choices(self, action) -> QWidget:
+            """The choices of a submenu tile, hidden until the tile is pressed."""
+            row = QWidget()
+            flow = QGridLayout(row)
+            flow.setContentsMargins(0, 0, 0, 0)
+            flow.setSpacing(5)
+            for i, choice in enumerate(a for a in action.menu().actions() if not a.isSeparator()):
+                chip = QPushButton(choice.text().replace("&", ""))
+                chip.setObjectName("chip")
+                chip.setCheckable(True)
+                chip.setChecked(choice.isChecked())
+                chip.setEnabled(choice.isEnabled())
+                chip.setAccessibleName(f"{action.text()}: {choice.text()}")
+                chip.setStyleSheet(f"QPushButton#chip:checked {{ background: {self.accent}; color: white; }}")
+                chip.clicked.connect(functools.partial(self._fire, choice))
+                flow.addWidget(chip, i // 2, i % 2)
+                self.subtiles[f"{action.text()}: {choice.text()}"] = chip
+            row.hide()
+            return row
+
+        def _toggle(self, name: str) -> None:
+            row = self._sub_rows[name]
+            row.setVisible(not row.isVisible())
+            self.tiles[name.replace("&", "")].setChecked(row.isVisible())
+            self.adjustSize()
+
+        def _fire(self, action, *_) -> None:
+            self.close()
+            action.trigger()
+
+    return ReminderCard, TaskCard, TodoCard, MenuCard
+
+
+def menu_card(model, accent=None, titles=()):
+    """The right-click menu as tiles, built from `model` (a QMenu with the actions)."""
+    return _classes()[3](model, accent, titles)
 
 
 def reminder_dialog(actions, on_done=None, accent=None):

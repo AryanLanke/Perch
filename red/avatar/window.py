@@ -1180,7 +1180,21 @@ def _window_class():
             self.tick()
 
         def contextMenuEvent(self, event):  # noqa: N802
-            self.build_menu().exec(event.globalPos())
+            self.open_menu()
+
+        MENU_GROUPS = ("Talk", "Do", "Place", "State", "Red")
+
+        def open_menu(self):
+            """The right-click menu: grouped tiles next to the companion (dialogs.MenuCard), made from
+            the same actions as `build_menu`."""
+            self.dialogs = [d for d in getattr(self, "dialogs", []) if d.isVisible()]
+            for old in self.dialogs:
+                if type(old).__name__ == "MenuCard":
+                    old.close()
+            card = dialogs.menu_card(self.build_menu(), accent=self.sprites.accent, titles=self.MENU_GROUPS)
+            self.dialogs.append(card)
+            card.show_near(self.geometry(), self._area_for(self.x_center or 0))
+            return card
 
         def build_menu(self):
             """The right-click menu, like Desktop Mate's: talk, reminders and tasks, music, where it sits,

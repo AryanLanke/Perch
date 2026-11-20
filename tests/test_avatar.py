@@ -1664,6 +1664,77 @@ def test_the_cards_wear_the_companions_accent_point_at_it_and_have_accessible_na
     todo.close()
 
 
+def tile_window(window, tmp_path):
+    w = window.window
+    w.on_click = lambda: None
+    w.actions = FakeActions(tmp_path).real
+    w.on_settings = lambda: None
+    w.on_conversation = lambda: True
+    return w
+
+
+def test_the_right_click_menu_is_tiles_with_every_action_of_the_old_menu(app, window, tmp_path):
+    """W5 step 3: same actions, same order, grouped; each tile and each choice has a name."""
+    w = tile_window(window, tmp_path)
+    model = w.build_menu()
+    card = w.open_menu()
+    assert type(card).__name__ == "MenuCard" and card.isVisible()
+    top = [a.text() for a in model.actions() if not a.isSeparator()]
+    assert list(card.tiles) == top
+    assert top == ["Talk to me", "Talk", "Open chat", "Set a reminder…", "Add a task…", "To-do list…", "Play music",
+                   "Move", "Switch companion", "Size", "Sleep", "Quiet mode", "Microphone off", "Settings…",
+                   "Tuck away", "Hide", "Quit Red"]
+    for name, tile in card.tiles.items():
+        assert tile.accessibleName() == name
+    choices = {f"{a.text()}: {c.text()}" for a in model.actions() if a.menu() for c in a.menu().actions()}
+    assert set(card.subtiles) == choices and "Move: Top edge (hanging)" in choices and "Size: Large" in choices
+    assert all(chip.accessibleName() == key for key, chip in card.subtiles.items())
+    assert not card.grab().isNull()
+    card.close()
+
+
+def test_a_tile_fires_what_the_menu_item_fired(app, window, tmp_path):
+    w = tile_window(window, tmp_path)
+    fired = []
+    w.on_settings = lambda: fired.append("settings")
+    card = w.open_menu()
+    card.tiles["Settings…"].click()
+    assert fired == ["settings"] and not card.isVisible()                   # fires, and the card goes
+    card = w.open_menu()
+    card.tiles["Quiet mode"].click()
+    assert w.quiet is True
+    card = w.open_menu()
+    assert card.tiles["Quiet mode"].isChecked()                               # a checkable one shows its state
+    card.tiles["Tuck away"].click()
+    assert w.tucked
+    w.untuck()
+    card = w.open_menu()
+    assert not card.subtiles["Size: Large"].isChecked() and card.subtiles["Size: Medium"].isChecked()
+    card.tiles["Size"].click()                                               # opens the choices under the group
+    assert not card._sub_rows["Size"].isHidden()
+    card.subtiles["Size: Large"].click()
+    assert w.size_name == "large"
+    card = w.open_menu()
+    card.tiles["Move"].click()
+    card.subtiles["Move: Top edge (hanging)"].click()
+    assert w.side == "top"
+    card = w.open_menu()
+    card.tiles["Talk"].click()
+    assert w.actions.can_talk and not card.isVisible()
+    card.close()
+
+
+def test_disabled_actions_are_disabled_tiles_and_a_second_menu_replaces_the_first(app, window, tmp_path):
+    w = window.window                                         # no actions, no settings, no chat: those are off
+    first = w.open_menu()
+    assert not first.tiles["Set a reminder…"].isEnabled() and not first.tiles["Settings…"].isEnabled()
+    assert "Open chat" not in first.tiles
+    second = w.open_menu()
+    assert not first.isVisible() and second.isVisible()
+    assert [type(d).__name__ for d in w.dialogs if d.isVisible()] == ["MenuCard"]
+    second.close()
+
+
 def test_split_reminder_cases():
     from datetime import datetime
     from red.avatar.actions import describe_delay, split_reminder

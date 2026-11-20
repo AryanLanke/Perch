@@ -409,6 +409,14 @@ the end, at the start, with or without "at"/"in", "remind me to" dropped), chips
 reminder takes two taps after opening the card (a chip, Set). The backend is unchanged (`MenuActions.remind` → the
 scheduler; tasks in the todo plugin's file). Every field and button has an accessible name.
 
+**The tile menu (W5 step 3, ✅):** the right-click menu is `MenuCard` (`red/avatar/dialogs.py`, opened by
+`CompanionWindow.open_menu`): a popup card next to the companion (a click outside closes it) with the actions as
+tiles in groups (Talk · Do · Place · State · Red, the groups of the old menu's separators). It is built from the
+QMenu that `build_menu()` still builds, so **every action is still there**, in the same order, enabled or not the
+same way, and fires the same callback; a checkable one (Quiet mode) shows its state; Move, Switch companion and Size
+open their choices as a row of chips under the group. Each tile and each choice has an accessible name that is its
+label ("Size: Large"), which a screen reader or the UIA tools (W10) read.
+
 ---
 
 ## 11. Files (`RED_HOME`, default `%LOCALAPPDATA%\Red`)
