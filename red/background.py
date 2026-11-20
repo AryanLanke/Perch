@@ -99,6 +99,24 @@ def stop(home: Path, *, runner: Callable = subprocess.run) -> bool:
         pid_file(home).unlink(missing_ok=True)
 
 
+def release_pid(home: Path, *, pid: int | None = None, parent: int | None = None) -> bool:
+    """A deliberate quit ("Quit Red", Ctrl+C): delete red.pid so the watchdog doesn't start Red again.
+
+    Only when the file names this process, or its parent: the venv's pythonw.exe is a launcher that
+    starts the real interpreter as a child, so red.pid usually holds the launcher's number. A crash
+    never gets here and leaves the file, which is how the watchdog tells the two apart. True when
+    the file was deleted.
+    """
+    pid = os.getpid() if pid is None else pid
+    parent = os.getppid() if parent is None else parent
+    held = read_pid(home)
+    if held is None or held not in (pid, parent):
+        return False                  # another Red's file, or none: not ours to delete
+    pid_file(home).unlink(missing_ok=True)
+    log.info("Quit on purpose: removed %s, so Red stays stopped.", PID_NAME)
+    return True
+
+
 def _start_if_needed(home: Path, *, runner: Callable = subprocess.run,
                      popen: Callable = subprocess.Popen, python: str | None = None) -> bool:
     """Start a hidden Red if none is running. True when one was started."""

@@ -1659,6 +1659,13 @@ def _voice_mode(settings: Settings, router: Router, registry, light=None) -> int
         code = run_with_overlay(worker, style=settings.overlay, settings=settings)
     except KeyboardInterrupt:
         code = 130
+    if code in (0, 130):
+        # "Quit Red" or Ctrl+C: on purpose, so the watchdog must not take it for a crash.
+        from .background import release_pid
+        try:
+            release_pid(settings.home)
+        except OSError:
+            log.exception("Couldn't remove red.pid")
     stop.set()
     for app in apps:
         app.shutdown()

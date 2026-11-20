@@ -150,3 +150,34 @@ def test_at_most_three_restarts_an_hour(tmp_path, caplog):
     assert "not starting it again" in caplog.text
     crashed(tmp_path)
     assert dog.check(now=3700.0) is True                          # an hour later it tries again
+
+
+def test_quit_red_on_purpose_stays_stopped(tmp_path):
+    # Bug 2 (2026-11-20): "Quit Red" left red.pid, so the watchdog started Red again in 30 s.
+    crashed(tmp_path, pid=111)                                    # the launcher's number, as start() writes it
+    assert bg.release_pid(tmp_path, pid=222, parent=111) is True  # the real Red is the launcher's child
+    dog = bg.Watchdog(tmp_path, runner=Runner(), popen=Popen, python="pythonw.exe")
+    assert dog.check(now=0.0) is False and Popen.instances == []
+
+
+def test_quit_deletes_the_file_when_it_names_this_process(tmp_path):
+    crashed(tmp_path, pid=222)
+    assert bg.release_pid(tmp_path, pid=222, parent=1) is True
+    assert not bg.pid_file(tmp_path).exists()
+
+
+def test_quit_leaves_another_reds_file_alone(tmp_path):
+    crashed(tmp_path, pid=111)
+    assert bg.release_pid(tmp_path, pid=222, parent=333) is False
+    assert bg.read_pid(tmp_path) == 111
+
+
+def test_quit_with_no_file(tmp_path):
+    assert bg.release_pid(tmp_path, pid=222, parent=333) is False
+
+
+def test_a_crash_after_quit_code_still_restarts(tmp_path):
+    # A crash never calls release_pid, so the file stays and the watchdog does its job.
+    crashed(tmp_path, pid=111)
+    dog = bg.Watchdog(tmp_path, runner=Runner(), popen=Popen, python="pythonw.exe")
+    assert dog.check(now=0.0) is True
