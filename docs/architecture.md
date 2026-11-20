@@ -349,7 +349,7 @@ rules themselves (idle, a game or full screen in front through `foreground_app()
 
 What scales with the tier:
 - The model, the context size and the number of tool groups the router sees (two-step routing keeps the router prompt about 1.5k tokens, which small models need).
-- How much the gate and fast path answer without a model (more on Lite).
+- How much the gate and fast path answer without a model (more on Lite). Since 2026-11-20 (A-1) the fast path also takes the everyday commands: windows (close, minimise, maximise, restore, snap, show the desktop, switch to a known app), volume in every common form ("volume up to 60", "sixty five percent", "a bit louder", "max volume"), timers with a length, and reminders with a length or an am/pm or 24-hour time. A vague one ("set a timer", "remind me at 3") still goes to the model, which asks.
 - The avatar backend, and whether vision and the live engine are offered.
 
 The tier is shown on the Home page with the reason. Whatever doesn't fit a tier turns off cleanly.
@@ -482,6 +482,7 @@ watch starts, since the cut is the user's own tap.
   - Links use fixed schemes with quoted parts.
   - Keys come from fixed combos, pressed only when the right window is in front.
 - **Read back before:** sending anything as the user (mail, WhatsApp, an agent task), deleting, shutting down, forgetting memory.
+- **Windows are closed, never killed** (the `window` tool, `red/tools/window.py` on `red/window_control.py`; the user's decision, 2026-11-20): "close this window" / "close VS Code" asks no question, because it is the window's own close (`WM_CLOSE`, the X button's message) and the app shows its own "Save changes?". No process is ever terminated, the desktop and taskbar classes are never touched, and Red's own windows are not in the list. Its only key presses are Win+Left, Win+Right and Win+D (snap and show the desktop). An app name is only a lookup key (the well-known apps' exe names, the allowlist, the exe's own name, a word in a title).
 - **Screen:**
   - The window title is always available, but there's an off switch.
   - A screenshot is read locally and discarded.

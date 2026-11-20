@@ -169,6 +169,200 @@ _NOT_A_FACT = re.compile(
     r"|\d\s*[-+*/x×^%]\s*\d")
 
 
+# --- everyday commands with no model call (A-1, A-2: 2026-11-20) --------------------
+
+_NUMBER_WORDS = {"zero": 0, "one": 1, "a": 1, "an": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+                 "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
+                 "fifteen": 15, "twenty": 20, "thirty": 30, "forty": 40, "forty five": 45, "fifty": 50,
+                 "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90, "hundred": 100,
+                 "a hundred": 100, "one hundred": 100}
+_TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80,
+         "ninety": 90}
+_UNITS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9}
+
+
+def _number(said: str) -> int | None:
+    """'60', 'sixty', 'sixty five', 'sixty-five' -> 60 / 65; anything else -> None."""
+    said = said.strip().replace("-", " ")
+    if said.isdigit():
+        return int(said)
+    if said in _NUMBER_WORDS:
+        return _NUMBER_WORDS[said]
+    parts = said.split()
+    if len(parts) == 2 and parts[0] in _TENS and parts[1] in _UNITS:
+        return _TENS[parts[0]] + _UNITS[parts[1]]
+    return None
+
+
+_NUM = r"(\d{1,3}|[a-z]+(?:[ -][a-z]+)?)"
+_PCT = r"(?: ?(?:percent|per cent|%))?"
+# "volume up to 60", "turn the volume down to 20", "set the volume at 60%", "make the volume sixty"
+_VOLUME_TO = re.compile(
+    r"(?:(?:set|put|make|change|turn|bring|get) (?:the |my )?(?:volume|sound)(?: (?:up|down))?"
+    r"|(?:turn|bring) (?:up|down) (?:the |my )?(?:volume|sound)"
+    r"|(?:increase|decrease|raise|lower|reduce) (?:the |my )?(?:volume|sound)"
+    r"|(?:volume|sound)(?: (?:up|down))?)"
+    r" (?:to|at|on)? ?" + _NUM + _PCT)
+# "turn the volume up by 20", "volume down 20 percent"
+_VOLUME_BY = re.compile(r"(?:turn (?:the |my )?(?:volume|sound) |(?:volume|sound) )(up|down) (?:by )?"
+                        + _NUM + _PCT)
+_VOLUME_MAX = re.compile(r"(?:(?:set |turn |put )?(?:the )?volume (?:to |at |on )?(?:max|maximum|full|the max)"
+                         r"|max(?:imum)? volume|full volume|volume all the way up)")
+_VOLUME_MORE = [
+    (re.compile(r"(?:turn up (?:the |my )?(?:volume|sound)|turn it up(?: a (?:bit|little))?|"
+                r"(?:a (?:bit|little) |much )?louder|make it louder|volume up a (?:bit|little))"), _call("volume", action="up")),
+    (re.compile(r"(?:turn down (?:the |my )?(?:volume|sound)|turn it down(?: a (?:bit|little))?|"
+                r"(?:a (?:bit|little) |much )?quieter|make it quieter|volume down a (?:bit|little))"), _call("volume", action="down")),
+    (re.compile(r"(?:mute (?:the )?(?:audio|speakers?|music|video)|turn (?:the )?sound off|sound off)"),
+     _call("volume", action="mute")),
+    (re.compile(r"(?:turn (?:the )?sound (?:back )?on|sound on|unmute (?:the )?(?:audio|speakers?))"),
+     _call("volume", action="unmute")),
+]
+
+_THIS = r"(?:(?:this|the|that|my|current) (?:window|app|application|program|one)|this|that|it|the current one)"
+_CLOSE_THIS = re.compile(r"(?:close|quit|exit|shut) " + _THIS + r"(?: down)?|close(?: it)? (?:out|down)")
+_CLOSE_APP = re.compile(r"(?:close|quit|exit) (?:the |my |out of )?(.+?)(?: app| application| window| program)?")
+_MIN = r"(?:minimi[sz]e|minimi[sz]e down)"
+_WINDOW_THIS = [
+    (re.compile(_MIN + r"(?: " + _THIS + r")?"), "minimize"),
+    (re.compile(r"(?:maximi[sz]e|make " + _THIS + r" (?:bigger|full size))(?: " + _THIS + r")?"), "maximize"),
+    (re.compile(r"(?:restore|unmaximi[sz]e|un ?minimi[sz]e) " + _THIS), "restore"),
+]
+_WINDOW_APP = [
+    (re.compile(_MIN + r" (?:the |my )?(.+?)(?: app| window)?"), "minimize"),
+    (re.compile(r"maximi[sz]e (?:the |my )?(.+?)(?: app| window)?"), "maximize"),
+    (re.compile(r"(?:restore|unminimi[sz]e) (?:the |my )?(.+?)(?: app| window)?"), "restore"),
+    (re.compile(r"(?:switch|go back|change) to (?:the |my )?(.+?)(?: app| window)?"), "switch_to"),
+]
+_SNAP = re.compile(r"(?:snap|move|put|send|dock) (?:(" + _THIS + r")|(?:the |my )?(.+?)(?: app| window)?)"
+                   r"(?: (?:to|on|over to|onto))? (?:the )?(left|right)(?: side| half| of the screen)?")
+_SHOW_DESKTOP = re.compile(r"(?:show (?:me )?(?:the |my )?desktop|minimi[sz]e (?:everything|all(?: (?:the )?windows)?)|"
+                           r"hide (?:all (?:the )?|every )?windows?|clear the screen)")
+
+# Timers and reminders with a clear length or clock time. Anything vaguer goes to the model.
+_TIMER = re.compile(r"(?:(?:set|start|put on|make|give me) (?:a |an |the )?)?(?:timer (?:for|of) (.+)"
+                    r"|(.+?) timer)(?: (?:please|now))?")
+_REMIND = re.compile(r"remind me (?:in (.+?) (?:to|that|about) (.+)|(?:to|that|about) (.+?) in (.+)"
+                     r"|at (.+?) (?:to|that|about) (.+)|(?:to|that|about) (.+?) at (.+))")
+_UNIT_SECONDS = {"second": 1, "sec": 1, "minute": 60, "min": 60, "hour": 3600, "hr": 3600}
+
+
+def _length_seconds(said: str) -> int | None:
+    """'10 minutes', 'ten minute', '1 hour and 30 minutes', 'half an hour', '90 seconds' -> seconds."""
+    said = " ".join(said.replace("-", " ").split())
+    if re.fullmatch(r"(?:a )?half (?:an? )?hour", said):
+        return 1800
+    if re.fullmatch(r"an? hour and a half|one and a half hours?", said):
+        return 5400
+    total = 0
+    for part in re.split(r"\s*(?:,|\band\b)\s*", said):
+        m = re.fullmatch(r"(.+?) ?(second|sec|minute|min|hour|hr)s?", part)
+        if not m:
+            return None
+        n = _number(m.group(1))
+        if n is None:
+            return None
+        total += n * _UNIT_SECONDS[m.group(2)]
+    return total or None
+
+
+def _clock(said: str) -> str | None:
+    """'3 pm', '3:30 pm', '12:20 am', '15:00' -> '15:00' (24 h); a bare '3' is too vague -> None."""
+    said = said.replace(".", "").strip()
+    m = re.fullmatch(r"(\d{1,2})(?::(\d{2}))? ?(am|pm|a m|p m)", said)
+    if m:
+        hour, minute = int(m.group(1)), int(m.group(2) or 0)
+        if not 1 <= hour <= 12 or minute > 59:
+            return None
+        hour = hour % 12 + (12 if m.group(3).replace(" ", "") == "pm" else 0)
+        return f"{hour:02d}:{minute:02d}"
+    m = re.fullmatch(r"([01]?\d|2[0-3]):([0-5]\d)", said)
+    return f"{int(m.group(1)):02d}:{m.group(2)}" if m else None
+
+
+def _volume(said: str) -> dict | None:
+    if _VOLUME_MAX.fullmatch(said):
+        return _call("volume", action="set", percent=100)
+    m = _VOLUME_BY.fullmatch(said)
+    if m:
+        n = _number(m.group(2))
+        if n is not None and 1 <= n <= 100:
+            return _call("volume", action=m.group(1), percent=n)
+    m = _VOLUME_TO.fullmatch(said)
+    if m:
+        n = _number(m.group(1))
+        if n is not None and 0 <= n <= 100:
+            return _call("volume", action="set", percent=n)
+    for pattern, call in _VOLUME_MORE:
+        if pattern.fullmatch(said):
+            return {"tool": call["tool"], "args": dict(call["args"])}
+    return None
+
+
+def _named_app(name: str, apps: Callable[[str], bool]) -> str | None:
+    """The app as said, if it's one Red knows (the well-known list or the allowlist)."""
+    name = name.strip()
+    if not name or re.fullmatch(_THIS, name) or len(name) > 40:
+        return None
+    return name if apps(name) else None
+
+
+def _window(said: str, apps: Callable[[str], bool]) -> dict | None:
+    if _SHOW_DESKTOP.fullmatch(said):
+        return _call("window", action="show_desktop")
+    if _CLOSE_THIS.fullmatch(said):
+        return _call("window", action="close")
+    m = _CLOSE_APP.fullmatch(said)
+    if m:
+        app = _named_app(m.group(1), apps)
+        return _call("window", action="close", app=app) if app else None
+    for pattern, action in _WINDOW_THIS:
+        if pattern.fullmatch(said):
+            return _call("window", action=action)
+    m = _SNAP.fullmatch(said)
+    if m:
+        side = "snap_" + m.group(3)
+        if m.group(1):
+            return _call("window", action=side)
+        app = _named_app(m.group(2), apps)
+        return _call("window", action=side, app=app) if app else None
+    for pattern, action in _WINDOW_APP:
+        m = pattern.fullmatch(said)
+        if m:
+            app = _named_app(m.group(1), apps)
+            if app:
+                return _call("window", action=action, app=app)
+    return None
+
+
+def _timer(said: str) -> dict | None:
+    m = _TIMER.fullmatch(said)
+    if not m:
+        return None
+    seconds = _length_seconds(m.group(1) or m.group(2))
+    if seconds is None or seconds > 7 * 24 * 3600:
+        return None
+    minutes, rest = divmod(seconds, 60)
+    if rest and minutes <= 60:                        # set_timer's seconds go up to an hour
+        return _call("set_timer", minutes=minutes, seconds=rest) if minutes else _call("set_timer", seconds=rest)
+    return _call("set_timer", minutes=round(seconds / 60))
+
+
+def _reminder(said: str) -> dict | None:
+    m = _REMIND.fullmatch(said)
+    if not m:
+        return None
+    if m.group(1) or m.group(4):
+        length, text = (m.group(1), m.group(2)) if m.group(1) else (m.group(4), m.group(3))
+        seconds = _length_seconds(length)
+        if seconds is None or seconds < 60 or seconds % 60:
+            return None
+        return _call("set_reminder", text=text.strip(), in_minutes=seconds // 60)
+    clock, text = (m.group(5), m.group(6)) if m.group(5) else (m.group(8), m.group(7))
+    time = _clock(clock)
+    return _call("set_reminder", text=text.strip(), time=time) if time and text.strip() else None
+
+
 def _browser(text: str) -> tuple[str, str | None]:
     """'youtube in edge' -> ('youtube', 'edge')."""
     m = _BROWSER_SUFFIX.search(text)
@@ -220,7 +414,7 @@ def _with_case(call: dict | None, command: str) -> dict | None:
     """Names as the user wrote them ("Edge", "Believer"): matching was done in lower case."""
     if call is None:
         return None
-    for key in ("app", "folder", "query", "topic"):
+    for key in ("app", "folder", "query", "topic", "text"):
         value = call["args"].get(key)
         if isinstance(value, str):
             i = command.lower().replace("’", "'").find(value)
@@ -257,6 +451,9 @@ def _match(said: str, apps: Callable[[str], bool], folders: Callable[[str], bool
     m = _SET_VOLUME.fullmatch(said)
     if m and int(m.group(1)) <= 100:
         return _call("volume", action="set", percent=int(m.group(1)))
+    for everyday in (_volume(said), _window(said, apps), _timer(said), _reminder(said)):
+        if everyday is not None:
+            return everyday
     m = _OPEN.fullmatch(said)
     if m:
         return _open(m.group(1).strip(), apps, folders)
