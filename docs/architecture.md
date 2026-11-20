@@ -237,6 +237,13 @@ class AvatarView(Protocol):
   (`carry_box`), so hands and feet are never cut.
 - **The mic button** sits against the body at shoulder height, on the side away from the screen's edge (measured
   once per frame set from its idle frame). A zipped mouth shows a little zip on the companion's mouth: `mouth_offset(prefix, frame)` gives the spot from the head mark (the set's `MOUTH` step, moved for a turned or tipped head, or `None` where a hand, the collar or a laugh hides it), `_on_picture` carries it through the same scale/hop/slide transform as the picture, and it is drawn in the companion's accent colour (`Sprites.accent`, from `frames.json` or `COMPANIONS`).
+- **Never cut, never a jump** (B-4): `scripts/avatar_render/audit.py` finds frames where a hand (skin, not a sleeve
+  or hair) runs off a picture border that isn't the screen's edge and flags them `"cut": true` in `frames.json`
+  (today: the stretch frames on the edge and top sets, Red's corner wave_2 and stretch, `body_drag_fun`). The
+  window never shows a flagged frame (`uncut`: a whole sibling of the same movement, else the set's idle frame) and
+  doesn't start an idle action that needs one. A head that moves more than 3 px between two frames of a set
+  (falling asleep, a stretch) is blended over 0.18 s instead of snapped. A companion re-rendered with a wider crop
+  (`add.py`) has no flags and gets its frames back. The tool also lists the jumps.
 - **Switching** takes about 0.05 s: pictures load when first shown, into a cache shared by all companions, and a
   timer preloads this companion's frames and the other companions' current set and carried frames, 4 at a time.
 - `scripts/avatar_render/check_window.py` draws the real window offscreen and reports these numbers with a sheet

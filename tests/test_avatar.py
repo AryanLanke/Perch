@@ -1077,6 +1077,127 @@ def test_the_menu_has_tuck_away(window):
     assert w.tucked
 
 
+def flag_frames(folder, names=(), heads=None):
+    """Mark frames of a test sprite folder as cut (audit.py's flag), and/or move their head marks."""
+    meta = json.loads((folder / "frames.json").read_text())
+    for block in meta["sets"].values():
+        for f in block["frames"]:
+            if f["name"] in names:
+                f["cut"] = True
+            if heads and f["name"] in heads:
+                f["marks"]["head"] = heads[f["name"]]
+    (folder / "frames.json").write_text(json.dumps(meta))
+    return folder
+
+
+def test_a_cut_frame_is_replaced_by_a_whole_one(tmp_path):
+    folder = flag_frames(make_sprites(tmp_path / "red"), {"peek_wave_2", "peek_stretch", "peek_wave_3"})
+    sprites = load_sprites(folder)
+    assert sprites.frames["peek_wave_2"].cut and not sprites.frames["peek_wave_1"].cut
+    assert avatar.uncut(sprites, "peek_wave_1") == "peek_wave_1"
+    assert avatar.uncut(sprites, "peek_wave_2") == "peek_wave_1"        # the same movement, a whole frame
+    assert avatar.uncut(sprites, "peek_stretch") == "peek_idle"          # nothing like it: the idle frame
+    assert avatar.uncut(sprites, "peek_nothing") == "peek_nothing"
+
+
+def test_the_window_never_shows_a_cut_frame_nor_starts_an_idle_action_that_needs_one(window, tmp_path, monkeypatch):
+    from red.avatar import idle
+    w = window.window
+    for name in ("cornerR_wave_2", "cornerR_stretch"):
+        object.__setattr__(w.sprites.frames[name], "cut", True)
+    w.place("right")
+    seen = set()
+    w.look.state = "idle"
+    w.until["greeting"] = window.clock.t + 3.0
+    for i in range(24):                                        # a greeting: wave_1, 2, 3, 2 ...
+        window.clock.t += 0.08
+        w.tick()
+        seen.add(w.frame_name)
+    assert "cornerR_wave_2" not in seen and {"cornerR_wave_1", "cornerR_wave_3"} <= seen
+    w.until.clear()
+    w.script = None
+    assert w.start_idle("stretch") is False and w.script is None        # its frame is cut: never started
+    object.__setattr__(w.sprites.frames["cornerR_stretch"], "cut", False)
+    window.clock.t += 100
+    w.last_activity = window.clock.t
+    assert w.start_idle("stretch") is True
+
+
+def test_a_big_head_move_between_frames_is_blended_not_snapped(tmp_path, app, monkeypatch):
+    from red.avatar import window as win
+    monkeypatch.setattr(win, "play_clip", lambda p: None)
+    folder = flag_frames(make_sprites(tmp_path / "models" / "companion" / "red"),
+                         heads={"peek_sleep": [50, 70], "cornerR_sleep": [30, 70]})
+    clock = Clock()
+    overlay = win.CompanionOverlay(load_sprites(folder), models_dir=tmp_path / "models",
+                                   state_file=tmp_path / "spot.json", voice="af_heart", clock=clock,
+                                   check_fullscreen=lambda: False)
+    try:
+        w = overlay.window
+        clock.t += 10
+        w.tick()
+        idle_name = w.frame_name
+        w.look.state = "sleeping"
+        w.tick()
+        assert w.frame_name.endswith("_sleep") and w.blend == (idle_name, clock.t)
+        clock.t += win.BLEND_SECONDS / 2
+        w.grab()                                               # mid-blend: both pictures, no error
+        assert w.blend is not None
+        clock.t += win.BLEND_SECONDS
+        w.grab()
+        assert w.blend is None
+        w.look.state = "idle"
+        w.tick()                                               # waking up: the other way, blended too
+        assert w.blend is not None
+        w.blend = None
+        w.look.state = "idle"
+        w.tick()
+        assert w.blend is None                                 # a frame that doesn't move the head isn't
+    finally:
+        overlay.close()
+
+
+def _audit():
+    import importlib.util
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[1] / "scripts" / "avatar_render" / "audit.py"
+    spec = importlib.util.spec_from_file_location("avatar_audit", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_audit_flags_a_cut_hand_but_not_a_cut_sleeve(tmp_path):
+    from PIL import Image
+    audit = _audit()
+    skin = np.array([250.0, 225.0, 200.0])
+    hand, sleeve = tmp_path / "hand.png", tmp_path / "sleeve.png"
+    for path, colour in ((hand, (250, 225, 200, 255)), (sleeve, (30, 30, 35, 255))):
+        im = Image.new("RGBA", (40, 40), (0, 0, 0, 0))
+        im.paste(Image.new("RGBA", (6, 12), colour), (34, 10))     # runs off the right border
+        im.save(path)
+    assert audit.cut_hands(hand, {"bottom"}, skin) == {"right": 12}
+    assert audit.cut_hands(sleeve, {"bottom"}, skin) == {}           # not skin: a sleeve running on
+    assert audit.cut_hands(hand, {"bottom", "right"}, skin) == {}    # the screen's own edge
+    assert audit.cut_hands(hand, {"bottom"}, None) == {"right": 12}   # no skin sample: any cut counts
+
+
+def test_the_audit_writes_flags_and_reports_jumps(tmp_path):
+    audit = _audit()
+    from PIL import Image
+    folder = make_sprites(tmp_path / "red")
+    flag_frames(folder, heads={"peek_sleep": [50, 80]})
+    for png in folder.glob("*.png"):                             # a small block inside clear padding: nothing runs off
+        im = Image.new("RGBA", Image.open(png).size, (0, 0, 0, 0))
+        im.paste(Image.new("RGBA", (10, 10), (200, 80, 80, 255)), (20, 20))
+        im.save(png)
+    report = audit.audit(folder, write=True)
+    assert report["cut"] == {}
+    assert any("idle -> sleep" in what for what, _ in report["jumps"])
+    meta = json.loads((folder / "frames.json").read_text())
+    assert not any(f.get("cut") for b in meta["sets"].values() for f in b["frames"])
+
+
 def test_side_height_rules():
     from red.avatar import side_height
     assert side_height(400, 0, 1000, 300, 180) == 400

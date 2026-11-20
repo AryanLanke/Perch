@@ -65,6 +65,7 @@ class Frame:
     set: str                     # "peek" or "body"
     path: Path
     marks: dict                  # where the head, neck, hands and elbows are on the picture (pixels)
+    cut: bool = False            # a hand runs off the picture's edge (scripts/avatar_render/audit.py): never shown
 
 
 @dataclass
@@ -99,10 +100,26 @@ def load_sprites(folder: Path) -> Sprites:
         for f in block["frames"]:
             path = folder / f"{f['name']}.png"
             if path.exists():
-                sprites.frames[f["name"]] = Frame(f["name"], set_name, path, f.get("marks", {}))
+                sprites.frames[f["name"]] = Frame(f["name"], set_name, path, f.get("marks", {}), bool(f.get("cut")))
     if not sprites.has("peek_idle"):
         raise FileNotFoundError(f"{folder} has no peek_idle frame")
     return sprites
+
+
+def uncut(sprites: Sprites, name: str) -> str:
+    """The frame to show in place of `name` (B-4): itself, unless a hand runs off its picture; then a
+    sibling of the same movement that is whole (wave_2 -> wave_1 or wave_3), or the set's idle frame."""
+    frame = sprites.frames.get(name)
+    if frame is None or not frame.cut:
+        return name
+    stem, _, number = name.rpartition("_")
+    if number.isdigit():
+        for other in range(1, 5):
+            sibling = sprites.frames.get(f"{stem}_{other}")
+            if sibling is not None and not sibling.cut:
+                return sibling.name
+    idle = f"{frame.set}_idle"
+    return idle if idle in sprites.frames else name
 
 
 def available_companions(models_dir: Path) -> dict[str, str]:

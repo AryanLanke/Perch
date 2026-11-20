@@ -28,7 +28,7 @@ from typing import Callable
 from . import (DEFAULT_ACCENT, FALLBACK, HOVER_LOOKS, SIDE_OF, SIDES, SIZES, TOP_SIDES, SLEEP_AFTER_SECONDS, WINDOW_SETS,
                Look, MouthMeter, Sprites, available_companions, clip_paths, companion_folder,
                emotion_from_text, frame_for_side, hover_look, kokoro_synthesizer, load_sprites, make_clips,
-               mark_for, meter_speaker, mouth_offset, pick_frame, play_clip, side_for, side_height)
+               mark_for, meter_speaker, mouth_offset, pick_frame, play_clip, side_for, side_height, uncut)
 from .. import events
 from . import dialogs, idle
 from ..overlay import STATES, Overlay, _check_state, _clean
@@ -55,7 +55,9 @@ EMOTION_HOLD = 4.0         # an emotion lingers this long after Red stops talkin
 FAST, NORMAL, SLOW = 33, 100, 500      # timer intervals (ms): animating, awake, asleep
 SIDE_PAD = 24
 CORNER_SNAP = 180          # dropped this close to a side (or the top) of the screen: it goes there
-TUCK_LENGTH, TUCK_THICK = 96, 10   # B-3: the thin bar it shrinks to (logical pixels)
+JUMP_PX = 3.0              # B-4: a head that moves more than this between two frames is blended, not snapped
+BLEND_SECONDS = 0.18
+TUCK_LENGTH, TUCK_THICK = 96, 10  # B-3: the thin bar it shrinks to (logical pixels)
 TUCK_HOVER_SECONDS = 0.3   # the mouse rests on the bar this long (not just passing over it) and it comes back
 FADE_FROM = 0.72          # holding a side edge high up: the picture fades out from this share of its height
 ANIM_SECONDS = 1.2         # the longest of the little animations below
@@ -262,6 +264,7 @@ def _window_class():
             self.side = "right"                          # edge, left, right (bottom corners) or top
             self.side_y: float | None = None             # left/right only: the picture's top when it holds the
             #                                              side edge above the corner (B-2); None: the corner
+            self.blend: tuple[str, float] | None = None  # B-4: (the frame fading out, when it began)
             self.tucked = False                          # B-3: shrunk to a thin bar at its edge
             self.tuck_hover: float | None = None         # when the mouse came onto the bar
             self.anims: dict[str, float] = {}
@@ -798,6 +801,10 @@ def _window_class():
                 self.script = idle.script_for(name, now)
                 if self.script is None:
                     return False
+                if any(f and uncut(self.sprites, f"{self.prefix}_{f}") != f"{self.prefix}_{f}"
+                       for f, _ in self.script.steps):
+                    self.script = None                    # a hand would run off the picture: don't start it
+                    return False
             self.idle_next = now + idle.next_gap(self.rng)
             self._speed(FAST if self.walk is not None else NORMAL)
             return True
@@ -873,14 +880,30 @@ def _window_class():
                 shown.state, shown.since = "greeting", self.until["greeting"] - GREETING_SECONDS
             elif "notice" in self.until and look.state in ("listening", "idle", "sleeping"):
                 shown.state = "notice"
-            self.frame_name = frame_for_side(pick_frame(shown, now, self.has), SIDE_OF[self.prefix], self.has)
+            previous_frame = self.frame_name
+            self.frame_name = uncut(self.sprites, frame_for_side(pick_frame(shown, now, self.has),
+                                                                 SIDE_OF[self.prefix], self.has))
+            self._blend_if_it_jumps(previous_frame, now)
             self.shown = shown
 
             busy = (look.dragging or look.falling or look.state in ("speaking", "greeting") or self.until
                     or self._typing(now) or self.animating(now) or self.walk is not None
+                    or self.blend is not None
                     or self.handover is not None)
             self._speed(FAST if busy else SLOW if look.state == "sleeping" else NORMAL)
             self.update()
+
+        def _blend_if_it_jumps(self, previous: str, now: float) -> None:
+            """B-4: when the head moves more than JUMP_PX between two frames of the same set (falling asleep,
+            a stretch), the old picture fades into the new one over BLEND_SECONDS instead of snapping."""
+            old, new = self.sprites.frames.get(previous), self.sprites.frames.get(self.frame_name)
+            if (not previous or previous == self.frame_name or old is None or new is None or old.set != new.set
+                    or not old.marks.get("head") or not new.marks.get("head")):
+                return
+            dx = (old.marks["head"][0] - new.marks["head"][0]) * self.scale
+            dy = (old.marks["head"][1] - new.marks["head"][1]) * self.scale
+            if math.hypot(dx, dy) > JUMP_PX:
+                self.blend = (previous, now)
 
         def _typed(self, now: float) -> int:
             """How many characters of the bubble are shown: the old pieces, then the new one typing in."""
@@ -1474,6 +1497,19 @@ def _window_class():
             p.save()
             p.translate(left + w / 2 + dx, edge_y + dy)
             p.scale(sx, sy)
+            fade = 1.0
+            if self.blend is not None:                    # the old picture fades out as the new one fades in
+                old_name, since = self.blend
+                t = (now - since) / BLEND_SECONDS
+                old_pm = self.pixmaps.get(old_name)
+                if 0.0 <= t < 1.0 and old_pm is not None:
+                    p.setOpacity(1.0 - t)
+                    ow, oh = old_pm.width() / dpr, old_pm.height() / dpr
+                    p.drawPixmap(QPointF(-ow / 2, 0.0 if self.hanging else -oh), old_pm)
+                    fade = t
+                else:
+                    self.blend = None
+            p.setOpacity(fade)
             p.drawPixmap(QPointF(-w / 2, 0.0 if self.hanging else -h), pm)
             p.restore()
             head = self.mark_point(self.frame_name) + QPointF(left + dx, top + dy)
