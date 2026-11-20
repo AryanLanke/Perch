@@ -220,7 +220,8 @@ _VOLUME_MORE = [
 ]
 
 _THIS = r"(?:(?:this|the|that|my|current) (?:window|app|application|program|one)|this|that|it|the current one)"
-_CLOSE_THIS = re.compile(r"(?:close|quit|exit|shut) " + _THIS + r"(?: down)?|close(?: it)? (?:out|down)")
+# Not "shut it down": that may be the PC (the model decides; shutdown is confirmed aloud anyway).
+_CLOSE_THIS = re.compile(r"(?:close|quit|exit) " + _THIS + r"|close(?: it)? out")
 _CLOSE_APP = re.compile(r"(?:close|quit|exit) (?:the |my |out of )?(.+?)(?: app| application| window| program)?")
 _MIN = r"(?:minimi[sz]e|minimi[sz]e down)"
 _WINDOW_THIS = [

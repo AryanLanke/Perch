@@ -77,6 +77,8 @@ def test_everyday_commands_need_no_model(text, call):
 
 STAY_WITH_THE_MODEL = [
     "close the door",                       # not an app Red knows
+    "shut it down",                         # maybe the PC: the model decides
+    "shut this down",
     "I'm going to close my eyes",
     "switch to red",                        # a companion: A-4, not a window
     "it's too loud in here",
