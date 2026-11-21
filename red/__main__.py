@@ -47,6 +47,7 @@ from .confirm import Ask, typed_ask, with_fallback
 from .config import Settings, load_settings
 from .executor import Executor, run_later
 from .llm import LLMError, connect, keep_ollama_alive
+from .logs import configure as configure_logs
 from .router import RouteError, Router
 from .chat import Chat, make_chat
 from .conversation import (ECHO_GUARD_SECONDS, Conversation, OtherAppGuard, addressed_elsewhere, asks_red,
@@ -2000,20 +2001,17 @@ def main(argv: list[str] | None = None) -> int:
     settings = load_settings()
     settings.ensure_dirs()
     if args.cmd == "wake-test":
-        logging.basicConfig(filename=settings.logs_dir / "red.log", level=logging.INFO,
-                            format="%(asctime)s %(name)s %(levelname)s %(message)s")
+        configure_logs(settings.logs_dir / "red.log")
         from .wake_test import main as wake_test_main
         return wake_test_main(settings, "record" if args.record else "replay" if args.replay
                               else "learn" if args.learn else "live")
     if args.cmd == "voice-setup":
-        logging.basicConfig(filename=settings.logs_dir / "red.log", level=logging.INFO,
-                            format="%(asctime)s %(name)s %(levelname)s %(message)s")
+        configure_logs(settings.logs_dir / "red.log")
         from .voice_setup import main as voice_setup_main
         return voice_setup_main(settings)
     if args.cmd in ("background", "hotkey", "stop", "status"):
         if args.cmd == "hotkey":         # the watchdog's restarts go to red.log
-            logging.basicConfig(filename=settings.logs_dir / "red.log", level=logging.INFO,
-                                format="%(asctime)s %(name)s %(levelname)s %(message)s")
+            configure_logs(settings.logs_dir / "red.log")
         from .background import main as background_main
         return background_main(args.cmd, settings.home, hotkey=settings.hotkey)
     if args.cmd == "plugins":
@@ -2027,8 +2025,7 @@ def main(argv: list[str] | None = None) -> int:
         return nightly_main(args.rest, settings.home)
     if args.cmd in ("google-login", "google-logout"):
         return _google_command(args.cmd, settings)
-    logging.basicConfig(filename=settings.logs_dir / "red.log", level=logging.INFO,
-                        format="%(asctime)s %(name)s %(levelname)s %(message)s")
+    configure_logs(settings.logs_dir / "red.log")
     if args.cmd == "setup":
         settings.ensure_dirs()
         settings = _setup_model(settings)

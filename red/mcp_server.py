@@ -212,10 +212,9 @@ def _error(request_id: Any, code: int, message: str) -> dict[str, Any]:
 
 
 def _log_to(path: Path) -> logging.Handler:
-    """Every log line goes to the file: stdout is the protocol."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    handler = logging.FileHandler(path, encoding="utf-8")
-    handler.setFormatter(logging.Formatter("%(asctime)s %(name)s %(levelname)s %(message)s"))
+    """Every log line goes to the file (rotating at 5 MB): stdout is the protocol."""
+    from .logs import rotating_handler
+    handler = rotating_handler(path)
     root = logging.getLogger()
     root.setLevel(logging.INFO)
     root.addHandler(handler)

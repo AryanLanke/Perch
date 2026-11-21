@@ -32,6 +32,7 @@ from typing import Callable, Iterator, Protocol
 
 from .config import Settings
 from .downloads import download, safe_extract
+from .logs import move_aside
 from .process import ManagedServer, ServerExited, child_env, free_port, http_ok
 
 log = logging.getLogger(__name__)
@@ -604,6 +605,7 @@ def start_ollama(settings: Settings) -> tuple[str, ManagedServer | None]:
     exe = ensure_ollama(settings)
     library_file = settings.cache_dir / GPU_LIBRARY_FILE
     log_path = settings.logs_dir / "ollama.log"
+    move_aside(log_path)          # Ollama appends forever; keep one .old copy of a big one
     for attempt in range(2):
         port = free_port()
         base_url = f"http://127.0.0.1:{port}"
