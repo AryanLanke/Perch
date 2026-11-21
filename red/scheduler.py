@@ -5,6 +5,10 @@ the text. A daemon thread calls it when a reminder is due. Reminders are kept
 in RED_HOME\\data\\reminders.json, so they're still there after Red restarts.
 One that came due while Red was closed is announced as missed when Red starts
 again (if it's less than a day late).
+
+Another process can write the same file: `python -m red mcp` sets a reminder
+there while Red runs. The file's modification time is checked on every poll,
+and a change is read in, so Red picks the reminder up without a restart.
 """
 
 from __future__ import annotations
@@ -43,6 +47,7 @@ class Scheduler:
         self._wake = threading.Event()
         self._items: dict[str, tuple[datetime, str]] = {}
         self._thread: threading.Thread | None = None
+        self._seen: tuple[int, int] | None = None   # (mtime, size) of the file when we read or wrote it
         self._load()
         if start:
             self.start()
@@ -135,13 +140,42 @@ class Scheduler:
             self._wake.wait(POLL_SECONDS)
             self._wake.clear()
             try:
+                self.reload_if_changed()
                 self.tick()
             except Exception:  # noqa: BLE001
                 log.exception("Scheduler tick failed")
 
+    def reload_if_changed(self) -> bool:
+        """Read the file again when another process changed it (python -m red mcp).
+
+        True when it re-read the file. Our own writes update `_seen`, so the
+        usual path is one stat() per poll.
+        """
+        if self._path is None:
+            return False
+        stamp = self._stamp()
+        if stamp is None or stamp == self._seen:
+            return False
+        with self._lock:
+            if self._stamp() == self._seen:
+                return False
+            self._load()
+        log.info("Read reminders another process wrote")
+        return True
+
     # --- storage ----------------------------------------------------------------
 
+    def _stamp(self) -> tuple[int, int] | None:
+        if self._path is None:
+            return None
+        try:
+            st = self._path.stat()
+        except OSError:
+            return None
+        return (st.st_mtime_ns, st.st_size)
+
     def _load(self) -> None:
+        self._seen = self._stamp()
         if self._path is None or not self._path.is_file():
             return
         try:
@@ -167,6 +201,7 @@ class Scheduler:
             tmp = self._path.with_suffix(".tmp")
             tmp.write_text(json.dumps({"reminders": rows}, indent=1), encoding="utf-8")
             os.replace(tmp, self._path)          # never leaves a half-written file
+            self._seen = self._stamp()           # ours: no need to read it back
         except OSError as e:
             log.warning("Couldn't save reminders to %s: %s", self._path, e)
 

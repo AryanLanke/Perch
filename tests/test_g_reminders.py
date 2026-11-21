@@ -1,6 +1,7 @@
 """Scheduler and timer/reminder tools with a fake clock. No thread waits for real time."""
 
 import json
+import os
 import threading
 import time
 from datetime import datetime, timedelta
@@ -139,6 +140,41 @@ def test_background_thread_delivers(tmp_path, monkeypatch):
     s.on_due = lambda text: got.set()
     s.add(datetime.now() + timedelta(seconds=1), "soon")
     assert got.wait(5)
+
+
+def test_a_reminder_another_process_wrote_is_read_in(tmp_path, clock):
+    # python -m red mcp writes the same file while Red runs.
+    path = tmp_path / "reminders.json"
+    sched = Scheduler(path, now=clock, start=False)
+    assert sched.pending() == []
+    path.write_text(json.dumps({"reminders": [
+        {"id": "abc12345", "when": (NOW + timedelta(hours=1)).isoformat(),
+         "text": "Reminder: water the plants."}]}), encoding="utf-8")
+    os.utime(path, ns=(10**18, 10**18))          # a new modification time, whatever the disk's resolution
+    assert sched.reload_if_changed() is True
+    assert [t for _, _, t in sched.pending()] == ["Reminder: water the plants."]
+    assert sched.reload_if_changed() is False    # nothing new: one stat(), no read
+
+
+def test_our_own_write_is_not_read_back(sched, clock):
+    sched.add(NOW + timedelta(hours=1), "tea")
+    assert sched.reload_if_changed() is False
+    assert [t for _, _, t in sched.pending()] == ["tea"]
+
+
+def test_the_poll_loop_picks_up_another_process(tmp_path, monkeypatch, clock):
+    monkeypatch.setattr(sched_mod, "POLL_SECONDS", 0.02)
+    path = tmp_path / "reminders.json"
+    sched = Scheduler(path, now=clock, start=False)
+    sched.on_due = lambda text: None
+    sched.start()
+    path.write_text(json.dumps({"reminders": [
+        {"id": "x", "when": (NOW + timedelta(seconds=30)).isoformat(), "text": "from mcp"}]}),
+        encoding="utf-8")
+    deadline = time.time() + 5
+    while time.time() < deadline and not sched.pending():
+        time.sleep(0.02)
+    assert [t for _, _, t in sched.pending()] == ["from mcp"]
 
 
 def test_default_scheduler_is_one_per_process(monkeypatch, tmp_path):
