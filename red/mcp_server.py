@@ -10,8 +10,10 @@ timers and reminders, the to-do list, memory, and the time (below). Anything
 that opens apps, types, presses keys, sends mail or shuts the PC down is never
 here, and neither is `forget`.
 
-No model, no Ollama, no microphone and no Qt start with it. The file stores
-are the ones a running Red uses (data\\reminders.json, memory\\todo.json), so a
+No model, no Ollama, no microphone and no Qt start with it, with one exception:
+a specific question for what_you_know ("what's my sister's name?") starts the
+local model the first time one is asked, and not before. The file stores are
+the ones a running Red uses (data\\reminders.json, memory\\todo.json), so a
 reminder set here is a reminder Red speaks.
 """
 
@@ -53,21 +55,51 @@ BAD_PARAMS = -32602
 INTERNAL_ERROR = -32603
 
 
+class _LazyLLM:
+    """The local model as a tool sees it, started by the first call that needs it.
+
+    `python -m red mcp` must not start Ollama: the client may sit open all day.
+    Only what_you_know uses a model, and only for a specific question (a summary
+    needs none), so the factory runs then once and the client is kept.
+    """
+
+    def __init__(self, factory):
+        self._factory = factory
+        self._llm = None
+
+    @property
+    def loaded(self) -> bool:
+        return self._llm is not None
+
+    def __getattr__(self, name: str):
+        if self._llm is None:
+            self._llm = self._factory()
+        return getattr(self._llm, name)
+
+
 class Server:
     """The protocol, over any two text streams (tests use io.StringIO)."""
 
-    def __init__(self, registry=None, home: Path | None = None, memory=None):
+    def __init__(self, registry=None, home: Path | None = None, memory=None,
+                 llm=None, llm_factory=None):
         if registry is None:
             registry = default_registry(home=home)
         if memory is None and home is not None:
             from .memory import Memory
             memory = Memory(home)
+        model = llm
+        if model is None and llm_factory is not None:
+            model = _LazyLLM(llm_factory)
+        self.llm = model
         self.tools: dict[str, Tool] = {}
         for tool in registry:
             if tool.name in ALLOWED and not tool.destructive:
                 bind = getattr(tool, "bind_memory", None)
                 if callable(bind) and memory is not None:
                     bind(memory)          # remember and what_you_know read RED_HOME\memory
+                bind = getattr(tool, "bind_llm", None)
+                if callable(bind) and model is not None:
+                    bind(model)           # what_you_know answers a specific question with it
                 self.tools[tool.name] = tool
 
     # --- the loop ---------------------------------------------------------------
@@ -200,9 +232,21 @@ def main(registry=None) -> int:
             stream.reconfigure(encoding="utf-8")     # a pipe's default codepage isn't UTF-8
         except (AttributeError, ValueError):
             pass
+    started: dict[str, object] = {}
+
+    def local_model():
+        """Started by what_you_know, not at startup: the client may sit open all day."""
+        if "llm" not in started:
+            from .llm import connect
+            log.info("MCP: starting the local model for what_you_know")
+            llm, server = connect(settings)
+            started["llm"], started["server"] = llm, server
+            log.info("MCP: the local model is ready")
+        return started["llm"]
+
     try:
         log.info("MCP server ready for %s", settings.home)
-        server = Server(registry=registry, home=settings.home)
+        server = Server(registry=registry, home=settings.home, llm_factory=local_model)
         log.info("MCP exposing: %s", ", ".join(server.tools))
         try:
             return server.serve(sys.stdin, sys.stdout)
@@ -211,5 +255,11 @@ def main(registry=None) -> int:
             return 1
     finally:
         log.info("MCP server stopped")
+        stopping = started.get("server")
+        if stopping is not None:
+            try:
+                stopping.stop()      # only when this process started Ollama; another one isn't ours
+            except Exception:  # noqa: BLE001 - quitting must not fail
+                log.exception("MCP: couldn't stop the Ollama it started")
         logging.getLogger().removeHandler(handler)     # let go of the file
         handler.close()

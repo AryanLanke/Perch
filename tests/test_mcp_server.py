@@ -138,6 +138,53 @@ def test_remember_uses_the_shared_memory(home):
     assert "remember" in reply["result"]["content"][0]["text"]
 
 
+# --- the model is only started when a question needs it ------------------------
+
+class FakeLLM:
+    """Just enough of OllamaClient for ask_model: one JSON answer."""
+
+    def __init__(self):
+        self.prompts = []
+
+    def complete_json(self, system, user, schema):
+        self.prompts.append(user)
+        return json.dumps({"answer": "Your sister is Priya."})
+
+
+def test_no_model_starts_for_the_list_or_a_summary(home):
+    made = []
+
+    def factory():
+        made.append(FakeLLM())
+        return made[-1]
+
+    server = Server(home=home, llm_factory=factory)
+    ask(server, request("tools/list"))
+    ask(server, call("remember", {"fact": "my sister is Priya"}))
+    summary = ask(server, call("what_you_know", {}))     # everything: no model needed
+    assert summary["result"]["isError"] is False
+    assert "Priya" in summary["result"]["content"][0]["text"]
+    assert made == []
+
+
+def test_a_specific_question_starts_the_model_once(home):
+    made = []
+
+    def factory():
+        made.append(FakeLLM())
+        return made[-1]
+
+    server = Server(home=home, llm_factory=factory)
+    ask(server, call("remember", {"fact": "my sister is Priya"}))
+    assert made == []
+    reply = ask(server, call("what_you_know", {"question": "what's my sister's name"}))
+    assert reply["result"]["isError"] is False
+    assert reply["result"]["content"][0]["text"] == "Your sister is Priya."
+    assert len(made) == 1
+    ask(server, call("what_you_know", {"question": "what's my sister's name"}))
+    assert len(made) == 1                      # the client is kept, not started again
+
+
 # --- bad input -----------------------------------------------------------------
 
 @pytest.mark.parametrize("arguments", [{"minutes": "ten"}, {"minutes": -1}, {"nonsense": 1}])
