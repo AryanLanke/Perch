@@ -36,6 +36,10 @@ bin/
 *.exe
 *.dll
 
+# --- Training data (your own chats: never committed) ---
+training/data/
+.ipynb_checkpoints/
+
 # --- Audio ---
 *.wav
 # Synthetic Piper clips for the voice-match tests (no one's real voice).
