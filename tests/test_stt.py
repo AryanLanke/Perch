@@ -359,3 +359,31 @@ def test_an_answer_that_repeats_reds_words_is_kept(tmp_path):
 ])
 def test_reads_back(text, prompt, back):
     assert stt.reads_back(text, prompt) is back
+
+
+def _installed(model_dir, model):
+    """Make a model's files exist (no download): hear_first_model only looks for them."""
+    for asset in WHISPER_MODELS[model].files:
+        (model_dir / model / asset.filename).parent.mkdir(parents=True, exist_ok=True)
+        (model_dir / model / asset.filename).write_bytes(b"x")
+
+
+def test_hear_at_once_uses_the_small_stand_in_only_when_its_files_are_here(tmp_path):
+    from red.stt import hear_first_model
+    model_dir = tmp_path / "whisper"
+    assert hear_first_model("large-v3-turbo", model_dir) is None        # not installed: load the model itself
+    _installed(model_dir, "small.en")
+    assert hear_first_model("large-v3-turbo", model_dir) == "small.en"  # the stand-in hears first
+    assert hear_first_model("small.en", model_dir) is None              # no stand-in for a small model
+
+
+def test_upgrade_swaps_in_the_bigger_model_for_the_next_sentence(tmp_path, no_network):
+    t, created = make(tmp_path, model="small.en", device="cpu")
+    assert t.transcribe(tone(1.0)) == "Open downloads."                # the stand-in hears
+    assert t.upgrade_to("small.en") is False                           # nothing to do for the same model
+    assert t.upgrade_to("large-v3-turbo") is True
+    assert t.model_name == "large-v3-turbo" and t.loaded
+    assert t.beam_size == 5 and t.fit_window is False                  # the big model's settings
+    assert created[-1].path.endswith("large-v3-turbo")                 # loaded on its own, then swapped in
+    t.transcribe(tone(1.0))
+    assert created[-1].calls                                           # the next sentence goes to the big one

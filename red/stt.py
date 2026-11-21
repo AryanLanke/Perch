@@ -115,6 +115,16 @@ def default_beam(model: str) -> int:
     return DEFAULT_BEAM.get(model, 1)
 
 
+def hear_first_model(model: str, model_dir: Path) -> str | None:
+    """"Hear at once" (A2h): the small stand-in that hears the first commands while a GPU-sized `model`
+    loads, or None to load `model` itself. Only for a model with a stand-in (CPU_FALLBACK) whose files are
+    already here, so nothing is downloaded at start-up for it."""
+    light = CPU_FALLBACK.get(model)
+    if light is None or not WHISPER_MODELS[light].present(Path(model_dir) / light):
+        return None
+    return light
+
+
 # Hearing in context (A2e2, plan.md A2e step 6): what Red just said goes to Whisper as the text before
 # the user's words (initial_prompt, after the hotwords), the way Wispr Flow uses context: an answer to
 # "What's on your mind?" is "I don't want to tell you", not "I don't wanna date you". Only the end of
@@ -412,6 +422,7 @@ class Transcriber:
         self._cuda_check = cuda_check
         self._model = None
         self.device: str | None = None      # the device actually in use, once loaded
+        self.upgrade_target: str | None = None   # a bigger model to swap in once loaded (hear_first_model, A2h)
         self._lock = threading.Lock()
 
     @property
@@ -489,6 +500,25 @@ class Transcriber:
             self._model = None
             self._cpu_model()
             self._create("cpu")
+
+    def upgrade_to(self, model: str) -> bool:
+        """Swap in a bigger model once it has loaded (A2h, "hear at once"): the current one hears until then.
+
+        The new model loads on its own Transcriber, so the lock is held only for the swap. True when it was
+        swapped. A model that loads on the CPU instead (CPU_FALLBACK) is swapped in the same way."""
+        if model == self.model_name:
+            return False
+        newer = Transcriber(self.model_dir, model, self.requested_device, language=self.language,
+                            beam_size=default_beam(model), vad_filter=self.vad_filter, hotwords=self.hotwords,
+                            vocabulary_file=self.vocabulary_file, max_new_tokens=self.max_new_tokens,
+                            fit_window=self.fit_window_wanted, model_factory=self._factory,
+                            cuda_check=self._cuda_check)
+        newer.load()
+        with self._lock:
+            self._model, self.device = newer._model, newer.device
+            self.model_name, self.fit_window = newer.model_name, newer.fit_window
+            self.beam_size = newer.beam_size
+        return True
 
     def unload(self) -> bool:
         """Give the model's memory back (VRAM on the GPU); the next transcription loads it again.

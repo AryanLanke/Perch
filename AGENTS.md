@@ -82,7 +82,7 @@ The voice and UI modules are imported lazily, through `load_voice()` and inside 
 - **Confirmation** (`red/confirm.py`): `Ask = (question, timeout) -> answer | None`. `typed_ask` reads the console with a timeout; `voice_confirm.spoken_ask` speaks the question and transcribes the answer. `with_fallback(spoken, typed_ask)` switches to typing only if the spoken ask raises. `is_yes` is the only yes check.
 - **Voice** (`red/audio.py`, `stt.py`, `tts.py`, `listener.py`, `voice_confirm.py`):
   - recording with sounddevice, stopping on silence
-  - faster-whisper, loaded once: `red/hardware.py` picks large-v3-turbo on a 6 GB+ NVIDIA GPU (int8, the full 30 s window, beam 5, given back with the model's memory by `VoiceApp.free_ears`; small.en stands in when the GPU can't run it) and small.en on the CPU otherwise (`default_beam`, `CPU_FALLBACK` in `red/stt.py`)
+  - faster-whisper, loaded once: `red/hardware.py` picks large-v3-turbo on a 6 GB+ NVIDIA GPU (int8, the full 30 s window, beam 5, given back with the model's memory by `VoiceApp.free_ears`; small.en stands in when the GPU can't run it) and small.en on the CPU otherwise (`default_beam`, `CPU_FALLBACK` in `red/stt.py`). **Hear at once** (`RED_HEAR_AT_ONCE`, A2h): when the big model has its CPU stand-in on disk (`hear_first_model`), `load_voice` starts with the stand-in so the first commands are heard at once, and `SpeechLoad._upgrade` swaps the big model in (`Transcriber.upgrade_to`) when it has loaded; a failed swap keeps the stand-in.
   - Piper for speech
   - a pynput hotkey, and the wake word on its own thread
 

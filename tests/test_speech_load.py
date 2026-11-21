@@ -59,3 +59,58 @@ def test_a_broken_model_is_raised_after_both_tried():
     with pytest.raises(OSError, match="model.bin"):
         load.result()
     assert voice.speaker.loaded                      # the other part still finished
+
+
+class Ears(Part):
+    """A Transcriber stand-in that can be told to upgrade to a bigger model (A2h)."""
+
+    def __init__(self, gate=None):
+        super().__init__(0.0)
+        self.upgrade_target = "large-v3-turbo"
+        self.upgraded_to = None
+        self.gate = gate
+
+    def upgrade_to(self, model):
+        if self.gate is not None:
+            self.gate.wait(2.0)
+        self.upgraded_to = model
+        return True
+
+
+def test_hear_at_once_returns_before_the_big_model_is_loaded():
+    gate = threading.Event()
+    ears = Ears(gate=gate)
+    voice = FakeVoice(ears, Part(0.0))
+    load = SpeechLoad(None, load=lambda s: voice).start()
+    assert load.result() is voice                    # the stand-in hears now
+    assert ears.upgraded_to is None                  # the big model is still loading
+    gate.set()
+    for _ in range(200):
+        if ears.upgraded_to:
+            break
+        time.sleep(0.01)
+    assert ears.upgraded_to == "large-v3-turbo"      # then it takes over
+
+
+def test_no_upgrade_without_a_target():
+    ears = Ears()
+    ears.upgrade_target = None
+    load = SpeechLoad(None, load=lambda s: FakeVoice(ears, Part(0.0))).start()
+    load.result()
+    time.sleep(0.05)
+    assert ears.upgraded_to is None
+
+
+def test_a_failed_upgrade_keeps_the_stand_in(caplog):
+    ears = Ears()
+
+    def boom(model):
+        raise OSError("turbo files missing")
+    ears.upgrade_to = boom
+    load = SpeechLoad(None, load=lambda s: FakeVoice(ears, Part(0.0))).start()
+    assert load.result().transcriber is ears         # the stand-in is still the voice's ears
+    for _ in range(200):
+        if "upgrade" in load.times:
+            break
+        time.sleep(0.01)
+    assert "Couldn't load Whisper large-v3-turbo" in caplog.text

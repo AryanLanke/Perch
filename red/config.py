@@ -158,6 +158,9 @@ class Settings:
     # Hearing in context: what Red said a moment ago goes to Whisper as the text before your words
     # (red/stt.py context_prompt). RED_HEAR_IN_CONTEXT=off hears every sentence on its own.
     hear_in_context: bool = True
+    # Hear at once (A2h): while the big Whisper model loads, a small stand-in hears the first commands
+    # (red/stt.py hear_first_model). RED_HEAR_AT_ONCE=off waits for the big model, as before.
+    hear_at_once: bool = True
     # How long the language model stays loaded after the last words (red/light.py ModelHold):
     # always, talking, or a time like 15m. "" is the tier's default (15m with a graphics card, 5m without).
     keep_loaded: str = ""
@@ -367,6 +370,7 @@ def load_settings(home: Path | None = None) -> Settings:
         one_call=(_env("RED_ONE_CALL") or "on").lower() not in {"off", "0", "false", "no"},
         ask_when_unsure=(_env("RED_ASK_WHEN_UNSURE") or "on").lower() not in {"off", "0", "false", "no"},
         hear_in_context=(_env("RED_HEAR_IN_CONTEXT") or "on").lower() not in {"off", "0", "false", "no"},
+        hear_at_once=(_env("RED_HEAR_AT_ONCE") or "on").lower() not in {"off", "0", "false", "no"},
         keep_loaded=_keep_loaded(),
     )
 

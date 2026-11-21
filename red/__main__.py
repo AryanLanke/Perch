@@ -251,19 +251,25 @@ def load_voice(settings: Settings) -> Voice:
     """The real voice parts. Raises ImportError if the voice packages are missing."""
     from .audio import Microphone, chime, record_command, soft_chime
     from .listener import Listener
-    from .stt import Transcriber, default_beam
+    from .stt import Transcriber, default_beam, hear_first_model
     from .voice_confirm import spoken_ask
 
     models = settings.models_dir
+    # Hear at once (A2h): the small stand-in hears first when the big model has one and its files are here;
+    # SpeechLoad swaps the big model in once it has loaded (Transcriber.upgrade_to).
+    big = settings.whisper_model
+    first = hear_first_model(big, models / "whisper") if getattr(settings, "hear_at_once", True) else None
+    # The beam per model (red/stt.py default_beam): greedy for base.en and tiny.en, which heard as well
+    # that way on test voices; beam 5 for small.en and the large-v3 family, which heard the user's own
+    # voice best with it (A2e). 8 threads on a PC with the cores (scripts/voice_bench.py).
+    transcriber = Transcriber(models / "whisper", first or big, settings.whisper_device,
+                              beam_size=default_beam(first or big),
+                              cpu_threads=8 if (os.cpu_count() or 0) >= 12 else 0,
+                              hotwords=vocabulary(settings),
+                              vocabulary_file=settings.vocabulary_path)
+    transcriber.upgrade_target = big if first else None
     return Voice(
-        # The beam per model (red/stt.py default_beam): greedy for base.en and tiny.en, which heard as well
-        # that way on test voices; beam 5 for small.en and the large-v3 family, which heard the user's own
-        # voice best with it (A2e). 8 threads on a PC with the cores (scripts/voice_bench.py).
-        transcriber=Transcriber(models / "whisper", settings.whisper_model, settings.whisper_device,
-                                beam_size=default_beam(settings.whisper_model),
-                                cpu_threads=8 if (os.cpu_count() or 0) >= 12 else 0,
-                                hotwords=vocabulary(settings),
-                                vocabulary_file=settings.vocabulary_path),
+        transcriber=transcriber,
         speaker=make_speaker(settings),
         record=functools.partial(record_command,
                                  max_seconds=settings.max_command_seconds,
@@ -1693,6 +1699,21 @@ class SpeechLoad:
         speaker.join()
         if self.error is None:
             self.voice = voice
+            target = getattr(voice.transcriber, "upgrade_target", None)
+            if target:
+                # Hear at once (A2h): the stand-in hears now; the big model loads beside it and takes over.
+                threading.Thread(target=self._upgrade, args=(voice.transcriber, target),
+                                 name="red-ears-upgrade", daemon=True).start()
+
+    def _upgrade(self, transcriber, target: str) -> None:
+        start = time.perf_counter()
+        try:
+            transcriber.upgrade_to(target)
+            log.info("Whisper %s is loaded and hears from now on (%.1f s to load, %.1f s after Red started)",
+                     target, time.perf_counter() - start, since_start())
+        except BaseException:  # noqa: BLE001 - the stand-in keeps hearing
+            log.exception("Couldn't load Whisper %s; the stand-in keeps hearing", target)
+        self.times["upgrade"] = time.perf_counter() - start
 
     def result(self) -> "Voice":
         """The loaded voice; raises what went wrong."""
