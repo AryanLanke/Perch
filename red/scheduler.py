@@ -65,6 +65,7 @@ class Scheduler:
             raise ValueError("That time has already passed")
         if when - now > MAX_AHEAD:
             raise ValueError("Reminders can be at most 7 days ahead")
+        self.reload_if_changed()      # another process may have written since our last poll
         with self._lock:
             if len(self._items) >= MAX_PENDING:
                 raise ValueError(f"There are already {MAX_PENDING} reminders")
@@ -79,6 +80,7 @@ class Scheduler:
         key = " ".join(str(id_or_text).lower().split())
         if not key:
             return False
+        self.reload_if_changed()      # never cancel from a stale copy of the file
         with self._lock:
             if key in self._items:
                 rid = key
@@ -116,6 +118,7 @@ class Scheduler:
         handler = self.on_due
         if handler is None:
             return []
+        self.reload_if_changed()      # a reminder set by python -m red mcp is due too
         now = self._now()
         with self._lock:
             due = sorted((when, rid, text) for rid, (when, text) in self._items.items()
@@ -140,7 +143,6 @@ class Scheduler:
             self._wake.wait(POLL_SECONDS)
             self._wake.clear()
             try:
-                self.reload_if_changed()
                 self.tick()
             except Exception:  # noqa: BLE001
                 log.exception("Scheduler tick failed")

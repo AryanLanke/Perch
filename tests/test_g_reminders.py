@@ -162,6 +162,27 @@ def test_our_own_write_is_not_read_back(sched, clock):
     assert [t for _, _, t in sched.pending()] == ["tea"]
 
 
+def test_two_processes_adding_keep_each_others_reminders(tmp_path, clock):
+    # Red and python -m red mcp each hold a Scheduler; neither may drop the other's.
+    path = tmp_path / "reminders.json"
+    red = Scheduler(path, now=clock, start=False)
+    mcp = Scheduler(path, now=clock, start=False)
+    red.add(NOW + timedelta(hours=1), "tea")
+    mcp.add(NOW + timedelta(hours=2), "call mum")      # mcp's copy predates red's write
+    texts = {t for _, _, t in Scheduler(path, now=clock, start=False).pending()}
+    assert texts == {"tea", "call mum"}
+
+
+def test_cancel_sees_a_reminder_another_process_wrote(tmp_path, clock):
+    path = tmp_path / "reminders.json"
+    red = Scheduler(path, now=clock, start=False)
+    mcp = Scheduler(path, now=clock, start=False)
+    red.add(NOW + timedelta(hours=1), "tea")
+    assert mcp.cancel("tea") is True                  # it never loaded red's write
+    assert red.reload_if_changed() is True
+    assert red.pending() == []
+
+
 def test_the_poll_loop_picks_up_another_process(tmp_path, monkeypatch, clock):
     monkeypatch.setattr(sched_mod, "POLL_SECONDS", 0.02)
     path = tmp_path / "reminders.json"
