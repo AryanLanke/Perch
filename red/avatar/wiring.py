@@ -11,6 +11,8 @@ import logging
 import subprocess
 import sys
 import threading
+import time
+from pathlib import Path
 from typing import Callable
 
 from .actions import MenuActions
@@ -77,10 +79,74 @@ def quiet_function(app) -> Callable[[bool], None]:
     return quiet
 
 
-def settings_function() -> Callable[[], None]:
+SETTINGS_TITLE = "Red — Setup & Settings"       # red/app/main_window.py's window title
+
+
+def front_window(title: str, desktop=None, *, wait: float = 8.0, clock=time.monotonic,
+                 sleep=time.sleep) -> bool:
+    """Bring the window called `title` to the front once it has appeared (or was open already).
+
+    A process that Red starts in the background can't take the foreground by itself, so the Settings window
+    opened behind the others. Red's own fronting (red/windows.py) gets past that. True when it was fronted.
+    """
+    if desktop is None:
+        from .. import windows                      # Windows only; the import is local so tests need none
+        desktop = windows.Win32Desktop()
+    start = clock()
+    while True:
+        for window in desktop.windows():
+            if window.title == title:
+                return bool(desktop.front(window.hwnd))
+        if clock() - start >= wait:
+            return False
+        sleep(0.25)
+
+
+def settings_function(home=None, *, popen=subprocess.Popen, front: Callable[[], None] | None = None,
+                      ) -> Callable[[], None]:
+    """Settings… from the menu: the Red app in its own process, with the same RED_HOME as this Red.
+
+    The app's output goes to logs\\settings-window.log and an exit with an error is logged to red.log, so a
+    settings window that doesn't open leaves a trace. The window is brought to the front when it appears.
+    """
+    front = _front_settings if front is None else front
+
     def open_settings() -> None:
-        subprocess.Popen([sys.executable, "-m", "red", "app"], close_fds=True)      # the Red app, its own window
+        package_root = Path(__file__).resolve().parents[2]          # the folder that holds the red package
+        cmd = [sys.executable, "-m", "red"] + (["--home", str(home)] if home else []) + ["app"]
+        out = None
+        if home is not None:
+            logs = Path(home) / "logs"
+            logs.mkdir(parents=True, exist_ok=True)
+            out = open(logs / "settings-window.log", "a", encoding="utf-8", errors="replace")
+        try:
+            proc = popen(cmd, close_fds=True, cwd=str(package_root), stdin=subprocess.DEVNULL,
+                         stdout=out, stderr=subprocess.STDOUT if out is not None else None)
+        except OSError:
+            log.exception("Couldn't open the Red settings window")
+            return
+        finally:
+            if out is not None:
+                out.close()                          # the child keeps its own copy of the file
+        threading.Thread(target=_watch_settings, args=(proc, home), name="red-settings-exit",
+                         daemon=True).start()
+        threading.Thread(target=front, name="red-settings-front", daemon=True).start()
     return open_settings
+
+
+def _watch_settings(proc, home) -> None:
+    code = proc.wait()
+    if code:
+        log.warning("The Red settings window exited with code %s (see %s)", code,
+                    Path(home) / "logs" / "settings-window.log" if home is not None else "its log")
+
+
+def _front_settings() -> None:
+    try:
+        if not front_window(SETTINGS_TITLE):
+            log.info("The settings window didn't appear in time to bring it to the front")
+    except Exception:  # noqa: BLE001 - only polish: the window is open either way
+        log.exception("Couldn't bring the settings window to the front")
 
 
 def quit_function() -> Callable[[], None]:
@@ -151,7 +217,7 @@ def wire_menu(overlay, app) -> MenuActions | None:
         window.on_conversation = lambda: app.toggle_conversation("button")   # the mic button
         sync_zipped(overlay, app)
         window.on_quiet = quiet_function(app)
-        window.on_settings = settings_function()
+        window.on_settings = settings_function(app.settings.home)
         window.on_quit = quit_function()
         start_summon_hotkey(overlay, app.settings)
         if getattr(app.settings, "tray", "on"):

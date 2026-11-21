@@ -1,6 +1,7 @@
 """The menu's connections to the voice loop, with fakes: no listener, no speakers, no real windows."""
 
 import os
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -89,11 +90,91 @@ def test_switching_goes_through_set_active(monkeypatch, tmp_path):
     assert seen == [("remy", tmp_path)]
 
 
-def test_settings_opens_the_app_in_its_own_process(monkeypatch):
-    calls = []
-    monkeypatch.setattr(wiring.subprocess, "Popen", lambda cmd, **kw: calls.append(cmd))
-    wiring.settings_function()()
-    assert calls[0][-3:] == ["-m", "red", "app"]
+class Child:
+    """A launched process that has already exited with `code`."""
+
+    def __init__(self, code=0):
+        self.code = code
+
+    def wait(self):
+        return self.code
+
+
+def test_settings_opens_the_app_in_its_own_process_with_this_home(tmp_path):
+    seen = []
+
+    def popen(cmd, **kw):
+        seen.append((cmd, kw))
+        return Child()
+
+    wiring.settings_function(tmp_path, popen=popen, front=lambda: None)()
+    cmd, kw = seen[0]
+    assert cmd[1:3] == ["-m", "red"] and cmd[-1] == "app"
+    assert cmd[cmd.index("--home") + 1] == str(tmp_path)      # the app reads this Red's settings, not another's
+    assert kw["cwd"] == str(wiring.Path(wiring.__file__).resolve().parents[2])   # the folder with the red package
+    assert (tmp_path / "logs" / "settings-window.log").is_file()                 # its output is kept
+
+
+def test_settings_fronts_the_window_once_it_is_started(tmp_path):
+    fronted = []
+    wiring.settings_function(tmp_path, popen=lambda cmd, **kw: Child(), front=lambda: fronted.append(True))()
+    for _ in range(100):                                       # the front runs on its own thread
+        if fronted:
+            break
+        time.sleep(0.01)
+    assert fronted == [True]
+
+
+def test_settings_that_fails_to_start_is_logged_not_raised(tmp_path, caplog):
+    def popen(cmd, **kw):
+        raise OSError("no such file")
+
+    wiring.settings_function(tmp_path, popen=popen, front=lambda: None)()
+    assert "Couldn't open the Red settings window" in caplog.text
+
+
+def test_settings_exit_with_an_error_is_logged(tmp_path, caplog):
+    wiring._watch_settings(Child(code=3), tmp_path)
+    assert "exited with code 3" in caplog.text and "settings-window.log" in caplog.text
+    caplog.clear()
+    wiring._watch_settings(Child(code=0), tmp_path)           # a second copy that handed over: exit 0
+    assert caplog.text == ""
+
+
+class _Desk:
+    """Windows listed one poll after another; the last poll repeats."""
+
+    def __init__(self, polls):
+        self.polls, self.fronted = list(polls), []
+
+    def windows(self):
+        return self.polls.pop(0) if len(self.polls) > 1 else self.polls[0]
+
+    def front(self, hwnd):
+        self.fronted.append(hwnd)
+        return True
+
+
+def _win(hwnd, title):
+    from red.windows import Window
+    return Window(hwnd, 9, "pythonw.exe", title)
+
+
+def test_front_window_waits_for_the_settings_window_then_fronts_it():
+    from red.avatar.wiring import SETTINGS_TITLE
+    desk = _Desk([[_win(1, "Notes")], [_win(1, "Notes"), _win(2, SETTINGS_TITLE)]])
+    now = [0.0]
+    ok = wiring.front_window(SETTINGS_TITLE, desk, clock=lambda: now[0],
+                             sleep=lambda s: now.__setitem__(0, now[0] + s))
+    assert ok and desk.fronted == [2]                           # the other window is left alone
+
+
+def test_front_window_gives_up_when_the_window_never_comes():
+    desk = _Desk([[_win(1, "Notes")]])
+    now = [0.0]
+    ok = wiring.front_window("Red — Setup & Settings", desk, wait=2.0, clock=lambda: now[0],
+                             sleep=lambda s: now.__setitem__(0, now[0] + s))
+    assert ok is False and desk.fronted == []
 
 
 def test_wire_menu_fills_the_window_and_survives_a_broken_app(tmp_path):
