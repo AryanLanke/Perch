@@ -211,9 +211,19 @@ def test_the_level_sets_how_much_is_said(level, said, tmp_path):
     chat = Chat(llm, persona=lambda: companions.load("red", tmp_path), chattiness=lambda: level)
     rec = Recorder()
     with speech.speaking_to(rec):
-        chat.reply("I got a new keyboard.")
+        chat.reply("I got a new keyboard for my desk, and I'm really happy with it today.")   # not a short remark
     assert len(rec.spoken) == said == MAX_SENTENCES[level]
     assert LEVELS[level] in llm.systems[0]
+
+
+def test_a_short_remark_gets_two_sentences_at_most(tmp_path):
+    """A2f: "I got a new keyboard." is a short remark; a reply to it is one or two sentences, whatever the level."""
+    chat = Chat(StreamLLM(SEVEN), persona=lambda: companions.load("red", tmp_path),
+                chattiness=lambda: "companion")
+    rec = Recorder()
+    with speech.speaking_to(rec):
+        chat.reply("I got a new keyboard.")
+    assert len(rec.spoken) == 2
 
 
 def test_the_packs_level_applies_unless_the_user_set_one(tmp_path, monkeypatch):

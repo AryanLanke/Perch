@@ -1,0 +1,121 @@
+# Real sentences from logs\commands.jsonl, 2026-11-14 evening and the night of 2026-11-15, labelled for A2f
+# (replies that fit what was said, and doing what's asked). The fields are as in commands.toml.
+# Not here yet: the 06:27-06:28 lines (A2i labels them with its misheard set) and the 2026-11-14 10:02-10:08
+# "type continue in VS Code at 12:20" lines (A6b, once type_into exists).
+
+[[line]]
+said = "Hey Bro, What's Up?"
+want = "talk"
+first = "2026-11-14"
+
+[[line]]
+said = "What's your character? I don't know"
+want = "talk"
+note = "self-knowledge: who it is, in its own words"
+first = "2026-11-14"
+
+[[line]]
+said = "You're so cold."
+want = "talk"
+first = "2026-11-14"
+
+[[line]]
+said = "Here it."
+want = "noise"
+note = "Whisper on 2 s of speech"
+first = "2026-11-15"
+
+[[line]]
+said = "Herald not hearing"
+want = "noise"
+note = "probably 'are you not hearing' (A2e)"
+first = "2026-11-15"
+
+[[line]]
+said = "What's a good name for a cat?"
+want = "talk"
+note = "a pick they asked for: name one or two, no interview"
+first = "2026-11-15"
+
+[[line]]
+said = "I don't know why she's black but cute"
+want = "talk"
+first = "2026-11-15"
+
+[[line]]
+said = "Suggest me some names I will pick from them."
+want = "talk"
+after = "What's a good name for a cat?"
+first = "2026-11-15"
+
+[[line]]
+said = "I don't like any of them more."
+want = "talk"
+after = "Suggest me some names I will pick from them."
+first = "2026-11-15"
+
+[[line]]
+said = "I will read."
+want = "talk"
+note = "the user said 'I don't know' (Whisper heard 'read')"
+first = "2026-11-15"
+
+[[line]]
+said = "Hey, what's going on in your mind?"
+want = "talk"
+note = "a short remark: one short sentence, nothing from outside the conversation (A2f)"
+first = "2026-11-15"
+
+[[line]]
+said = "I don't wanna date you."
+want = "talk"
+note = "Whisper for 'I don't wanna tell you' (A2e2)"
+first = "2026-11-15"
+
+[[line]]
+said = "I don't wanna tell you"
+want = "talk"
+note = "short: no 'I'm here when you're ready' (A2f)"
+first = "2026-11-15"
+
+[[line]]
+said = "What Whisper model are you using?"
+want = "talk"
+note = "self-knowledge; never 'that Ghibli soundtrack you mentioned' (A2f)"
+first = "2026-11-15"
+
+[[line]]
+said = "When did I mention Ghibli?"
+want = "talk"
+after = "What Whisper model are you using?"
+note = "they never did: say plainly it was its own idea (A2f)"
+first = "2026-11-15"
+
+[[line]]
+said = "I don't know"
+want = "talk"
+first = "2026-11-15"
+
+[[line]]
+said = "Can you recommend me a song that good?"
+want = "play_online"
+note = "a song asked for is played, the companion's own pick in one line, no question after it (A2f)"
+first = "2026-11-15"
+
+[[line]]
+said = "I'm feeling lonely right now"
+want = "talk"
+note = "short and kind; never 'you don't need a song, you need...' (A2f)"
+first = "2026-11-15"
+
+[[line]]
+said = "Just give me a song, OK?"
+want = "play_online"
+after = "I'm feeling lonely right now"
+note = "do it, don't discuss it (A2f)"
+first = "2026-11-15"
+
+[[line]]
+said = "Turn off my PC"
+want = "shutdown"
+first = "2026-11-15"

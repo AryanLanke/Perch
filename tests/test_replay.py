@@ -19,7 +19,8 @@ def results():
 def test_every_real_sentence_is_labelled():
     assert len(LINES) >= 170                                  # 177 from commands.jsonl + the dropped ones
     assert sum(line.seen for line in LINES if line.source == "commands") == 204
-    assert {line.source for line in LINES} == {"commands", "dropped"}
+    assert {line.source for line in LINES} == {"commands", "dropped", "2026-11-15"}
+    assert sum(1 for line in LINES if line.source == "2026-11-15") == 20      # A2f: the night's lines
 
 
 def test_labels_name_real_tools():

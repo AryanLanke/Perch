@@ -316,6 +316,7 @@ class OneCall:
         self._fit(system, user)
         schema = self.full_schema if tools else self.say_schema
         temperature = TOOL_TEMPERATURE if tools else _chat_temperature()
+        self.chat.turn_said = " ".join(said.split())     # the talk filters (chat.unfit, A2f) read it
         stream = _speech.current()
         notes, self.notes = self.notes, []
         raw: list[str] = []

@@ -170,6 +170,9 @@ _NOT_A_FACT = re.compile(
     r"yesterday|now|weather|temperature|rain|news|headlines|screen|battery|volume|playing|song|music|"
     r"reminder|reminders|timer|alarm|email|emails|mail|inbox|calendar|meeting|meetings|event|events|"
     r"schedule|happening|going|wrong|plan|plans|plus|minus|times|divided|multiplied|squared)\b"
+    # An opinion or a suggestion is not a fact: "what's a good name for a cat?" is the model's to answer (A2f
+    # replay, 2026-11-15: it went to a web search)
+    r"|\b(?:good|best|nice|better|favou?rite|ideas?|names?|suggest|recommend|should|pick)\b"
     r"|\d\s*[-+*/x×^%]\s*\d")
 
 

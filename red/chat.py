@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Callable
 
 from . import emotion as _emotion
+from . import replyfit as _fit
 from . import speech as _speech
 from .llm import complete
 from .tools.assistant import spoken
@@ -283,6 +284,7 @@ class Chat:
         self.is_debate = False
         self.debate_topic = ""
         self._dropped = False             # the last reply had lines human() dropped
+        self.turn_said = ""               # what the user said this turn (how long the reply may be, A2f)
         self.one = None                   # red.understand.OneCall, once bind_router() is called
 
     def bind_router(self, router):
@@ -411,7 +413,28 @@ class Chat:
         return value if value in LEVELS else "friendly"
 
     def max_sentences(self) -> int:
-        return 4 if self.is_debate else MAX_SENTENCES[self.level()]
+        """The most sentences this reply says: the level's, and two to a short remark (A2f)."""
+        if self.is_debate:
+            return 4
+        most = MAX_SENTENCES[self.level()]
+        return min(most, _fit.SHORT_SENTENCES) if _fit.short_remark(self.turn_said) else most
+
+    def unfit(self, sentence: str) -> str:
+        """Why a sentence of a talk reply mustn't be said ("" when it may): a stock line, telling them what
+        they "really need", or "the X you mentioned" when they never said X (A2f, 2026-11-15)."""
+        if _fit.STOCK.search(sentence):
+            return "stock line"
+        if _fit.lecture(sentence):
+            return "lecture"
+        said = [text for who, text in self.turns if who == "User"] + [self.turn_said]
+        if _fit.invented_reference(sentence, said):
+            try:
+                said += self._facts(self.turn_said)          # what they told Red before counts too
+            except Exception:  # noqa: BLE001
+                log.exception("Couldn't read the saved facts")
+            if _fit.invented_reference(sentence, said):
+                return "invented reference"
+        return ""
 
     # --- long-term memory ---------------------------------------------------------
 
@@ -581,7 +604,10 @@ class Chat:
             sentence, found = _emotion.split_tag(sentence)
             tag = found or tag
             text = human(spoken(sentence, max_sentences=50, max_chars=MAX_REPLY))
-            if not text:
+            why = self.unfit(text) if text else ""
+            if why:
+                log.info("Dropped a line (%s): %r", why, text[:120])
+            if not text or why:
                 self._dropped = True
                 continue
             if tag or not felt:               # the face changes before the words do
@@ -597,6 +623,11 @@ class Chat:
     def clean_talk(self, raw: str) -> str:
         """A whole reply (not streamed) as Red would say it: no tags, no invented life, not too long."""
         kept = [human(s) for s in _speech.sentences([raw])]
+        for i, s in enumerate(kept):
+            why = self.unfit(s) if s else ""
+            if why:
+                log.info("Dropped a line (%s): %r", why, s[:120])
+                kept[i] = ""
         self._dropped = not any(kept)
         text = " ".join(filter(None, kept))
         if text:
@@ -650,6 +681,7 @@ class Chat:
         """Red's answer to `said`, remembered. Falls back to `fallback` if the model fails."""
         self._expire()
         said = " ".join(said.split())
+        self.turn_said = said
         if self.debate_ends(said):
             won = re.search(r"\b(?:you win|you won|i concede|i give up|give up)\b", said, re.I)
             text = ("You win. Good debate." if won else "Fair enough. Good debate.")
