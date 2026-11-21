@@ -5,6 +5,7 @@
     python -m red --dry-run                type commands, only show the tool calls
     python -m red setup                    download the LLM backend, the model and the voice models
     python -m red doctor                   check that everything Red needs is in place
+    python -m red mcp                      an MCP server over stdio, for another app to use Red's tools
     python -m red app                      open the setup and settings window
     python -m red voice-setup              say "Hey Red" a few times so Red learns your voice
     python -m red wake-test                see what the wake word hears from your microphone
@@ -1949,6 +1950,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="cmd")
     sub.add_parser("setup", help="download the LLM backend, the model and the voice models")
     sub.add_parser("doctor", help="check that everything Red needs is in place")
+    sub.add_parser("mcp", help="an MCP server over stdio, for another app to use Red's tools (JSON-RPC on stdin/stdout)")
     sub.add_parser("app", help="open the setup and settings window")
     p_wake = sub.add_parser("wake-test", help="see what the wake word hears from your microphone")
     wake_mode = p_wake.add_mutually_exclusive_group()
@@ -1986,6 +1988,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "doctor":
         from .doctor import main as doctor_main
         return doctor_main()        # only looks: starts nothing, records nothing
+
+    if args.cmd == "mcp":
+        from .mcp_server import main as mcp_main
+        return mcp_main()           # stdout is the protocol: no model, no voice, no Qt
 
     if args.cmd == "app":
         from . import app as app_mod
