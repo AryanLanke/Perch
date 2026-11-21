@@ -754,7 +754,12 @@ def test_the_zip_has_the_companions_accent_and_hides_where_the_mouth_is_covered(
     from red.avatar import mouth_offset
     w = window.window
     assert w.sprites.accent == "#e5484d"                      # Red's colour
-    assert mouth_offset("peek", "peek_idle") == (0.0, 0.02)
+    assert mouth_offset("peek", "peek_idle") == (-0.003, 0.021)
+    assert mouth_offset("cornerR", "cornerR_idle") == (-0.055, 0.005)   # the mark is behind the ear
+    assert mouth_offset("cornerL", "cornerL_idle") == (0.063, 0.004)
+    assert mouth_offset("top", "top_idle") == (0.0, -0.03)              # hanging: the mouth is above it
+    assert mouth_offset("topL", "topL_idle") == (0.071, -0.034)
+    assert mouth_offset("topR", "topR_idle") == (-0.055, -0.036)
     assert mouth_offset("peek", "peek_sleep") is None          # the head is down
     assert mouth_offset("peek", "peek_laugh") is None          # hands over the mouth
     left = mouth_offset("peek", "peek_look_left")

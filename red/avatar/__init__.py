@@ -281,10 +281,12 @@ def hover_look(rng, last: str | None = None) -> str:
 
 
 # Where the mouth is from the head mark (the base of the skull), in metres, per frame set: x toward
-# the screen's right, y down the picture. Measured on the three companions' idle frames; the zip of a
-# zipped mouth is drawn there.
-MOUTH = {"peek": (0.0, 0.02), "body": (0.0, 0.02), "cornerR": (-0.015, 0.02), "cornerL": (0.015, 0.02),
-         "top": (0.0, -0.02), "topL": (0.015, -0.02), "topR": (-0.015, -0.02)}
+# the screen's right, y down the picture. Measured on the idle frames of the installed companions (Red,
+# Remy, Asha; the same VRoid base); the zip of a zipped mouth is drawn there. A turned pose puts the
+# mark behind the ear, so the mouth sits well to one side of it, not just below it.
+MOUTH = {"peek": (-0.003, 0.021), "body": (0.0, 0.02), "cornerR": (-0.055, 0.005),
+         "cornerL": (0.063, 0.004), "top": (0.0, -0.03), "topL": (0.071, -0.034),
+         "topR": (-0.055, -0.036)}
 # A head turned or tipped moves the mouth off that spot (measured on Red's peek frames, metres in the peek
 # picture), and a hand, the collar or a laugh hides it: those poses show no zip rather than a wrong one.
 MOUTH_POSE = {"look_left": (-0.035, 0.0), "look_right": (0.04, 0.004), "look_up": (-0.02, -0.012)}

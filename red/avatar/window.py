@@ -1781,7 +1781,7 @@ def _window_class():
             """A zipped mouth: a little zip across the companion's own mouth (`c`, already on the
             transformed picture), in the companion's accent colour, with its pull tab."""
             size = SIZES[self.size_name]
-            half, tooth = 0.02 * size * sx, max(1.5, 0.004 * size)
+            half, tooth = 0.028 * size * sx, max(1.5, 0.004 * size)   # covers the whole mouth, corners included
             accent = QColor(self.sprites.accent)
             if not accent.isValid():
                 accent = QColor(DEFAULT_ACCENT)
