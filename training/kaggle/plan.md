@@ -10,23 +10,26 @@ No paid service is involved at any point.
 | Chat data | 785 usable turns in `D:\RED\cache\kaggle-run\data\red-chats.jsonl` |
 | Kaggle dataset | private `redischarmander/red-chats` (ready) |
 | Notebook | `redischarmander/red-lora` — version 3 running |
-| Bugs fixed in v2/v3 | dataset now found at `/kaggle/input/datasets/redischarmander/red-chats/`; `trl` pinned to Unsloth's supported range; loss masked to Red's replies only; fp16 forced on T4 |
+| Bugs fixed in v2/v3/v4 | dataset now found at `/kaggle/input/datasets/redischarmander/red-chats/`; `trl` pinned to Unsloth's supported range; loss masked to Red's replies only; fp16 forced on T4 |
 | Current model | Red still runs the stock Qwen3.5-4B. The tuned model does not exist locally yet — nothing changes until step 4 |
 
 ## Time estimates
 
 Measured pieces from v1/v2 plus GPU norms for a 4B model with LoRA on one T4:
 
-| Phase | Time |
-| --- | --- |
-| Install + pin packages | 4–6 min |
-| Load Qwen3.5-4B in fp16 | 3–6 min |
-| Train, 2 epochs, effective batch 16 (~98 steps) | 15–25 min |
-| Save + zip the adapter | 1–2 min |
-| Merge to 16-bit | 3–5 min |
-| Convert to GGUF f16 | 4–8 min |
-| Quantize q4_k_m | 4–8 min |
-| **Total once a GPU is assigned** | **~40–60 min** |
+| Phase | Estimate | Measured in v3 |
+| --- | --- | --- |
+| Install + pin packages | 4–6 min | ok |
+| Load Qwen3.5-4B in fp16 | 3–6 min | ok |
+| Train, 2 epochs, 785 examples, 100 steps, batch 16 | 15–25 min | **finished** (checkpoints 50 and 100) |
+| Save + zip the adapter | 1–2 min | ok |
+| Merge to 16-bit (8.65 GB) | 3–5 min | 50 s |
+| Convert to GGUF f16 (8.65 GB) | 4–8 min | ~2 min |
+| Quantize q4_k_m | 4–8 min | failed on disk, fixed in v4 |
+| **Total once a GPU is assigned** | **~40–60 min** | ~35 min to the export |
+
+Training cost, concretely: 21,233,664 trainable parameters of 4,560,499,200 (0.47%),
+100 optimizer steps, one T4, fp16 with Unsloth's gradient offload. About 15–20 minutes.
 
 Queue time is separate and Kaggle publishes no ETA. It has ranged from instant (v2, v3) to 1 h 35 m (v1) today.
 
