@@ -1744,6 +1744,26 @@ def test_disabled_actions_are_disabled_tiles_and_a_second_menu_replaces_the_firs
     second.close()
 
 
+def test_the_menu_and_cards_open_again_after_a_card_closed_and_was_deleted(app, window, tmp_path):
+    """A card closes on a click outside (a Popup) or Escape, and WA_DeleteOnClose deletes its C++ object
+    a moment later. The next open asked that deleted card isVisible(), which raised, so the second
+    right-click did nothing (2026-12-08). The deferred delete is run here, as the event loop runs it."""
+    from PySide6.QtCore import QCoreApplication, QEvent
+    w = tile_window(window, tmp_path)
+    menu = w.open_menu()
+    w.open_reminder()
+    reminder = w.dialogs[-1]
+    menu.close()                                                   # what a click outside does to a Popup
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    again = w.open_menu()                                          # the second right-click: it must open
+    assert type(again).__name__ == "MenuCard" and again.isVisible()
+    assert [type(d).__name__ for d in w.live_dialogs()] == ["ReminderCard", "MenuCard"]
+    reminder.close()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    w.open_reminder()                                              # a card after a deleted card opens too
+    assert type(w.dialogs[-1]).__name__ == "ReminderCard" and w.dialogs[-1].isVisible()
+
+
 def test_split_reminder_cases():
     from datetime import datetime
     from red.avatar.actions import describe_delay, split_reminder

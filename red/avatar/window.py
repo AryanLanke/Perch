@@ -1184,10 +1184,24 @@ def _window_class():
 
         MENU_GROUPS = ("Talk", "Do", "Place", "State", "Milo")
 
+        def live_dialogs(self) -> list:
+            """The cards still on screen. A card closes itself on a click outside (a Popup) or on Escape,
+            and WA_DeleteOnClose then deletes its C++ object a moment later: asking a deleted card
+            `isVisible()` raises, so every open after the first one failed (the right-click menu did
+            nothing the second time, 2026-12-08)."""
+            alive = []
+            for card in getattr(self, "dialogs", []):
+                try:
+                    if card.isVisible():
+                        alive.append(card)
+                except RuntimeError:                  # the card was deleted after it closed
+                    continue
+            return alive
+
         def open_menu(self):
             """The right-click menu: grouped tiles next to the companion (dialogs.MenuCard), made from
             the same actions as `build_menu`."""
-            self.dialogs = [d for d in getattr(self, "dialogs", []) if d.isVisible()]
+            self.dialogs = self.live_dialogs()
             for old in self.dialogs:
                 if type(old).__name__ == "MenuCard":
                     old.close()
@@ -1271,7 +1285,7 @@ def _window_class():
                 self.show_note(line)
 
         def _open_dialog(self, dialog) -> None:
-            self.dialogs = [d for d in getattr(self, "dialogs", []) if d.isVisible()]
+            self.dialogs = self.live_dialogs()
             self.dialogs.append(dialog)
             dialog.on_done = self._dialog_done(dialog.on_done)
             dialog.show_near(self.geometry(), self._area_for(self.x_center or 0))

@@ -19,6 +19,20 @@ class FakeBrowser:
         return self.ok
 
 
+def test_web_search_never_fronts_the_browser(monkeypatch):
+    """The results open behind the user's work (2026-12-08): no window watch, nothing left to run after
+    the reply, so Red doesn't take focus from the app the user is in."""
+    from red import windows
+
+    def no_watch(*args, **kwargs):
+        raise AssertionError("web_search must not watch or front a window")
+
+    monkeypatch.setattr(windows, "watch", no_watch)
+    tool = WebSearch(FakeBrowser(), engine=lambda: "google")
+    assert tool.run(query="lofi beats") == "Searching the web for lofi beats."
+    assert tool.take_later() is None
+
+
 def test_web_search_opens_an_encoded_google_url():
     browser = FakeBrowser()
     reply = WebSearch(browser, engine=lambda: "google").run(query="weather in  Pune")

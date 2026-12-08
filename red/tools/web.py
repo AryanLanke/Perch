@@ -91,11 +91,9 @@ class WebSearch(_BrowserTool):
     }
 
     def __init__(self, open_browser: Callable[[str], bool] | None = None,
-                 engine: Callable[[], str] = web_engine, watch: Callable | None = None,
-                 browsers: _browser.Browsers | None = None):
+                 engine: Callable[[], str] = web_engine, browsers: _browser.Browsers | None = None):
         self._browsers = _browsers(open_browser, browsers)
         self._engine = engine
-        self._watch = watch
 
     def run(self, query: str, site: str = "web", browser: str | None = None) -> str:
         browser = self._named(browser)
@@ -105,11 +103,10 @@ class WebSearch(_BrowserTool):
         if site not in SITES:
             site = "web"
         choice = self._browsers.pick(browser)
-        # Results pages put the search words in the title: "lofi - YouTube".
-        watcher = (self._watch or _windows.watch)(_windows.browser_target(choice.exe, query))
+        # The results open behind what the user is doing: no watch, no fronting, so a search never takes
+        # focus from the app the user is in (2026-12-08). open_url and the app tools still front theirs.
         if not self._browsers.open(search_url(query, site, self._engine()), choice):
             raise ToolError("I couldn't open the browser.")
-        self.finish_later(watcher)
         where = "the web" if site == "web" else SITES[site][0]
         prefix, suffix = _where(browser, choice)
         if prefix:
