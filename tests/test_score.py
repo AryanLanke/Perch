@@ -117,6 +117,27 @@ def test_model_run_is_capped_while_the_user_is_here(tmp_path, few_lines, monkeyp
     assert s.get("stock").value == 0 and s.get("first_word").measured
 
 
+def test_model_option_scores_another_tag(tmp_path, few_lines, monkeypatch):
+    from red.sim import ollama
+    seen = {}
+
+    def fake_client(port=None, model=None):
+        seen["client"] = model
+        llm = RouteLLM()
+        llm.base_url, llm.model = "http://127.0.0.1:1", model
+        return llm
+
+    def fake_persona(port, limit, out_dir, model=None):
+        seen["persona"] = model
+        return 90.0, "fake"
+    monkeypatch.setattr(ollama, "client", fake_client)
+    monkeypatch.setattr(score, "_persona_blind", fake_persona)
+    s = score.run(home=tmp_path, out_root=tmp_path / "score", idle=5.0, persona=True, say=lambda *_: None,
+                  tag="red-qwen3.5-4b-lora")
+    assert seen == {"client": "red-qwen3.5-4b-lora", "persona": "red-qwen3.5-4b-lora"}
+    assert s.details["model_tag"] == "red-qwen3.5-4b-lora" and s.get("persona_blind").value == 90.0
+
+
 def test_no_model_means_not_measured(tmp_path, few_lines, monkeypatch):
     from red.sim import ollama
 

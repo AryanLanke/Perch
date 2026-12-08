@@ -4,6 +4,7 @@
     python -m red score --offline       # no model at all
     python -m red score --big           # every replay line on the model (the nightly run; the user is away)
     python -m red score --persona       # also the blind "who said this?" test (scripts/persona_eval.py)
+    python -m red score --model red-qwen3.5-4b-lora   # the same lines on another Ollama tag (a fine-tune)
 
 Each measure gets 0 to 1 point: 1 when it meets its v1 target, less the further off it is. A measure
 that can't be taken yet (its part isn't built) gets 0, so the score only reaches 8+ when the work is
@@ -215,11 +216,11 @@ def render(score: Score) -> str:
     return "\n".join(lines) + "\n"
 
 
-def _persona_blind(port: int, limit: int, out_dir: Path) -> tuple[float | None, str]:
+def _persona_blind(port: int, limit: int, out_dir: Path, model: str | None = None) -> tuple[float | None, str]:
     """scripts/persona_eval.py --suite distinct: the judge's blind guess rate, in %."""
     out = out_dir / "persona.json"
     cmd = [sys.executable, str(ROOT / "scripts" / "persona_eval.py"), "--port", str(port), "--suite", "distinct",
-           "--quiet", "--json", str(out)] + (["--limit", str(limit)] if limit else [])
+           "--quiet", "--json", str(out)] + (["--limit", str(limit)] if limit else []) + (["--model", model] if model else [])
     try:
         subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, timeout=3600)
         data = json.loads(out.read_text(encoding="utf-8"))
@@ -232,7 +233,7 @@ def _persona_blind(port: int, limit: int, out_dir: Path) -> tuple[float | None, 
 
 def run(*, offline_only: bool = False, big: bool = False, persona: bool = False, limit: int | None = None,
         port: int | None = None, home: Path | None = None, idle: float | None = None,
-        out_root: Path | None = None, say=print) -> Score:
+        out_root: Path | None = None, say=print, tag: str | None = None) -> Score:
     from . import replay
     import os
     home = Path(home or os.environ.get("RED_HOME") or r"D:\RED")
@@ -273,11 +274,12 @@ def run(*, offline_only: bool = False, big: bool = False, persona: bool = False,
         if not away and (cap is None or cap > BUSY_LINES):
             cap = BUSY_LINES
         try:
-            llm = ollama.client(port)
+            llm = ollama.client(port, tag) if tag else ollama.client(port)
         except RuntimeError as e:
             llm = None
             say(f"  no model: {e}")
         if llm is not None:
+            score.details["model_tag"] = getattr(llm, "model", None)
             picked = lines if cap is None else replay.sample(lines, cap)
             say(f"Replay on the real model: {len(picked)} lines"
                 f"{'' if cap is None else f' (the user is at the PC: at most {BUSY_LINES})'}...")
@@ -302,7 +304,7 @@ def run(*, offline_only: bool = False, big: bool = False, persona: bool = False,
             if persona or away:
                 port_used = int(llm.base_url.rsplit(":", 1)[-1])
                 say("Blind persona test...")
-                value, why = _persona_blind(port_used, 0 if away else 4, out_dir)
+                value, why = _persona_blind(port_used, 0 if away else 4, out_dir, tag)
                 m = score.get("persona_blind")
                 m.value, m.note = value, why
     fill_from_replay(score, off_sum, model_sum)
@@ -321,8 +323,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--persona", action="store_true", help="also the blind persona test")
     p.add_argument("--limit", type=int, default=None, help="at most this many real-model lines")
     p.add_argument("--port", type=int, default=None, help="Red's Ollama port (found automatically)")
+    p.add_argument("--model", default=None, help="the Ollama tag to score (default: the one Red runs)")
     args = p.parse_args(argv)
-    score = run(offline_only=args.offline, big=args.big, persona=args.persona, limit=args.limit, port=args.port)
+    score = run(offline_only=args.offline, big=args.big, persona=args.persona, limit=args.limit, port=args.port,
+                tag=args.model)
     print()
     print(render(score))
     print(f"Saved in {score.details['out_dir']}")
