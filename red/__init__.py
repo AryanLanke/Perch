@@ -7,4 +7,4 @@ import os
 # and a few vectors, and the models have their own threads, so one is plenty. The user's value wins.
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
-__version__ = "0.1.0.dev0"
+__version__ = "1.0.0"

@@ -1,6 +1,6 @@
 [project]
 name = "red"
-version = "0.1.0.dev0"
+version = "1.0.0"
 description = "A local voice and action assistant"
 readme = "README.md"
 license = "MIT"

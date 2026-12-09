@@ -71,6 +71,14 @@ def test_build_script_checks_hashes_and_never_runs_unpinned_downloads():
     assert "pins.json" in ps1 and "requirements-lock.txt" in ps1
 
 
+def test_one_version_everywhere_and_the_build_reads_it_from_the_package():
+    import red
+    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert re.search(rf'^version = "{re.escape(red.__version__)}"', pyproject, re.M)
+    ps1 = (INSTALLER / "build.ps1").read_text(encoding="utf-8")
+    assert r"red\__init__.py" in ps1 and "/DAppVersion=$version" in ps1
+
+
 def test_the_sandbox_config_is_offline_and_maps_only_the_results_read_write():
     import xml.etree.ElementTree as ET
     text = (INSTALLER / "sandbox-test.wsb").read_text(encoding="utf-8")

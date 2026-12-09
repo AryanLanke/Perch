@@ -1,5 +1,5 @@
 ; Inno Setup script for Red. Compiled by installer\build.ps1:
-;   ISCC /DAppVersion=0.1.0 /DStage=<staged files> /DOutDir=<output folder> red.iss
+;   ISCC /DAppVersion=1.0.0 /DStage=<staged files> /DOutDir=<output folder> red.iss
 ; Per-user, no admin: everything goes to %LOCALAPPDATA%\Red (Red's RED_HOME, so its models, memory and
 ; settings live there too). The models are not in the installer; Red downloads them on first run.
 

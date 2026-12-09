@@ -54,7 +54,8 @@ if (-not $Python) {
     if (-not $found) { throw "Need a Python with pip to unpack wheels: pass -Python <path to python.exe>." }
     $Python = $found.Source
 }
-$version = (Select-String -Path "$root\pyproject.toml" -Pattern '^version\s*=\s*"(.+)"').Matches[0].Groups[1].Value
+$version = (Select-String -Path "$root\red\__init__.py" -Pattern '^__version__\s*=\s*"(.+)"').Matches[0].Groups[1].Value
+if (-not $version) { throw "No __version__ in red\__init__.py" }
 Write-Host "Building Red $version into $Out"
 
 $dl = "$Work\downloads"
