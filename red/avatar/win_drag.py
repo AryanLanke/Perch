@@ -50,14 +50,14 @@ class DragMixin:
             self.side_y = None
             if self.side in ("left", "right") and self.prefix in ("cornerL", "cornerR"):
                 # dropped on a side edge above the corner: it holds on there, at that height (B-2)
-                self.side_y = side_height(pos.y(), area.top(), area.bottom(), self.settle_size[1], CORNER_SNAP)
+                self.side_y = side_height(pos.y(), area.top(), area.bottom(), self.perch_size[1], CORNER_SNAP)
             self._sound(self.drop_clips, "drop")
             self._speed(FAST)
             if self.side in TOP_SIDES or self.side_y is not None:   # it grabs an edge: no falling
                 self.look.falling = False
                 self.x_center = pos.x()
                 self.until["notice"] = self.clock() + NOTICE_SECONDS
-                self.settle()
+                self.perch()
                 self._save()
                 self.animate("land")
             return
@@ -124,12 +124,12 @@ class DragMixin:
         # the whole body to peeking happens with the head in the same place.
         grab_to_head = self.mark_point("body_drop").y() - self.grab_offset.y()
         head_y = self.fall_y + self.hold.y() + grab_to_head
-        peek_head_y = area.bottom() + 1 - self.settle_size[1] + self.mark_point(f"{self.prefix}_idle").y()
+        peek_head_y = area.bottom() + 1 - self.perch_size[1] + self.mark_point(f"{self.prefix}_idle").y()
         if head_y >= peek_head_y:
             self.look.falling = False
             self.x_center = self.drag_pos.x()
             self.until["notice"] = now + NOTICE_SECONDS
-            self.settle()
+            self.perch()
             self._save()
             self.animate("land")
             return

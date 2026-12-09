@@ -121,7 +121,7 @@ class WhatYouKnow(_MemoryTool, _UsesLLM):
             told = [to_you(f.text).rstrip(".") for f in facts[-5:]]
             parts.append("You told me " + "; ".join(told) + ".")
             if len(facts) > 5:
-                parts.append(f"Plus {len(facts) - 5} more things. The Memory page in the Red app "
+                parts.append(f"Plus {len(facts) - 5} more things. The Memory page in the Perch app "
                              "has all of it.")
         return " ".join(parts)
 

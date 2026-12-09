@@ -38,7 +38,7 @@ def spin(app, until, seconds=3.0):
     return until()
 
 
-CHECKS = [doctor.Check(doctor.OK, "Python 3.11.9"), doctor.Check(doctor.FAIL, "Ollama isn't answering", "Start Red once"),
+CHECKS = [doctor.Check(doctor.OK, "Python 3.11.9"), doctor.Check(doctor.FAIL, "Ollama isn't answering", "Start Perch once"),
           doctor.Check(doctor.WARN, "No microphone found", "Plug one in"), doctor.Check(doctor.OK, "Voice models are here")]
 
 
@@ -96,7 +96,7 @@ def test_red_running_looks_at_the_pid_file_only(settings, monkeypatch):
     from red import background
     monkeypatch.setattr(background, "read_pid", lambda home: 4242)
     monkeypatch.setattr(background, "is_running", lambda pid: pid == 4242)
-    assert sc.red_running(settings.home) == doctor.Check(doctor.OK, "Red is running (process 4242)")
+    assert sc.red_running(settings.home) == doctor.Check(doctor.OK, "Perch is running (process 4242)")
     monkeypatch.setattr(background, "is_running", lambda pid: False)
     check = sc.red_running(settings.home)
     assert check.status == doctor.WARN and "Start menu" in check.fix
@@ -194,5 +194,5 @@ def test_the_save_line_names_what_needs_a_restart(app, settings, tmp_path):
     window.general_page.hotkey.setText("Ctrl+Alt+K")
     assert window.save()
     text = window.status.text()
-    assert "Red uses the new" in text and "hotkey" in text and "after it restarts" in text
+    assert "Perch uses the new" in text and "hotkey" in text and "after it restarts" in text
     assert "look, size and place apply right away" in text

@@ -4,7 +4,7 @@ Nothing here is downloaded without a pinned hash (`pins.json`, `requirements-loc
 Python packages are the ones their own wheels carry (each wheel has a `*.dist-info\METADATA` and `LICENSE`
 files, kept in `python\Lib\site-packages` inside the installed copy).
 
-| What | Version | Where it comes from | Licence | Goes into `Red-Setup.exe`? |
+| What | Version | Where it comes from | Licence | Goes into `Perch-Setup.exe`? |
 |---|---|---|---|---|
 | CPython, embeddable package | 3.11.9 | python.org (`pins.json`) | Python Software Foundation License | yes (`python\`) |
 | Python packages (51, wheels only) | see `requirements-lock.txt` | PyPI, hash-pinned | each package's own (mostly MIT, BSD, Apache-2.0; PySide6 is LGPLv3, shipped as unmodified wheels) | yes (`python\Lib\site-packages`) |

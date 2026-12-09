@@ -23,7 +23,7 @@ class DownloadPage(QWizardPage):
         super().__init__()
         self.settings = settings
         self.env_provider = env_provider or (lambda: {})     # the models picked on the Brain and ears page
-        self.setTitle("Download Red's brain and voice")
+        self.setTitle("Download Perch's brain and voice")
         if command is None:
             command = [sys.executable, "-m", "red", "--home", str(settings.home), "setup"]
             bench_command = bench_command or [sys.executable, "-m", "red.bench", "--apply"]
@@ -35,7 +35,7 @@ class DownloadPage(QWizardPage):
         self.process: QProcess | None = None
         self.finished_ok = False
         layout = QVBoxLayout(self)
-        layout.addWidget(_hint("Red downloads its language model, speech recognition, voice and wake word once: "
+        layout.addWidget(_hint("Perch downloads its language model, speech recognition, voice and wake word once: "
                                "about 3.5 to 6 GB depending on your PC, checked against known checksums. "
                                "It can stop and resume. You can also do it later from the settings."))
         self.button = QPushButton("Download now")
@@ -92,8 +92,8 @@ class DownloadPage(QWizardPage):
             self._run_step()
             return
         if self.step > 0 and code != 0:
-            # The downloads worked; only the speed test didn't. Red starts with the hardware's pick.
-            self.tier_line = "The speed test didn't finish; Red uses the model picked for your hardware."
+            # The downloads worked; only the speed test didn't. Perch starts with the hardware's pick.
+            self.tier_line = "The speed test didn't finish; Perch uses the model picked for your hardware."
             code = 0
         self._done(code, _status)
 
@@ -112,7 +112,7 @@ class DownloadPage(QWizardPage):
         self.finished_ok = code == 0
         self.button.setEnabled(True)
         self.button.setText("Download again" if code == 0 else "Try again")
-        self.status.setText(" ".join(filter(None, ["Everything Red needs is here.", self.tier_line])) if code == 0 else
+        self.status.setText(" ".join(filter(None, ["Everything Perch needs is here.", self.tier_line])) if code == 0 else
                             "That didn't finish. You can try again, or carry on and do it later from the settings.")
         self.completeChanged.emit()
 

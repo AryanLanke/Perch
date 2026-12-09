@@ -50,7 +50,7 @@ WARM_TIMEOUT_SECONDS = 90.0       # a model load takes 6-25 s on this PC; longer
 UNLOAD_TIMEOUT_SECONDS = 30.0     # an unload answers at once; the runner ends behind it
 RESTART_GAP_SECONDS = 180.0       # OllamaKeeper starts Ollama again at most this often
 VISION_KEEP_ALIVE = "1m"          # how long the full (vision) model stays after describe_screen
-# Sent with every request to Red's own Ollama. num_batch 512 (Ollama's -b/-ub 1024): 0.5 GB less committed
+# Sent with every request to Perch's own Ollama. num_batch 512 (Ollama's -b/-ub 1024): 0.5 GB less committed
 # and 0.08 GB less VRAM, the same 0.07 s re-read and 53 tokens/s (footprint_probe.py, 2026-11-14).
 # use_mmap: Ollama then leaves out `--load-mode none`, so the weights are mapped from the file instead
 # of copied into 0.5 GB of pinned RAM (the runner commits 0.4 GB less, 0.48 GB less locked RAM);
@@ -452,9 +452,9 @@ def start_ollama(settings: Settings) -> tuple[str, ManagedServer | None]:
 
 
 class OllamaKeeper:
-    """Starts Red's own Ollama again when it stops answering.
+    """Starts Perch's own Ollama again when it stops answering.
 
-    On 2026-11-14 Red's Ollama hung at 03:04: it still answered /api/tags, but no
+    On 2026-11-14 Perch's Ollama hung at 03:04: it still answered /api/tags, but no
     chat request reached the model again. Every warm-up waited 300 s and every
     reply 120 s ("Sorry, I lost my train of thought") for five hours, until Milo was
     quit. Now the first timed-out request (a reply, a route or the keep-warm ping)
@@ -544,7 +544,7 @@ def use_local_tag(client: "OllamaClient", tag: str, spec: ModelSpec) -> None:
 
 
 def keep_ollama_alive(settings: Settings, client, server):
-    """Wrap Red's own Ollama in an OllamaKeeper; anything else comes back as it was."""
+    """Wrap Perch's own Ollama in an OllamaKeeper; anything else comes back as it was."""
     if server is None or not isinstance(client, OllamaClient):
         return server
     return OllamaKeeper(settings, client, server)
@@ -592,7 +592,7 @@ def connect(settings: Settings) -> tuple[LLM, ManagedServer | None]:
                                   options=dict(OWN_OLLAMA_OPTIONS) if server is not None else None)
             if not client.has_model():
                 client.pull()
-            if server is not None and spec.vision:        # Red's own Ollama: chat without the projector
+            if server is not None and spec.vision:        # Perch's own Ollama: chat without the projector
                 text = text_only_tag(settings.models_dir / "ollama", spec.ollama_tag)
                 if text != spec.ollama_tag:
                     client.model, client.vision_model = text, spec.ollama_tag

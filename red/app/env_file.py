@@ -1,7 +1,7 @@
 """Reading and writing RED_HOME\\config\\.env without wrecking what's in it.
 
 The app only owns the keys it shows. Everything else - comments, blank
-lines, keys the user added, keys from a newer Red - is left exactly as it
+lines, keys the user added, keys from a newer Perch - is left exactly as it
 was. Keys already in the file are changed in place (keeping any comment at
 the end of the line); keys that aren't there yet are appended once, under a
 short marker, so saving twice never duplicates them.
@@ -15,7 +15,7 @@ from pathlib import Path
 from red.config import Settings
 
 EXAMPLE_ENV = Path(__file__).resolve().parents[2] / ".env.example"
-MARKER = "# --- Saved by the Red app ---"
+MARKER = "# --- Saved by the Perch app ---"
 
 
 def _format(value: str) -> str:
@@ -93,7 +93,7 @@ def save_values(settings: Settings, values: dict[str, str]) -> Path:
     if not text and EXAMPLE_ENV.is_file():
         text = EXAMPLE_ENV.read_text(encoding="utf-8")
     if not text:
-        text = "# Red's settings, as saved by the Red app.\n"
+        text = "# Perch's settings, as saved by the Perch app.\n"
     env.parent.mkdir(parents=True, exist_ok=True)
     temp = env.with_name(env.name + ".tmp")
     temp.write_text(update_env(text, values), encoding="utf-8")

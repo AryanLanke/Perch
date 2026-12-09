@@ -1,7 +1,7 @@
 """Connects the companion's right-click menu to the running voice loop (called once from red/__main__.py).
 
 Everything here is a small adapter over what the voice loop already has: the listener (Talk), the idle life's
-song chooser (Play music), the companions module (Switch companion), the scheduler (reminders), the Red app
+song chooser (Play music), the companions module (Switch companion), the scheduler (reminders), the Perch app
 (Settings). Each is looked up defensively: a part that isn't there only greys its menu item out.
 """
 
@@ -79,7 +79,7 @@ def quiet_function(app) -> Callable[[bool], None]:
     return quiet
 
 
-SETTINGS_TITLE = "Red — Setup & Settings"       # red/app/main_window.py's window title
+SETTINGS_TITLE = "Perch — Setup & Settings"       # red/app/main_window.py's window title
 
 
 def front_window(title: str, desktop=None, *, wait: float = 8.0, clock=time.monotonic,
@@ -104,7 +104,7 @@ def front_window(title: str, desktop=None, *, wait: float = 8.0, clock=time.mono
 
 def settings_function(home=None, *, popen=subprocess.Popen, front: Callable[[], None] | None = None,
                       ) -> Callable[[], None]:
-    """Settings… from the menu: the Red app in its own process, with the same RED_HOME as this Milo.
+    """Settings… from the menu: the Perch app in its own process, with the same RED_HOME as this Milo.
 
     The app's output goes to logs\\settings-window.log and an exit with an error is logged to red.log, so a
     settings window that doesn't open leaves a trace. The window is brought to the front when it appears.

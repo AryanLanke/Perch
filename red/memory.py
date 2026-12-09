@@ -2,14 +2,14 @@
 
 Two files under RED_HOME\\memory, never in git:
 
-- profile.md: a short profile you can edit by hand or in the Red app (your
+- profile.md: a short profile you can edit by hand or in the Perch app (your
   name, your people, your projects, what you like). "Name: ..." is the line
   Milo reads your name from.
 - facts.jsonl: one fact per line, in your own voice ("My sister is Priya."),
   with when it was saved and the sentence it came from.
 
 Facts come from three places: you ask ("remember my sister is Priya"), the
-Red app's Memory page, and a background `Learner` that asks the local model
+Perch app's Memory page, and a background `Learner` that asks the local model
 for lasting facts after a chat, only once Milo has been quiet for a while, so
 it never slows a reply. Anything that looks like a password, a code or a card
 is never kept; an address, an email or a phone number is kept only when you

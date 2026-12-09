@@ -1,4 +1,4 @@
-"""Red's own SearXNG: install, Windows fix, start and stop. No network, no processes."""
+"""Perch's own SearXNG: install, Windows fix, start and stop. No network, no processes."""
 
 import zipfile
 

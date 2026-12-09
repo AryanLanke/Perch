@@ -113,7 +113,7 @@ class MenuMixin:
         menu.addAction("Settings…", self.open_settings).setEnabled(self.on_settings is not None)
         menu.addAction("Tuck away", self.tuck_away)
         menu.addAction("Hide", self.hide)
-        menu.addAction("Quit Red", self.quit_red)
+        menu.addAction("Quit Perch", self.quit_red)
         return menu
 
     # --- what the menu does ---------------------------------------------------
@@ -170,7 +170,7 @@ class MenuMixin:
             return
         self.size_name = name
         self.load(self.sprites)
-        self.settle()
+        self.perch()
         self._save()
         self.animate("land")
         self.tick()

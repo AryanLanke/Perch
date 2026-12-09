@@ -85,14 +85,14 @@ def test_the_sandbox_config_is_offline_and_maps_only_the_results_read_write():
     for slot in ("{SETUP_DIR}", "{SCRIPTS_DIR}", "{RESULTS_DIR}", "{SETUP_NAME}"):
         assert slot in text
     filled = text.replace("{SETUP_DIR}", r"D:\a").replace("{SCRIPTS_DIR}", r"D:\b") \
-        .replace("{RESULTS_DIR}", r"D:\c").replace("{SETUP_NAME}", "Red-Setup.exe")
+        .replace("{RESULTS_DIR}", r"D:\c").replace("{SETUP_NAME}", "Perch-Setup.exe")
     root = ET.fromstring(filled)
     assert root.findtext("Networking") == "Disable" and root.findtext("vGPU") == "Disable"
     assert root.findtext("AudioInput") == "Disable"
     maps = {m.findtext("HostFolder"): m.findtext("ReadOnly") for m in root.iter("MappedFolder")}
     assert maps == {r"D:\a": "true", r"D:\b": "true", r"D:\c": "false"}
     command = root.findtext("LogonCommand/Command")
-    assert "sandbox_test.ps1 -Mode guest" in command and r"C:\RedTest\setup\Red-Setup.exe" in command
+    assert "sandbox_test.ps1 -Mode guest" in command and r"C:\RedTest\setup\Perch-Setup.exe" in command
 
 
 def test_the_install_test_covers_install_doctor_and_both_uninstalls():

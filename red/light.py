@@ -4,7 +4,7 @@ Two things, on one Watch thread: the model runner's copy of the model file goes 
 a load (`RunnerTrim`), and the model itself leaves memory when nobody needs it and comes back on the
 wake (`ModelHold`, the unload rules, further down).
 
-Red's own Ollama loads the weights memory-mapped (`use_mmap`, red/llm.py OWN_OLLAMA_OPTIONS), so
+Perch's own Ollama loads the weights memory-mapped (`use_mmap`, red/llm.py OWN_OLLAMA_OPTIONS), so
 they are no longer copied into 0.5 GB of pinned memory that nothing else can use. But reading them
 onto the GPU leaves the whole 2.5 GB file in the runner's working set, though it never touches those
 pages again: the GPU has the weights. `RunnerTrim` empties the runner's working set once its load is
@@ -51,10 +51,10 @@ class RunnerMemory:
 
 @dataclass
 class RunnerTrim:
-    """Trims each model runner under Red's Ollama once its load is done (see the module docstring).
+    """Trims each model runner under Perch's Ollama once its load is done (see the module docstring).
 
     Everything that touches Windows is injected, so tests need no processes:
-    `ollama_pid()` is Red's Ollama now (None while it restarts), `children(pid)` gives
+    `ollama_pid()` is Perch's Ollama now (None while it restarts), `children(pid)` gives
     [(pid, exe)] of a process's children, `memory(pid)` a RunnerMemory or None, `vram()` the
     dedicated GPU memory by pid, and `trim(pid)` empties a working set (True if it did).
     """
@@ -339,7 +339,7 @@ def _minutes(seconds: float) -> str:
 
 
 def make_hold(settings, client, trim: RunnerTrim | None = None) -> ModelHold:
-    """The ModelHold for Red's own Ollama (`client` an OllamaClient), from RED_KEEP_LOADED."""
+    """The ModelHold for Perch's own Ollama (`client` an OllamaClient), from RED_KEEP_LOADED."""
     choice = getattr(settings, "keep_loaded", "") or ""
     keep = keep_seconds(choice, gpu=_has_gpu(settings) if not choice else True)
 
@@ -405,7 +405,7 @@ class Watch:
 
 
 def watch(keeper) -> Watch | None:
-    """Start the watcher for Red's own Ollama (an OllamaKeeper); None off Windows."""
+    """Start the watcher for Perch's own Ollama (an OllamaKeeper); None off Windows."""
     if sys.platform != "win32":
         return None
 

@@ -377,7 +377,7 @@ class VoiceApp(EarsMixin, ExchangeMixin):
     def let_go(self) -> None:
         """Windows is about to shut down or restart (red/power.py, A2h): no CUDA work may be under way
         while it unloads the drivers. The model leaves the GPU (whoever's Ollama it is: the PC is going
-        down) and so does a Whisper there; quitting then stops Red's own Ollama and SearXNG."""
+        down) and so does a Whisper there; quitting then stops Perch's own Ollama and SearXNG."""
         unload = getattr(self.router.llm, "unload", None)
         if unload is not None:
             try:

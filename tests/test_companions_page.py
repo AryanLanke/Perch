@@ -1,4 +1,4 @@
-"""The Companions page of the Red app, offscreen: pick, listen, edit, save only what changed."""
+"""The Companions page of the Perch app, offscreen: pick, listen, edit, save only what changed."""
 
 import json
 import os
@@ -140,13 +140,13 @@ def test_the_persona_is_written_only_when_it_differs(tmp_path):
     form = shipped_form(home)
     assert form["persona"]                                   # the shipped one
     assert save_companion(home, "red", form) == []
-    form["persona"] = "You are Red. Short, dry, kind underneath."
+    form["persona"] = "You are Perch. Short, dry, kind underneath."
     written = save_companion(home, "red", form)
     assert [p.name for p in written] == ["persona.md"]
-    assert companions.load("red", home=home).persona == "You are Red. Short, dry, kind underneath."
+    assert companions.load("red", home=home).persona == "You are Perch. Short, dry, kind underneath."
     form["persona"] = "Second version."
     save_companion(home, "red", form)
-    assert (home / "companions" / "red" / "persona.md.bak").read_text(encoding="utf-8").startswith("You are Red")
+    assert (home / "companions" / "red" / "persona.md.bak").read_text(encoding="utf-8").startswith("You are Perch")
     form["persona"] = shipped_form(home)["persona"]          # back to the shipped text: the override goes
     save_companion(home, "red", form)
     assert not (home / "companions" / "red" / "persona.md").exists()
@@ -179,7 +179,7 @@ def test_the_page_lists_every_companion_and_shows_the_active_one(page):
     assert "Japanese anime, male 1" in [page.sound.itemText(i) for i in range(page.sound.count())]
     assert page.humour.currentData() == "normal" and page.temper.currentData() == "medium"
     assert all(box.isChecked() for box in page.idle_boxes.values())
-    assert "You are Red" in page.persona.toPlainText() or page.persona.toPlainText()
+    assert "You are Perch" in page.persona.toPlainText() or page.persona.toPlainText()
     assert not page.grab().isNull()
 
 
@@ -220,7 +220,7 @@ def test_without_sound_packs_the_dropdown_says_so(app, settings):
 
 def test_switching_companions_keeps_the_edits_and_saves_only_changes(page, settings):
     page.humour.setCurrentIndex(page.humour.findData("cheeky"))
-    page.persona.setPlainText("Red, but louder.")
+    page.persona.setPlainText("Perch, but louder.")
     for i in range(page.list.count()):
         if page.list.item(i).text().startswith("Remy"):
             page.list.setCurrentRow(i)
@@ -230,7 +230,7 @@ def test_switching_companions_keeps_the_edits_and_saves_only_changes(page, setti
     for i in range(page.list.count()):
         if page.list.item(i).text().startswith("Milo"):
             page.list.setCurrentRow(i)
-    assert page.humour.currentData() == "cheeky" and page.persona.toPlainText() == "Red, but louder."
+    assert page.humour.currentData() == "cheeky" and page.persona.toPlainText() == "Perch, but louder."
     written = page.save()
     names = sorted(p.parent.name for p in written)
     assert names == ["red", "red", "remy"] and not any(p.name == "companion.json" for p in written)

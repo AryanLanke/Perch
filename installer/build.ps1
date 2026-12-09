@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Builds Red-Setup.exe: a one-file installer for Windows 11 with no Python, git or command line needed.
+  Builds Perch-Setup.exe: a one-file installer for Windows 11 with no Python, git or command line needed.
 
 .DESCRIPTION
   1. Downloads the embeddable Python 3.11 and checks its SHA-256 (installer\pins.json).
@@ -11,7 +11,7 @@
      admin), and compiles installer\red.iss.
   The models are NOT in the installer: Red downloads them on first run, with checksums.
 
-  Nothing is installed outside the work folder. Output: installer\out\Red-Setup.exe
+  Nothing is installed outside the work folder. Output: installer\out\Perch-Setup.exe
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File installer\build.ps1
@@ -149,11 +149,11 @@ if (-not (Test-Path $iscc)) {
     if ($p.ExitCode -ne 0 -or -not (Test-Path $iscc)) { throw "Inno Setup did not install (exit $($p.ExitCode))" }
 }
 
-Step "Compiling Red-Setup.exe"
+Step "Compiling Perch-Setup.exe"
 & $iscc "/DAppVersion=$version" "/DStage=$stage" "/DOutDir=$Out" "$PSScriptRoot\red.iss"
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed ($LASTEXITCODE)" }
 
-$exe = Join-Path $Out "Red-Setup.exe"
+$exe = Join-Path $Out "Perch-Setup.exe"
 $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
 Write-Host ("`nDone: {0}  {1:N0} MB`nSHA-256 {2}" -f $exe, ((Get-Item $exe).Length / 1MB), $hash) -ForegroundColor Green
-Set-Content "$Out\Red-Setup.exe.sha256" -Value "$hash *Red-Setup.exe" -Encoding ascii
+Set-Content "$Out\Perch-Setup.exe.sha256" -Value "$hash *Perch-Setup.exe" -Encoding ascii

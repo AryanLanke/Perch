@@ -1,4 +1,4 @@
-"""One Red app window at a time: a second launch shows the one that is open (W5 step 4).
+"""One Perch app window at a time: a second launch shows the one that is open (W5 step 4).
 
 The first copy listens on a local named pipe (QLocalServer) named for this RED_HOME; a second copy connects,
 says "show", and exits. The first brings its window to the front. A pipe left behind by a crash is cleared

@@ -24,10 +24,10 @@ from .youtube import PlayOnline
 
 def default_registry(google: bool | None = None, plugins: bool | None = None,
                      home=None) -> ToolRegistry:
-    """Every tool. google: the Gmail and Calendar tools (None: if Red is signed in).
+    """Every tool. google: the Gmail and Calendar tools (None: if Perch is signed in).
 
-    plugins: the tools of every plugin that's on (red/plugins.py), from Red's own
-    red/plugins/ and RED_HOME\\plugins (`home`, or RED_HOME). False: Red's own tools only.
+    plugins: the tools of every plugin that's on (red/plugins.py), from Perch's own
+    red/plugins/ and RED_HOME\\plugins (`home`, or RED_HOME). False: Perch's own tools only.
     """
     # No local music: every "play ..." goes to play_online (YouTube), and pause,
     # resume, next, previous and stop are the media keys, which control it.
@@ -56,7 +56,7 @@ def default_registry(google: bool | None = None, plugins: bool | None = None,
         from ..config import red_home
         try:
             loaded = _plugins.load(home or red_home(), {t.name for t in registry})
-        except Exception:  # noqa: BLE001 - Red's own tools still work
+        except Exception:  # noqa: BLE001 - Perch's own tools still work
             import logging
             logging.getLogger(__name__).exception("Plugins couldn't load")
             loaded = []

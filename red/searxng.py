@@ -1,4 +1,4 @@
-"""Red's own SearXNG: installed by setup, started and stopped by Milo.
+"""Perch's own SearXNG: installed by setup, started and stopped by Milo.
 
 look_up checks web pages through a SearXNG on this PC (red/tools/sources.py).
 So that users install nothing themselves, `python -m red setup` puts one in
@@ -198,7 +198,7 @@ def install(settings: Settings, *, fetch: Callable = download, run: Callable = s
 
 def start(settings: Settings, *, server_factory: Callable = ManagedServer,
           port: Callable[[], int] = free_port) -> tuple[str, ManagedServer]:
-    """Start Red's SearXNG on a free port; return its address and the server."""
+    """Start Perch's SearXNG on a free port; return its address and the server."""
     write_settings(_settings_file(settings))     # always this version's engines and timeouts
     chosen = port()
     env = child_env(SEARXNG_SETTINGS_PATH=str(_settings_file(settings)),

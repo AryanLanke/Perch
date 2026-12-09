@@ -451,7 +451,7 @@ def test_hello_uses_the_name():
     assert quick_reply("hi", morning) == "Morning! What's up?"
 
 
-# --- the Memory page in the Red app ---------------------------------------------------
+# --- the Memory page in the Perch app ---------------------------------------------------
 
 @pytest.fixture
 def window(tmp_path, monkeypatch, memory):

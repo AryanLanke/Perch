@@ -7,7 +7,7 @@ are fake: the "microphone" returns a prepared sentence, the "speaker" records wh
 to say, and every tool runs in dry run (the call is recorded, nothing happens on the PC).
 
 Everything lives in a temporary RED_HOME, so the user's memory, companion choice and logs are never
-touched. The model is the real one (the hidden Red's Ollama): pass its client in.
+touched. The model is the real one (the hidden Perch's Ollama): pass its client in.
 """
 
 from __future__ import annotations

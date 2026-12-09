@@ -1,9 +1,9 @@
-"""The first-run wizard: the first time Red starts from the installer.
+"""The first-run wizard: the first time Perch starts from the installer.
 
 Nine pages: hello (your name, what you do, what you'd like help with: into the profile) · your PC ·
 faster answers or a lighter PC (how long the brain stays loaded, RED_KEEP_LOADED) · brain and ears (the
 model cards, red/app/model_picker.py: the ones that suit this PC are chosen, the user can change them) · microphone · how
-Red listens (RED_MIC_MODE, the dictation key RED_DICTATION_HOTKEY) · who is Red for you (companion
+Perch listens (RED_MIC_MODE, the dictation key RED_DICTATION_HOTKEY) · who is Perch for you (companion
 pick, voice with a ▶ sample, humour, chattiness, temper and a persona) · downloads · done (how to call
 the companion you picked). Nothing is written until Finish, and a setting left at its default isn't
 written at all. The companion and personality go through the same code as the app's
@@ -74,7 +74,7 @@ def done_text(name: str, mic_mode: str = DEFAULT_MIC_MODE, dictation: str | None
                 f"Ctrl+Alt+R works too.")
     else:
         call = (f"\"Hey Milo\" calls {name}; then just say \"{name}\". Ctrl+Alt+R works too.")
-    parts = ["Press Finish and Red starts. It takes about ten seconds to load.", call]
+    parts = ["Press Finish and Perch starts. It takes about ten seconds to load.", call]
     if dictation:
         parts.append(f"To type by voice into any app, hold {dictation} and talk.")
     parts.append("Right-click the companion for everything else, and Ctrl+Alt+H shows or hides it. To make "
@@ -108,7 +108,7 @@ class FirstRunWizard(QWizard):
                  play=None, download_command=None, bench_command=None, model_catalog=None, parent=None):
         super().__init__(parent)
         self.settings = settings
-        self.setWindowTitle("Welcome to Red")
+        self.setWindowTitle("Welcome to Perch")
         self.setWizardStyle(QWizard.WizardStyle.ModernStyle)
         self.setOption(QWizard.WizardOption.NoCancelButtonOnLastPage, False)
         self.setMinimumSize(720, 560)

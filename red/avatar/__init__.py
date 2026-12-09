@@ -7,7 +7,7 @@ RED_HOME\\models\\companion\\<id>\\ with a frames.json. Two sets:
 - body_*: the whole body, shown while you pick the companion up and carry it somewhere else.
 
 This module holds what can be tested without a screen: which frame to show for a state, an emotion and
-the voice's loudness; a guess at the emotion from what Red says; the mouth meter that follows the speech;
+the voice's loudness; a guess at the emotion from what Perch says; the mouth meter that follows the speech;
 and the short "whoa!" clips played when you pick the companion up. The window is red/avatar/window.py.
 """
 
@@ -35,7 +35,7 @@ COMPANIONS = {
     "remy": {"name": "Remy", "voice": "af_bella", "accent": "#2f8fa6"},
     "asha": {"name": "Asha", "voice": "af_kore", "accent": "#e0629f"},
 }
-DEFAULT_ACCENT = "#e5484d"       # a companion with no accent of its own (frames.json "accent") wears Red's
+DEFAULT_ACCENT = "#e5484d"       # a companion with no accent of its own (frames.json "accent") wears Perch's
 DEFAULT_COMPANION = "red"
 # Display pixels per metre, the same for every frame set: the head is as big on the edge as when carried.
 # 85% of the first sizes (240/300/380): the whole body, carried, was too big for a laptop screen (B3).
@@ -75,7 +75,7 @@ class Sprites:
     sizes: dict                  # set -> (width, height)
     frames: dict = field(default_factory=dict)
     name: str = ""
-    voice: str | None = None     # the Kokoro voice for its pickup clips; None: Red's voice
+    voice: str | None = None     # the Kokoro voice for its pickup clips; None: Perch's voice
     accent: str = DEFAULT_ACCENT  # the companion's own colour ("#rrggbb"): the zip, and later its cards
 
     def has(self, name: str) -> bool:
@@ -281,13 +281,13 @@ def hover_look(rng, last: str | None = None) -> str:
 
 
 # Where the mouth is from the head mark (the base of the skull), in metres, per frame set: x toward
-# the screen's right, y down the picture. Measured on the idle frames of the installed companions (Red,
+# the screen's right, y down the picture. Measured on the idle frames of the installed companions (Perch,
 # Remy, Asha; the same VRoid base); the zip of a zipped mouth is drawn there. A turned pose puts the
 # mark behind the ear, so the mouth sits well to one side of it, not just below it.
 MOUTH = {"peek": (-0.003, 0.021), "body": (0.0, 0.02), "cornerR": (-0.055, 0.005),
          "cornerL": (0.063, 0.004), "top": (0.0, -0.03), "topL": (0.071, -0.034),
          "topR": (-0.055, -0.036)}
-# A head turned or tipped moves the mouth off that spot (measured on Red's peek frames, metres in the peek
+# A head turned or tipped moves the mouth off that spot (measured on Perch's peek frames, metres in the peek
 # picture), and a hand, the collar or a laugh hides it: those poses show no zip rather than a wrong one.
 MOUTH_POSE = {"look_left": (-0.035, 0.0), "look_right": (0.04, 0.004), "look_up": (-0.02, -0.012)}
 MOUTH_HIDDEN = {"sleep", "laugh", "laugh_2", "cry", "shy", "yawn", "stretch", "bored"}
@@ -332,7 +332,7 @@ def mark_for(look: Look) -> str | None:
 
 
 # --------------------------------------------------------------------------
-# Emotion from what Red says (until the speech carries emotion tags)
+# Emotion from what Perch says (until the speech carries emotion tags)
 # --------------------------------------------------------------------------
 
 _PATTERNS = (
@@ -402,7 +402,7 @@ class MouthMeter:
 
 
 class MouthPlayer:
-    """Wraps Red's audio player (red/tts.Player) so the meter sees everything Red says."""
+    """Wraps Perch's audio player (red/tts.Player) so the meter sees everything Perch says."""
 
     def __init__(self, inner, meter: MouthMeter):
         self.inner = inner
@@ -468,7 +468,7 @@ def make_clips(folder: Path, voice: str, synthesize: Callable[[str, str], tuple[
 
 
 def kokoro_synthesizer(speaker) -> Callable[[str, str], tuple[np.ndarray, int]] | None:
-    """synthesize(text, voice) from Red's Kokoro speaker, or None if Kokoro isn't the voice."""
+    """synthesize(text, voice) from Perch's Kokoro speaker, or None if Kokoro isn't the voice."""
     engine = getattr(speaker, "_voice", None)
     create = getattr(engine, "create", None)
     if create is None:
@@ -481,7 +481,7 @@ def kokoro_synthesizer(speaker) -> Callable[[str, str], tuple[np.ndarray, int]] 
 
 
 def play_clip(path: Path) -> None:
-    """Play a WAV without waiting and without touching Red's own audio stream."""
+    """Play a WAV without waiting and without touching Perch's own audio stream."""
     try:
         import winsound
         winsound.PlaySound(str(path), winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT)
@@ -503,7 +503,7 @@ def mic_control(get_listener: Callable[[], object]) -> Callable[[bool], None]:
     def control(muted: bool) -> None:
         listener = get_listener()
         if listener is None:
-            raise RuntimeError("Red isn't listening yet")
+            raise RuntimeError("Perch isn't listening yet")
         mute = getattr(listener, "mute", None)
         if callable(mute):
             mute(muted)

@@ -1,4 +1,4 @@
-"""Where the companion sits: settle, edges, tuck, saved place."""
+"""Where the companion sits: perch, edges, tuck, saved place."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ log = logging.getLogger(__name__)
 
 
 class PlaceMixin:
-    """Where the companion sits: settle, edges, tuck, saved place."""
+    """Where the companion sits: perch, edges, tuck, saved place."""
 
     # --- pictures --------------------------------------------------------
 
@@ -101,7 +101,7 @@ class PlaceMixin:
         return prefix if prefix in self.set_size else "peek"
 
     @property
-    def settle_size(self) -> tuple[float, float]:
+    def perch_size(self) -> tuple[float, float]:
         return self.set_size[self.prefix]
 
     def mark_point(self, name: str, key: str = "head") -> QPointF:
@@ -112,12 +112,12 @@ class PlaceMixin:
 
     # --- where it sits ---------------------------------------------------
 
-    def settle(self) -> None:
+    def perch(self) -> None:
         """Sit in a bottom corner (side left/right, flush with the screen's side) or on the bottom
         edge at x_center (the middle of the character)."""
         area = QGuiApplication.primaryScreen().availableGeometry() if self.x_center is None \
             else self._area_for(self.x_center)
-        w, h = self.settle_size
+        w, h = self.perch_size
         if self.tucked:
             self.setGeometry(self._tuck_rect(area, w, h))
             return
@@ -180,7 +180,7 @@ class PlaceMixin:
         self.handover = None
         self.tucked, self.tuck_hover = True, None
         self.mic_rect = QRectF()
-        self.settle()
+        self.perch()
         self._save()
         self.update()
 
@@ -190,7 +190,7 @@ class PlaceMixin:
             return
         now = self.clock()
         self.tucked, self.tuck_hover = False, None
-        self.settle()
+        self.perch()
         self._save()
         self.anims.pop("slide_out", None)
         self.animate("slide_in")
@@ -236,7 +236,7 @@ class PlaceMixin:
     def place(self, side: str) -> None:
         self.side = side if side in SIDES else "edge"
         self.side_y = None                           # a named place is the corner or the edge
-        self.settle()
+        self.perch()
         self._save()
         self._plan_warm()                            # the other companions' pictures for this spot
         self.until["notice"] = self.clock() + NOTICE_SECONDS
@@ -277,7 +277,7 @@ class PlaceMixin:
             self.x_center = None
             self.side_y = None
             self.tucked = False
-        self.settle()
+        self.perch()
 
     def _save(self) -> None:
         if not self.state_file:

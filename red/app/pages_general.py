@@ -24,13 +24,13 @@ from .widgets import _clear, _hint, _title
 
 
 class GeneralSettingsPage(QWidget):
-    """The hotkey and how Red shows what it's doing."""
+    """The hotkey and how Perch shows what it's doing."""
 
     def __init__(self, settings: Settings, parent=None):
         super().__init__(parent)
         layout = QVBoxLayout(self)
         layout.addWidget(_title("General Settings"))
-        layout.addWidget(_hint("Changes are picked up the next time Red starts."))
+        layout.addWidget(_hint("Changes are picked up the next time Perch starts."))
         grid = QGridLayout()
         grid.setHorizontalSpacing(16)
         grid.setVerticalSpacing(12)
@@ -39,7 +39,7 @@ class GeneralSettingsPage(QWidget):
         self.hotkey = QLineEdit(pretty_hotkey(settings.hotkey))
         self.hotkey.setMinimumWidth(240)
         grid.addWidget(self.hotkey, 0, 1)
-        grid.addWidget(_hint("For example Ctrl+Alt+R. Type off to wake Red by voice only."), 1, 1)
+        grid.addWidget(_hint("For example Ctrl+Alt+R. Type off to wake Perch by voice only."), 1, 1)
 
         grid.addWidget(QLabel("Listening"), 2, 0)
         self.mic_mode = QComboBox()
@@ -77,11 +77,11 @@ class GeneralSettingsPage(QWidget):
         grid.addWidget(QLabel("Personality"), 7, 0, Qt.AlignmentFlag.AlignTop)
         self.personality = QPlainTextEdit(read_personality(settings.home))
         self.personality.setPlaceholderText(
-            "Optional. Tune how Red talks, in your own words: \"Fewer jokes\", "
+            "Optional. Tune how Perch talks, in your own words: \"Fewer jokes\", "
             "\"Roast my code\", \"Talk like a calm coach\".")
         self.personality.setMaximumHeight(110)
         grid.addWidget(self.personality, 7, 1)
-        grid.addWidget(_hint(f"Added to Red's own character. Up to {MAX_PERSONALITY} characters."), 8, 1)
+        grid.addWidget(_hint(f"Added to Perch's own character. Up to {MAX_PERSONALITY} characters."), 8, 1)
 
         grid.addWidget(QLabel("Assistant's name"), 9, 0)
         self._saved_assistant = getattr(settings, "assistant_name", "") or ""
@@ -130,9 +130,9 @@ class PluginsPage(QWidget):
         self._discover = discover or (lambda: plugins_mod.discover(settings.home))
         layout = QVBoxLayout(self)
         layout.addWidget(_title("Plugins"))
-        layout.addWidget(_hint("Red grows through plugins: a folder with plugin.toml and tools.py in "
+        layout.addWidget(_hint("Perch grows through plugins: a folder with plugin.toml and tools.py in "
                                f"{plugins_mod.user_plugins_dir(settings.home)}. Changes apply when "
-                               "Red starts again."))
+                               "Perch starts again."))
         self.list_layout = QVBoxLayout()
         self.list_layout.setSpacing(8)
         layout.addLayout(self.list_layout)
@@ -190,7 +190,7 @@ class PluginsPage(QWidget):
 
 
 class MemoryPage(QWidget):
-    """Everything Red remembers about you: see it, edit it, delete it (docs/archive/plan-v1.md A2)."""
+    """Everything Perch remembers about you: see it, edit it, delete it (docs/archive/plan-v1.md A2)."""
 
     def __init__(self, settings: Settings, *, memory=None, parent=None):
         super().__init__(parent)
@@ -198,7 +198,7 @@ class MemoryPage(QWidget):
         self.memory = memory or Memory(settings.home)
         layout = QVBoxLayout(self)
         layout.addWidget(_title("Memory"))
-        layout.addWidget(_hint("What Red knows about you. It stays on this PC, in "
+        layout.addWidget(_hint("What Perch knows about you. It stays on this PC, in "
                                f"{self.memory.dir}. Double-click a fact to edit it."))
 
         layout.addWidget(QLabel("About you"))
@@ -206,7 +206,7 @@ class MemoryPage(QWidget):
         self.profile.setMaximumHeight(130)
         layout.addWidget(self.profile)
 
-        layout.addWidget(QLabel("Things Red remembers"))
+        layout.addWidget(QLabel("Things Perch remembers"))
         self.facts = QListWidget()
         self.facts.setWordWrap(True)
         self.facts.setSpacing(3)
@@ -249,8 +249,8 @@ class MemoryPage(QWidget):
         except OSError as e:
             self.status.setText(f"Couldn't save it: {e}")
             return
-        self.status.setText("" if fact else "Red already knows that, or it looks like a password "
-                                              "or a code, which Red never keeps.")
+        self.status.setText("" if fact else "Perch already knows that, or it looks like a password "
+                                              "or a code, which Perch never keeps.")
         self.new_fact.clear()
         self.refresh()
 

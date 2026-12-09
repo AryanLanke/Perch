@@ -1,7 +1,7 @@
-"""What the Start menu's "Red" does:  pythonw -m red.app.launch
+"""What the Start menu's "Perch" does:  pythonw -m red.app.launch
 
-- the first time (no config\\first-run.json yet): the first-run wizard, then Red starts
-- after that: start Red in the background if it isn't running, and say so; if it is, open the settings window
+- the first time (no config\\first-run.json yet): the first-run wizard, then Perch starts
+- after that: start Perch in the background if it isn't running, and say so; if it is, open the settings window
 
 From the installer, RED_HOME is the install folder (python\\ and app\\ sit inside it), unless RED_HOME is set.
 """

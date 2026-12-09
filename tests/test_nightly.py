@@ -146,7 +146,7 @@ def _outputs(home, unit="2660 passed, 208 skipped in 312.4s", unit_code=0, score
         return "1/2 conversations passed"
 
     def build(argv, kw):
-        exe = home / "cache" / "installer" / "out" / "Red-Setup.exe"
+        exe = home / "cache" / "installer" / "out" / "Perch-Setup.exe"
         exe.parent.mkdir(parents=True, exist_ok=True)
         exe.write_bytes(b"x" * (3 * 2**20))
         return "Done"
@@ -163,7 +163,7 @@ def _outputs(home, unit="2660 passed, 208 skipped in 312.4s", unit_code=0, score
                             "targets": [{"what": "committed, model loaded", "met": False}]})
     return {"test_replay.py": (0, "12 passed in 1.0s"), " pytest tests ": (unit_code, unit),
             "red footprint": (0, footprint),
-            "red score": (0, f"Red Score: {score}/10"), "red.sim": (0, sim),
+            "red score": (0, f"Perch Score: {score}/10"), "red.sim": (0, sim),
             "build.ps1": (0, build), "sandbox_test.ps1": (0, install)}
 
 
@@ -191,7 +191,7 @@ def test_full_run_writes_report_and_numbers(tmp_path):
     assert steps["installer-test"]["numbers"]["mode"] == "staged"
     night = home / "cache" / "nightly" / "2026-11-15"
     report = (night / "report.md").read_text(encoding="utf-8")
-    assert "all green" in report and "Red Score: 6.2/10" in report
+    assert "all green" in report and "Perch Score: 6.2/10" in report
     assert "first run" in report
     assert "write a code for me" in report                           # one of the worst replies
     assert json.loads((night / "results.json").read_text(encoding="utf-8"))["date"] == "2026-11-15"
@@ -258,7 +258,7 @@ def test_second_night_lists_what_got_worse_and_the_morning_line(tmp_path):
     text = "\n".join(r["worse"])
     assert "unit passed last time and fails now" in text
     assert "3 tests fail (was 0)" in text
-    assert "Red Score 5.8/10 (was 6.2)" in text
+    assert "Perch Score 5.8/10 (was 6.2)" in text
     report = (home / "cache" / "nightly" / "2026-11-16" / "report.md").read_text(encoding="utf-8")
     assert "## What got worse" in report and "**FAIL**" in report
     line = nightly.morning_line(home, now=datetime.now())
