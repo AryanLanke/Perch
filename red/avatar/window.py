@@ -1180,7 +1180,28 @@ def _window_class():
             self.tick()
 
         def contextMenuEvent(self, event):  # noqa: N802
-            self.open_menu()
+            self.show_menu()
+
+        def show_menu(self):
+            """A right-click on the companion: the menu beside it. One already open stays open and is only
+            moved back beside the companion (it may have walked off): closing and making it again, or
+            activating it again, can make Qt shut the popup (2026-12-09)."""
+            menus = [d for d in self.live_dialogs() if type(d).__name__ == "MenuCard"]
+            if not menus:
+                return self.open_menu()
+            menus[-1].place_near(self.geometry(), self._area_for(self.x_center or 0))   # no show, no activate
+            return menus[-1]
+
+        def _right_click_outside_menu(self, where) -> bool:
+            """A right-click outside the open menu (MenuCard.on_right_click_outside). The open menu gets
+            every press in Red's windows, so a right-click on the companion lands here, not in
+            contextMenuEvent: on the companion it shows the menu (True). Windows only gives the companion's
+            window a press on the character's own pixels (a layered window), so a press inside its
+            rectangle is on the character."""
+            if not (self.isVisible() and self.geometry().contains(where)):
+                return False
+            self.show_menu()
+            return True
 
         MENU_GROUPS = ("Talk", "Do", "Place", "State", "Milo")
 
@@ -1206,6 +1227,7 @@ def _window_class():
                 if type(old).__name__ == "MenuCard":
                     old.close()
             card = dialogs.menu_card(self.build_menu(), accent=self.sprites.accent, titles=self.MENU_GROUPS)
+            card.on_right_click_outside = self._right_click_outside_menu
             self.dialogs.append(card)
             card.show_near(self.geometry(), self._area_for(self.x_center or 0))
             return card

@@ -80,7 +80,7 @@ class QColorDarker:
 
 @functools.cache
 def _classes():
-    from PySide6.QtCore import QPointF, QRectF, Qt
+    from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
     from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPolygonF
     from PySide6.QtWidgets import (QCheckBox, QDialog, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton,
                                    QScrollArea, QVBoxLayout, QWidget)
@@ -184,6 +184,15 @@ def _classes():
         def show_near(self, anchor, area) -> None:
             """Open next to `anchor` (the companion's rectangle), kept inside `area` (the work area), with
             the tail pointing at the companion's middle."""
+            self.place_near(anchor, area)
+            self.show()
+            self.raise_()
+            self.activateWindow()
+            self.focus_first()
+
+        def place_near(self, anchor, area) -> None:
+            """Move next to `anchor` without showing or activating: for a card already open (activating an
+            open Popup again can make Qt close it)."""
             self.adjustSize()
             w, h = self.width(), self.height()
             x = anchor.center().x() - w // 2
@@ -193,10 +202,7 @@ def _classes():
             y = max(area.top(), min(y, area.bottom() - h))
             self.move(int(x), int(y))
             self.tail = ("down" if above else "up", anchor.center().x() - x)
-            self.show()
-            self.raise_()
-            self.activateWindow()
-            self.focus_first()
+            self.update()                                       # the tail moved with it
 
         def focus_first(self) -> None:
             pass
@@ -414,6 +420,7 @@ def _classes():
             self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint
                                 | Qt.WindowType.Popup)               # a click outside closes it
             self.setFixedWidth(self.WIDTH + 24)
+            self.on_right_click_outside: Callable | None = None      # (global QPoint) -> bool: keep it open
             self.model = model                                       # keeps the actions alive
             self.tiles: dict[str, QPushButton] = {}
             self.subtiles: dict[str, QPushButton] = {}
@@ -445,6 +452,30 @@ def _classes():
                         row = self._choices(action)
                         holder.addWidget(row)
                         self._sub_rows[action.text()] = row
+
+        def mousePressEvent(self, event):  # noqa: N802
+            """While the menu is open, Qt sends it every press in Red's windows (it is a Popup), the
+            companion's included. Qt's own "a press outside closes a popup" lives in QWidget's handler,
+            which Card's (a drag) replaced: so a press outside did nothing, and a second right-click on
+            the companion was swallowed with the menu still open (2026-12-09). Outside, the menu closes;
+            a right-click outside first asks `on_right_click_outside` (True: it was on the companion, and
+            the menu stays open beside it). Closing here and opening a new one a moment later doesn't
+            work: Qt's activation change from the close shuts the new popup too."""
+            if self.rect().contains(event.position().toPoint()):
+                super().mousePressEvent(event)
+                return
+            if event.button() == Qt.MouseButton.RightButton and self.on_right_click_outside is not None:
+                where = event.globalPosition().toPoint()
+                QTimer.singleShot(0, functools.partial(self._right_click_outside, where))   # after this press
+                return
+            self.close()
+
+        def _right_click_outside(self, where) -> None:
+            try:
+                if not self.on_right_click_outside(where):
+                    self.close()
+            except RuntimeError:                     # the menu was closed and deleted in the meantime
+                pass
 
         def _tile(self, action) -> QPushButton:
             text = action.text().replace("&", "")

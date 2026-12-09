@@ -1764,6 +1764,70 @@ def test_the_menu_and_cards_open_again_after_a_card_closed_and_was_deleted(app, 
     assert type(w.dialogs[-1]).__name__ == "ReminderCard" and w.dialogs[-1].isVisible()
 
 
+def press_on(card, global_point, button):
+    """A mouse press as Qt hands it to an open Popup: every press in Red's windows goes to the popup,
+    at the popup's own coordinates, even one on the companion."""
+    from PySide6.QtCore import QEvent, QPointF, Qt
+    from PySide6.QtGui import QMouseEvent
+    from PySide6.QtWidgets import QApplication
+    local = QPointF(card.mapFromGlobal(global_point))
+    event = QMouseEvent(QEvent.Type.MouseButtonPress, local, QPointF(global_point), button, button,
+                        Qt.KeyboardModifier.NoModifier)
+    QApplication.sendEvent(card, event)
+
+
+@pytest.fixture
+def at_once(monkeypatch):
+    """The card answers a right-click outside after the press (QTimer.singleShot(0, ...)); run that at
+    once instead of spinning the event loop. Offscreen, after the other tests in this file, Qt closes
+    any open popup as soon as the loop runs, so a test that spins it can't tell anything."""
+    from PySide6.QtCore import QTimer
+    monkeypatch.setattr(QTimer, "singleShot", staticmethod(lambda msec, call: call()))
+
+
+def live_menus(w):
+    return [d for d in w.live_dialogs() if type(d).__name__ == "MenuCard"]
+
+
+def test_a_second_right_click_on_the_companion_shows_the_menu(app, window, tmp_path, at_once):
+    """The user, 2026-12-09: right-click the companion, do nothing, right-click it again: nothing. The open
+    menu (a Popup) got that press and dropped it: Card's drag handler had replaced Qt's "close on a press
+    outside". Now the menu shows beside the companion: the same one, kept open and only moved (closing
+    and making a popup again, or activating it again, can make Qt shut it)."""
+    from PySide6.QtCore import QCoreApplication, QEvent, Qt
+    w = tile_window(window, tmp_path)
+    w.contextMenuEvent(None)                                        # the first right-click
+    first = live_menus(w)[0]
+    on_companion = w.geometry().center()
+    assert not first.geometry().contains(on_companion)
+    beside = first.pos()
+    first.move(first.x() + 300, first.y())                          # the companion walked off meanwhile
+    press_on(first, on_companion, Qt.MouseButton.RightButton)       # the second right-click, on the companion
+    assert live_menus(w) == [first] and first.isVisible()
+    assert first.pos() == beside                                    # back beside the companion
+    w.contextMenuEvent(None)                       # a context-menu event for the same click: still that menu
+    assert live_menus(w) == [first] and first.isVisible()
+    first.close()                                  # a click elsewhere, or Escape, closes it
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    w.contextMenuEvent(None)                       # and the next right-click opens a new one
+    again = live_menus(w)
+    assert len(again) == 1 and again[0].isVisible()
+
+
+def test_a_press_outside_the_menu_closes_it_and_one_inside_keeps_it(app, window, tmp_path, at_once):
+    from PySide6.QtCore import QPoint, Qt
+    w = tile_window(window, tmp_path)
+    menu = w.open_menu()
+    press_on(menu, menu.geometry().center(), Qt.MouseButton.LeftButton)        # on the menu: it stays
+    assert menu.isVisible()
+    press_on(menu, w.geometry().center(), Qt.MouseButton.LeftButton)           # a left-click on the companion
+    assert not menu.isVisible() and live_menus(w) == []                         # closes, opens nothing
+    menu = w.open_menu()
+    far = w.geometry().topLeft() - QPoint(400, 400)
+    press_on(menu, far, Qt.MouseButton.RightButton)                             # a right-click off the companion
+    assert not menu.isVisible() and live_menus(w) == []                         # closes, opens nothing
+
+
 def test_split_reminder_cases():
     from datetime import datetime
     from red.avatar.actions import describe_delay, split_reminder
