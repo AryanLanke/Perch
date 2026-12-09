@@ -1,0 +1,29 @@
+# Session D notes (text session: README, CHANGELOG, release texts, licence audit, docs sweep)
+
+Working folder `D:\RED\worktrees\ship-deepseek`, branch `ship/deepseek`. One line per finished task.
+
+## 2026-12-09
+
+- **D1 done** — `README.md` rewritten for 1.0: pitch, what ships today, install from Releases/SourceForge
+  with the SHA-256 and SmartScreen/Smart App Control warning, requirements and GPU table, first run, talking
+  to Red, examples, privacy, safety, files and settings, uninstall, build from source, licence. Removed
+  "v0.1 in progress", every "Perch", and the links to `docs/archive/`.
+
+### `<!-- verify -->` claims in the files I wrote (for session C)
+
+- `README.md`, Privacy: "The sign-in token is encrypted for your Windows user with Windows DPAPI, kept in
+  `RED_HOME\config`, and never put in the repository." True only once **C4** lands: today
+  `red/google_auth.py save_token()` writes plain JSON to `config\google-token.json`. Keep the sentence if
+  C4 ships; otherwise change it to "kept in `RED_HOME\config`, never in the repository".
+
+## Questions
+
+**For the user (D1):** does the 1.0 installer ship the rendered companion pictures, or does a fresh install
+show the glow? `installer/build.ps1` copies `companions/` (the packs: `companion.toml`, `persona.md`), and
+nothing renders or downloads `models\companion\<id>\frames.json` — `scripts/avatar_render/add.py` is a
+developer tool on this PC only. So the README says a companion sits at the edge of the screen and "if the
+companion's pictures aren't installed on your PC, Red shows a soft glow around the screen edge instead",
+and the SourceForge/Store texts do not promise an animated character until this is settled.
+
+**For session C (D1):** `red/plugins/*/plugin.toml` still say `author = "Perch"` (C2 scope). The README no
+longer mentions Perch anywhere.

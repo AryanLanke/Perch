@@ -1,61 +1,278 @@
-# Perch
+# Red
 
-A local companion for your Windows laptop: a friend with a personality who lives on your PC, remembers you, and does your work. Say "Hey Milo" or press a shortcut, and Milo listens, talks back, and gets things done. Perch runs entirely on your machine: no cloud model, no subscription, and its core features work offline.
+**Red is a companion for Windows.** A small character lives at the edge of your screen; say
+**"Hey Milo"** or press **Ctrl+Alt+R**, ask for what you need, and Red does it: opens a folder or an app,
+finds a file, writes or fixes code, sets a reminder, plays a song, drafts an email. It answers out loud,
+tells you what it did and where the result is, and asks before anything that can't be undone.
 
-> **Status: v0.1 in progress.** Milo takes spoken and typed commands, runs them, asks before anything risky, answers out loud, and shows a small status window. Developers can follow along in [progress.md](docs/archive/progress.md).
+Everything that thinks runs on your PC. Speech recognition, the voice and the language model are all
+local, Red never calls a cloud model, and it needs no account and no subscription.
 
 ---
 
-## What Perch does
+## What Red does
 
-- **Wakes up** when you press **Ctrl+Alt+R** or say **"Hey Milo"**
-- **Opens things:** folders, apps (including Word, Excel, PowerPoint and Outlook), websites and Windows Settings pages
-- **Finds files** by name and opens the one you pick
-- **Searches the web** in your browser: the web, YouTube, images, maps, news or Wikipedia
-- **Writes email drafts** in your mail app, ready for you to check and send
-- **Mail and calendar, if you sign in to Google (optional):** new mail, reading and replying, sending, and your Google Calendar
-- **Controls your PC:** volume, media keys, screenshots, lock, sleep, shutdown and restart (with a delay), and emptying the Recycle Bin
-- **Plays anything on YouTube:** songs, artists, podcasts, videos and trailers, in your browser
-- **Checks your Git repos** against GitHub and tells you what's unpushed or behind
-- **Tells you** the time, the date and the battery level
-- **Answers out loud** and shows its status in a small floating window
-- **Asks before anything risky:** shutdown, restart, sleep and emptying the Recycle Bin always need a clear "yes"
+- **Listens** when you press **Ctrl+Alt+R** or say **"Hey Milo"**, and answers out loud.
+- **Opens things:** folders, apps (Notepad, Calculator, File Explorer, Word, Excel, PowerPoint, Outlook,
+  VS Code and the ones you add), websites, and Windows Settings pages.
+- **Finds files** by name on your PC and opens the one you pick.
+- **Searches the web** and reads the pages so it can answer: the web, YouTube, images, maps, news,
+  Wikipedia, the weather, the latest headlines.
+- **Plays music and video** on YouTube: a song, an artist, a genre, a podcast, a trailer. Pause, resume,
+  next, previous, stop, and the volume.
+- **Keeps your day:** timers, reminders, a to-do list, and "tell me when this app finishes".
+- **Writes code:** new code from your words, explains or fixes code on your clipboard or in a file, opens
+  your coding tool on a project, and hands a task to a coding agent.
+- **Handles mail and calendar.** Without signing in, it writes email drafts in your mail app for you to
+  send. With the optional Google sign-in, it reads your mail, replies, sends, and reads and changes your
+  Google Calendar.
+- **Looks at your screen** when you ask ("what's on my screen?"), reads the text on it, and answers.
+- **Remembers you:** your name, the people in your life, what you tell it, what you were doing today. All
+  in plain files you can read and delete.
+- **Types for you:** hold the dictation key (Ctrl+Win by default), talk, and your words are typed into
+  whatever app is in front.
+- **Looks after the PC:** closes and snaps windows, takes screenshots, locks, sleeps, shuts down and
+  restarts (with a delay), and empties the Recycle Bin.
+- **Checks your Git repos** against GitHub: what's unpushed, behind or uncommitted.
+- **Five companions:** Milo (the default), Remy, Asha, Bruno and Winston, each with its own voice and
+  personality. Switch any time from the tray menu or the settings window.
+
+Red runs on Windows only.
 
 ---
 
 ## Requirements
 
-- Windows 11
-- Python 3.11 and Git
-- About **15 GB** of free disk space
-- A microphone, for voice commands
+- **Windows 11, 64-bit.**
+- **8 GB of RAM** or more.
+- A **microphone**, for voice commands. Typed commands work without one.
+- About **8 GB of free disk space.** The installer is under 200 MB; on first run Red downloads the model
+  runtime and the models, 3.5 to 6 GB, each checked against its SHA-256.
+- A GPU is optional but makes Red much quicker:
 
-| Your PC | What Perch uses |
+| Your PC | What Red uses |
 |---|---|
 | NVIDIA GPU with 8 GB or more | Qwen3.5 9B on the GPU |
-| GPU with 4 to 8 GB (RTX 3050, 4050) | Qwen3.5 4B on the GPU, speech recognition on the CPU |
-| No GPU | Qwen2.5 3B, which is the fastest on a CPU |
+| GPU with 4 to 8 GB (RTX 3050, 4050 class) | Qwen3.5 4B on the GPU, speech recognition on the CPU |
+| No GPU | Qwen2.5 3B on the CPU, the fastest choice without a graphics card |
 
-`python -m red setup` looks at your GPU and memory and picks one. You can change it later with `RED_LLM_MODEL`.
+Red picks the model that suits your PC during the first run, and you can change it later in Settings →
+Models.
 
-Perch loads the model only while you're using it. After 5 minutes without a command (you can change this), the model is unloaded and its memory is freed. When Perch exits, everything it started exits too, even if Perch crashes.
+Red loads the model only while you're using it. After a while without a command (15 minutes with a
+graphics card, 5 without; you can change this) the model is unloaded and its memory is freed. Everything
+Red started stops when Red stops, even if Red crashes.
 
 ---
 
 ## Install
 
-### One file (preview)
+1. Download **`Red-Setup.exe`** from [GitHub Releases](https://github.com/AryanLanke/Red/releases) or from
+   [SourceForge](https://sourceforge.net/projects/red-companion/files/).
+2. Check the download against the SHA-256 in the release notes (both sites publish the same hash):
 
-`Perch-Setup.exe` installs Perch for you alone (no administrator, no Python, no command line) into `%LOCALAPPDATA%\Red`, adds a Start menu entry and, if you tick it, starts Perch when you sign in. The first time you open Perch it asks your name, which companion and voice you want and how they should talk, then downloads the models (3.5 to 6 GB, checked against checksums). Uninstalling asks whether to keep your memory, settings and models. Build it yourself with `installer\build.ps1` (see `installer\README.md`).
+   ```powershell
+   Get-FileHash .\Red-Setup.exe -Algorithm SHA256
+   ```
 
-The installer is not code-signed yet, so Windows may stop it: SmartScreen says "unknown publisher" (More info, Run anyway), and **Smart App Control** blocks unsigned programs outright (Settings, Privacy & security, Windows Security, App & browser control). Until it is signed, use the PowerShell route below on such a PC.
+   The hash it prints must be identical to the published one. If it isn't, delete the file and download
+   it again: it was changed or cut short on the way.
+3. Run `Red-Setup.exe`. It installs for you alone, needs no administrator and no Python, and puts Red in
+   `%LOCALAPPDATA%\Red` with a Start menu entry and, if you tick it, a shortcut so Red starts when you
+   sign in.
+4. Windows will warn you that the publisher is unknown, because the installer isn't code-signed yet:
 
-### From the source
+   - **SmartScreen:** click **More info**, then **Run anyway**.
+   - **Windows 11 Smart App Control** blocks unsigned installers outright, and there is no "run anyway".
+     Turning Smart App Control off is a one-way change: Windows can't switch it back on afterwards. So
+     if Smart App Control is on (Settings → Privacy & security → Windows Security → App & browser
+     control), **wait for the signed build** instead of turning it off. Red works without it; the
+     installer just has to be signed first.
 
-Open PowerShell and run:
+The first time Red starts it asks a few questions (see below) and then downloads the models. Nothing is
+downloaded without a pinned version and a hash.
+
+---
+
+## First run
+
+The wizard takes a couple of minutes and writes nothing until you press Finish:
+
+1. **Hello.** Your name, what you do, and what you'd like help with. Red puts this in your profile and
+   uses it when it talks to you.
+2. **Your PC.** What Red found: memory, graphics card, and the tier it suggests.
+3. **Faster answers or a lighter PC.** How long the model stays loaded between commands.
+4. **Brain and ears.** The language and speech models, with a card for each: its size, what it adds, and
+   whether it fits your PC. The ones that suit your PC are already chosen.
+5. **Microphone.** Which microphone, with a level meter.
+6. **How Red listens.** By name ("Hey Milo"), all the time, or from the button, and the dictation key.
+7. **Who is Red to you.** The companion and the voice (with a sample to play), plus how chatty it is.
+8. **Downloads.** The model runtime and the models, each verified against its SHA-256, then a short test
+   of how fast this PC is.
+9. **Done.** How to call your companion.
+
+---
+
+## Talking to Red
+
+Press **Ctrl+Alt+R** (or say "Hey Milo"), wait for the short beep, then speak. Red stops listening about a
+second after you finish and answers out loud.
+
+- **The screen:** while Red works, a small character sits at the edge of your screen and shows what it's
+  doing: listening, thinking, asking, speaking. If the companion's pictures aren't installed on your PC,
+  Red shows a soft glow around the screen edge instead. It never takes the keyboard focus.
+- **The tray icon:** right-click it for the companion's menu — talk, set a reminder or a task, switch
+  companion, move it, change its size, sleep, quiet mode — and for Settings.
+- **Settings:** every page in one window, including System Check (is Red running and does everything it
+  needs work, with fixes) and Models.
+- **"Hey Milo" not waking it?** Run `python -m red wake-test` (source install) or open Settings →
+  Listening and use the wake test: it prints what the microphone hears and whether it is too quiet. If
+  the wake word can't start at all, Red says so once and keeps working with the shortcut.
+- **Your voice only:** run `python -m red voice-setup` and say "Hey Milo" ten times. Then set
+  `RED_VOICE_MATCH=on` and Red answers only your voice; the shortcut always works. Only the words it
+  heard and numbers describing your voice are saved, never the recordings.
+- **Cutting in:** say "Hey Milo" (or press the hotkey) while Red is speaking and it stops to listen.
+- **Conversation:** click the microphone on the companion, or pick "Talk to me", and everything you say
+  is for Red until you click again, say "that's all" or "zip it", or go quiet for a minute.
+- **Quiet mode** (in the menu) stops the unasked comments and the idle chatter; commands still work.
+  "Zip it" or "not now" makes Red deaf to conversation mode until you click the microphone again or say
+  "Hey Milo".
+
+---
+
+## What you can say
+
+You don't need exact words; these are examples.
+
+| To | Say |
+|---|---|
+| Open a folder | "open my Downloads folder", "open my projects folder" |
+| Start an app | "open notepad", "open PowerPoint", "open VS Code" |
+| Open a website | "open YouTube", "open github.com" |
+| Search the web | "search the web for cheap flights to Goa", "show me pictures of the Eiffel Tower", "find Pune on the map", "latest news about the World Cup", "look up Marie Curie on Wikipedia" |
+| Find a file | "find my resume", "where is the budget spreadsheet", then "open the second one" |
+| Write an email | "compose a mail to mom about dinner on Sunday" |
+| Mail and calendar (with Google) | "any new mail?", "read my mail from Rahul", "reply saying I'll come tomorrow", "mail Mom that I'll be late", "what's on my calendar tomorrow?", "add a meeting Friday at 3" |
+| Play something | "play Believer", "play some Arijit Singh", "play a podcast about loneliness", "next song", "pause the music" |
+| Volume | "volume up", "turn it down", "mute", "set the volume to 30 percent" |
+| Timers and reminders | "set a timer for 5 minutes", "remind me to call mom at 6 pm", "what are my reminders" |
+| Code | "write a Python script that renames my photos", "explain this" (with code on the clipboard), "fix this", "open my project in VS Code" |
+| Your screen | "what's on my screen?", "read the error on my screen" |
+| Your day | "add milk to my to-do list", "what did I do today", "remember my sister is Priya", "what do you know about me" |
+| The PC | "close this window", "snap this to the left", "take a screenshot", "lock my PC", "put the PC to sleep", "shut down in 3 hours", "cancel the shutdown" |
+| Your repos | "check my repos", "is my red repo pushed" |
+| Several at once | "open Chrome and search flights to Delhi", "set a timer for 5 minutes and remind me to call mom at 6 pm" (up to four; Red stops at the first one that fails or that you say no to, and tells you which) |
+
+Email drafts are never sent: with the Google sign-in you get one read-back ("Sending to Mom: I'll be late.
+Send?") and Red goes ahead only on a clear yes.
+
+---
+
+## Privacy
+
+- **Everything stays on your PC.** Your voice, your screen and your commands are never sent to a cloud
+  service, and the language model runs here. Commands and their results are logged in
+  `RED_HOME\logs`, on your PC, rotated, and deleted with the rest when you uninstall.
+- **Web answers are the one thing that leaves.** For a question it can't answer alone, Red reads
+  Wikipedia and searches the web through its own copy of [SearXNG](https://docs.searxng.org/), which
+  runs on your PC. The words of your question go to the search engines SearXNG asks, and Red downloads
+  a few result pages; those sites see your internet address, exactly as they would if you searched in
+  your browser. No voice, account, cookies or history is sent. Set `RED_WEB_SEARCH=off` and Red answers
+  from Wikipedia only; with no internet it answers from its own knowledge and says so.
+- **The screen is read only when you ask.** Red takes one screenshot, reads its text with the OCR built
+  into Windows, and deletes the screenshot at once. Password managers, banking pages and password fields
+  are never read.
+- **Google is optional and separate.** If you sign in (`python -m red google-login`), the mail and
+  calendar text you ask about goes between Red and your own Google account, and nothing else does. Red
+  asks for the smallest permissions that work. The sign-in token is encrypted for your Windows user with
+  Windows DPAPI, kept in `RED_HOME\config`, and never put in the repository. `python -m red
+  google-logout` revokes it and deletes it. <!-- verify -->
+- **Your memory is yours.** What Red remembers lives in plain files under `RED_HOME\memory`, readable and
+  deletable, and "forget that" removes it.
+- **No accounts, no tracking, no telemetry.** Red checks nothing and reports nothing in the background.
+
+## Safety
+
+- **Red asks before anything it can't undo:** shutting down, restarting, sleeping, emptying the Recycle
+  Bin, sending a mail or a message, deleting a calendar event, forgetting a memory, and giving a coding
+  agent a task. It reads the action back with the exact time or wording, and only a clear yes goes
+  ahead. A no-word anywhere ("no", "don't", "stop", "cancel"), an answer that isn't a yes ("okay"), or
+  30 seconds of silence cancels. "Cancel the shutdown" always works.
+- **Harmless things don't ask.** "Can you open YouTube?" opens YouTube, like an order would.
+- **The model never reaches a shell.** Red turns your words into one checked tool call and then runs
+  that tool with schema-checked arguments. No text the model wrote is ever run as a command or a path.
+- **Only what you allow.** Red opens Windows' standard folders and the folders and apps listed in
+  `RED_HOME\config\allowlist.toml`; if nothing matches, it says so instead of guessing. Finding a file
+  only reads: Red opens the file's folder, never runs what it found.
+- **Windows are closed, never killed.** "Close this window" sends the window's own close message, so the
+  app asks you to save. Red never terminates a process and never touches the taskbar or desktop.
+- **Typing is checked.** Red types only through the clipboard, puts your clipboard back afterwards, and
+  asks first when the window in front is a terminal, because a terminal runs what is typed into it.
+- **Shutdowns are limited and cancellable:** at most 24 hours ahead, announced out loud, cancellable at
+  any time. When the time comes, Windows closes your apps without asking, so save your work first.
+- **Downloads are verified.** The model runtime, the language model and the speech, voice and wake word
+  models are pinned to exact versions and checked against SHA-256 hashes.
+- **Secrets stay out of the repo.** Tokens and passwords live in `RED_HOME\config`, encrypted for your
+  Windows user, and are never committed.
+
+---
+
+## Files, settings and plugins
+
+Everything Red downloads or writes lives in one folder, `RED_HOME` (default `%LOCALAPPDATA%\Red`):
+
+```
+RED_HOME\
+├── bin\          # the model runtime
+├── models\       # the language, speech and voice models
+├── companions\   # your own copies of the companions
+├── plugins\      # your plugins
+├── config\       # .env, allowlist.toml, repos.toml, contacts.toml, secrets\
+├── memory\       # profile, facts, to-dos, past chats
+├── cache\        # caches and downloads
+└── logs\         # red.log, commands.jsonl
+```
+
+- **Settings** are in the settings window. Under the hood they are `RED_HOME\config\.env`; every key is
+  listed with a comment in [.env.example](.env.example), and an environment variable set in Windows wins
+  over the file.
+- **`allowlist.toml`** adds the folders and apps Red may open. The name you say is only a lookup key
+  ("open my projects folder"). Use single quotes around Windows paths:
+
+  ```toml
+  [folders]
+  projects = 'D:\Projects'
+
+  [apps]
+  "vs code" = '%LOCALAPPDATA%\Programs\Microsoft VS Code\Code.exe'
+  ```
+
+- **`repos.toml`** lists the repos for "check my repos"; **`contacts.toml`** turns a name into an email
+  address for drafts. Without an entry Red opens the draft with the recipient empty and tells you.
+- **Plugins** add tools and can be turned off: a to-do list, Spotify, Discord, WhatsApp, and coding tools
+  for your editor.
+
+If something goes wrong, `python -m red doctor` checks everything Red needs and tells you how to fix
+what it finds, and Settings → System Check shows the same list in the app. `RED_HOME\logs\red.log` has
+the details; it stays on your PC.
+
+---
+
+## Uninstall
+
+Settings → Apps → Installed apps → **Red** → Uninstall (or the Uninstall entry in the Start menu). Red
+stops, removes the program and its shortcuts, and then asks whether to keep your memory, settings,
+companions and downloaded models in `%LOCALAPPDATA%\Red` so a later install picks up where you left off.
+Answer No to delete all of it, or delete that folder yourself.
+
+---
+
+## Build from source
+
+Windows 11, PowerShell, Python 3.11 or newer and Git:
 
 ```powershell
-# Optional: choose where Perch keeps its data (default is %LOCALAPPDATA%\Red)
+# Optional: choose where Red keeps its data (default is %LOCALAPPDATA%\Red)
 $env:RED_HOME = "D:\Red"
 
 git clone https://github.com/AryanLanke/Red.git "$env:RED_HOME\red"
@@ -70,250 +287,44 @@ pip install -r requirements.txt
 New-Item -ItemType Directory -Force "$env:RED_HOME\config"
 Copy-Item .env.example "$env:RED_HOME\config\.env"
 
-python -m red setup    # downloads the model runtime, the language model and the voice models (about 6 GB)
+python -m red setup    # downloads the model runtime, the language model and the voice models
 python -m red doctor   # checks that everything is in place, and says how to fix what isn't
 ```
 
-If you set `RED_HOME`, set it again in every new PowerShell window, or set it once as a user environment variable.
+If you set `RED_HOME`, set it again in every new PowerShell window, or set it once as a user environment
+variable. Red downloads a pinned build of Ollama for you and starts it only while Red is running; if
+Ollama is already running on your PC, Red uses that instead.
 
-You don't need to install a separate model server. Perch downloads a pinned, code-signed build of Ollama on first run, starts it only while Perch is running, and stops it when Perch exits. If Ollama is already running on your PC, Perch uses that instead.
-
----
-
-## Using Perch
+From a source install:
 
 ```powershell
-python -m red             # voice: press Ctrl+Alt+R or say "Hey Milo", then speak
-python -m red --typed     # type commands instead; type 'quit' to stop
-python -m red --dry-run   # type commands and only see what Perch would do
+python -m red                          # voice: Ctrl+Alt+R or "Hey Milo", then speak
+python -m red --typed                  # type commands instead; 'quit' to stop
+python -m red --dry-run                # type commands and only see what Red would do
 python -m red run "open Downloads"     # run one command
-python -m red route "open Downloads"   # only show what Perch would do for one command
+python -m red route "open Downloads"   # only show what Red would do for one command
+python -m red app                      # the settings window
 python -m red doctor                   # check the setup
-python -m red startup on               # start Perch when you sign in (off to undo)
+python -m red background               # run with no window; `python -m red stop` stops it
+python -m red startup on               # start Red when you sign in (`off` to undo)
 ```
 
-**Talking to Perch:** press **Ctrl+Alt+R** (or say "Hey Milo"), wait for the short beep, then say your command. Perch stops listening about a second after you finish, then answers out loud. The small window in the bottom-right corner shows what Perch is doing: listening, thinking, asking, or speaking. It never takes the keyboard focus, and it hides itself when Perch is idle. Press Ctrl+C in the PowerShell window to quit Perch.
-
-**"Hey Milo":** if the wake word can't start on your PC, Perch says so once when it starts and keeps working with the shortcut.
-
-**Confirming:** for a shutdown, restart, sleep or emptying the Recycle Bin, Perch repeats the action with the exact time, for example "Shut down in 2 hours (at 11:40 PM)? Say yes to confirm." A clear yes goes ahead ("yes", "yeah, go ahead", "sure, do it"). "No", "don't" or "stop" anywhere in your answer cancels, and so does a vague "okay" or 30 seconds of silence. Everything else, like opening an app, just happens: "can you open YouTube?" opens YouTube. If your microphone fails at that moment, Perch asks in the PowerShell window instead. In typed mode, you type `y` or `yes` (or a sentence like "yeah, go ahead").
-
----
-
-## What you can say
-
-You don't need exact words; these are examples.
-
-| To | Say |
-|---|---|
-| Open a folder | "open my Downloads folder", "open Documents", "open my projects folder" (a folder from `allowlist.toml`) |
-| Start an app | "open notepad", "open calculator", "open the file explorer app", "open task manager", "open PowerPoint", "open Word", "open Excel", "open Outlook", "open VS Code" |
-| Open a website | "open YouTube", "open github.com", "open YouTube in Edge" |
-| Search the web | "search the web for cheap flights to Goa", "search YouTube for lofi music", "show me pictures of the Eiffel Tower", "find Pune on the map", "latest news about the World Cup", "look up Marie Curie on Wikipedia", "compare Hey Copilot with Hey Siri and OK Google" |
-| Find a file | "find my resume", "where is the budget spreadsheet" |
-| Open what Perch found | "open it", "open the second one" |
-| Write an email | "compose a mail to mom about dinner on Sunday", "write an email to alex@example.com saying I'll be late" |
-| Shut down or restart | "shut down the computer in 3 hours", "restart in 10 minutes", "restart now" |
-| Cancel it | "cancel the shutdown", "cancel the restart" |
-| Sleep | "put the computer to sleep" |
-| Lock | "lock my PC" |
-| Play songs, podcasts and videos | "play Believer", "play some Arijit Singh", "play some music", "play a podcast about loneliness", "play the Punisher trailer" |
-| Control playback | "pause the music", "resume", "next song", "previous track", "stop the music" |
-| Change the volume | "volume up", "turn it down", "mute", "unmute", "set the volume to 30 percent" |
-| Open a Windows setting | "open Bluetooth settings", "open display settings", "check for Windows updates" |
-| Ask the time, date or battery | "what time is it", "what's the date today", "how much battery do I have" |
-| Take a screenshot | "take a screenshot" |
-| Empty the Recycle Bin | "empty the recycle bin" |
-| Check your repos | "check my repos", "check the red repo", "is my red repo pushed" |
-| Do several things at once | "open Chrome and search flights to Delhi", "mute and lock the PC", "set a timer for 5 minutes and remind me to call mom at 6 pm" (up to four; Perch stops at the first one that fails or that you say no to, and tells you which) |
-
-Pause, resume, next, previous and stop are your keyboard's media keys, so they work for YouTube in the browser, Spotify and other players. Screenshots go to Pictures\Screenshots. Email drafts are never sent by Perch: you check them and press Send.
-
-After you sign in to Google (see "Mail and calendar" below) you can also say:
-
-| To | Say |
-|---|---|
-| Check your mail | "any new mail?" |
-| Read a mail | "read my mail from Rahul", "what did Amazon send me" |
-| Reply to it | "reply saying I'll come tomorrow" |
-| Send a mail | "mail Mom that I'll be late" |
-| Your calendar | "what's on my calendar tomorrow?", "add a meeting Friday at 3", "move my 5 pm to 6", "cancel my 4 pm" |
-
-Before sending a mail or deleting an event, Perch reads it back once ("Sending to Mom: I'll be late. Send?") and only goes ahead on a clear yes. Everything else just happens.
-
----
-
-## Settings
-
-Your settings are in `RED_HOME\config\.env` (copied from `.env.example`). Settings already in your environment take priority over that file.
-
-| Setting | What it does | Default |
-|---|---|---|
-| `RED_HOTKEY` | The shortcut that makes Perch listen, for example `Ctrl+Alt+R`. `off` turns it off | `Ctrl+Alt+R` |
-| `RED_WAKEWORD` | `hey_red`, a path to a custom `.onnx` wake word model, or `off` for the shortcut only | `hey_red` |
-| `RED_WAKEWORD_THRESHOLD` | How sure the wake word detector must be, from 0 to 1. Lower is more sensitive | `0.5` |
-| `RED_VOICE_MATCH` | `on`: only your voice (from `voice-setup`) wakes Perch. The shortcut always works | `off` |
-| `RED_VOICE_MATCH_THRESHOLD` | How alike the voice must be, from 0 to 1. Empty: the value voice-setup worked out for you | empty |
-| `RED_MIC_DEVICE` | Which microphone: a device number or part of its name | Windows default |
-| `RED_END_SILENCE` | Seconds of quiet that mean you've finished talking. Raise it if Perch cuts you off | `1.5` |
-| `RED_QUICK_END_SILENCE` | A shorter pause that's enough when what you said sounds finished ("open Edge"). After "and", "um" or a comma Perch still waits `RED_END_SILENCE`. `0` turns it off | `0.8` |
-| `RED_MAX_COMMAND_SECONDS` | The longest a command can be | `20` |
-| `RED_FOLLOW_UP_SECONDS` | After chat, an answer (Perch asks "Anything more you want to know about it?"), a reply that asks you something, or something that failed, Perch keeps listening this long (you hear the chime). After an action it just goes quiet. Say "no" or "that's all" and it stops. `0` turns it off | `7` |
-| `RED_OVERLAY` | What Perch shows while it works: the `companion` peeking over the bottom edge of the screen (the glow if its pictures aren't installed), a `glow` around the screen edges, a `card` in the corner, `notify` (Windows notifications), or `off` | `companion` |
-| `RED_COMPANION` | Which companion peeks out: `red`, `remy`, `asha`, or one you added. Empty: the last one you picked from its right-click menu. To add any VRM model (check its licence first): `python scripts\avatar_render\add.py model.vrm bruno --name Bruno --voice am_fenrir` from PowerShell | empty (Perch) |
-| `RED_COMPANION_SIZE` | How big the companion is: `small`, `medium` or `large` | `medium` |
-| `RED_WHISPER_DEVICE` | Speech recognition on `cpu`, `cuda` (NVIDIA GPU) or `auto` | `cpu` |
-| `RED_WHISPER_MODEL` | Speech recognition model | `small` |
-| `RED_TTS` | Voice engine: `kokoro` (more natural, default) or `piper` (fast fallback) | `kokoro` |
-| `RED_VOICE` | Kokoro voice name, such as `af_heart`, `af_bella`, `am_adam`, `bf_emma` | `af_heart` |
-| `RED_VOICE_SPEED` | Voice speed multiplier, from `0.7` to `1.5` | `1.0` |
-| `RED_PIPER_VOICE` | Fallback Piper voice used if Kokoro is unavailable or `RED_TTS=piper` | `en_US-lessac-medium` |
-| `RED_SEARCH_ENGINE` | `google`, `bing` or `duckduckgo` for web searches | `google` |
-| `RED_WEB_SEARCH` | `on` or `off`: answers also check web pages through Perch's own SearXNG, not just Wikipedia. See *Privacy and safety* | `on` |
-| `RED_SEARCH_URL` | Use your own [SearXNG](https://docs.searxng.org/) on this PC instead of Perch's, such as `http://127.0.0.1:8888`. Only addresses on your own PC are accepted | Perch's own |
-| `RED_BROWSER` | The browser pages and searches open in: `chrome`, `edge`, `firefox`, or `default` for the Windows default. If it isn't installed, Perch uses the Windows default | `chrome` |
-| `RED_LLM_MODEL` | `qwen3.5-4b`, `qwen3.5-9b` (8 GB+ GPU), `qwen2.5-3b-instruct-q4_k_m` (no GPU), `qwen3.5-2b` or `qwen2.5-7b-instruct-q4_k_m` | `qwen3.5-4b` |
-| `RED_LLM_KEEP_ALIVE` | How long the model stays loaded after your last command (`5m`, `30m`, `0`) | `5m` |
-| `RED_LLM_BACKEND` | `auto`, `ollama`, or `llama.cpp` | `auto` |
-| `RED_LLM_URL` | Use your own OpenAI-compatible server (LM Studio, etc.) instead | not set |
-| `RED_LLM_GPU` | For the `llama.cpp` backend only: `auto`, `cuda`, `vulkan`, or `cpu` | `auto` |
-| `GITHUB_TOKEN` | Optional, for the repo check. Read-only access is enough | not set |
-
-Speech recognition runs on the CPU by default, because on a 6 GB GPU the language model and Whisper don't fit together.
-
-### Folders and apps: `allowlist.toml`
-
-Perch opens Windows' standard folders (Downloads, Documents, Desktop, Pictures, Music and Videos, even if they were moved to OneDrive) and four apps (Notepad, Calculator, File Explorer and Task Manager). To add more, edit `RED_HOME\config\allowlist.toml`. `python -m red setup` creates it from `allowlist.example.toml`. Changes apply to the next command; you don't need to restart Perch.
-
-```toml
-[folders]
-projects = 'D:\Projects'
-
-[apps]
-"vs code" = '%LOCALAPPDATA%\Programs\Microsoft VS Code\Code.exe'
-notes = ['notepad.exe', 'D:\notes.txt']     # a program with arguments
-```
-
-Use single quotes around Windows paths. The name is what you say ("open my projects folder").
-
-### Repos: `repos.toml`
-
-List the repos for "check my repos" in `RED_HOME\config\repos.toml`. `python -m red setup` creates it from `repos.example.toml`.
-
-```toml
-[repos]
-red = 'D:\RED\red'
-website = 'D:\Projects\website'
-```
-
-Perch reports each repo as clean, ahead (unpushed commits), behind, diverged, or with uncommitted changes. It says the short version out loud and shows each repo in the status window. It only reads your repos.
-
-### Contacts: `contacts.toml`
-
-To write email by name ("compose a mail to mom"), list the addresses in `RED_HOME\config\contacts.toml`. `python -m red setup` creates it from `contacts.example.toml`. Without an entry, Perch opens the draft with the recipient empty and tells you.
-
-```toml
-[contacts]
-mom = "mom@example.com"
-"alex kim" = "alex.kim@example.com"
-```
-
-### Mail and calendar (optional)
-
-Perch can use your Gmail, Google Calendar and Google Contacts. It's optional, and nothing changes if you don't sign in. Perch ships no Google client of its own, so you make a free one once:
-
-1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and enable the **Gmail API**, the **Google Calendar API** and the **People API**.
-2. Under **OAuth consent screen**, choose External, keep it in Testing, and add your own Google account as a test user.
-3. Under **Credentials**, create an **OAuth client ID** of type **Desktop app**, download its JSON, and save it as `RED_HOME\config\google-client.json`.
-4. Run `python -m red google-login`. Your browser opens Google's page; approve it. Then restart Perch (`python -m red stop`, then `python -m red background`).
-
-Perch asks for the smallest permissions that work: reading mail, sending mail, your calendar's events, and reading your contacts. The sign-in token is saved in `RED_HOME\config\google-token.json`, only on your PC. `python -m red google-logout` revokes it and deletes the file. Names you say ("mail Mom") come from your Google Contacts first, then `contacts.toml`; Perch never guesses an address. Perch talks to Google directly with Python's standard library: no extra packages to install.
-
-### Playing music and videos
-
-Everything you ask Perch to play, songs and artists as well as podcasts, videos and trailers, plays on YouTube: Perch searches YouTube for your words, opens the first video in your browser (`RED_BROWSER`), brings it to the front, and says its title. "Play some music" starts a mix of popular songs. Perch doesn't play music files from your PC. Only the search words leave your PC, and no account or API key is used. If YouTube can't be read, Perch opens the search results instead.
-
----
-
-**If "Hey Milo" doesn't wake Perch,** run `python -m red wake-test` and say it a few times: it prints what the microphone hears, the score, and whether the microphone is too quiet. "Hey Milo" followed by a command in one breath wakes Perch too (you still wait for the beep before saying the command).
-
-**Teach Perch your voice.** Run `python -m red voice-setup` and say "Hey Milo" ten times after the beeps, like setting up "Hey Siri". Perch learns how it hears your voice and accent, so it notices you reliably, and it learns your voice itself. Set `RED_VOICE_MATCH=on` and Perch answers only your "Hey Milo" and stays silent for anyone else (the shortcut always works). It's off until you turn it on; try it with someone else in the room first, and adjust `RED_VOICE_MATCH_THRESHOLD` if others get in or Perch ignores you. Run voice-setup again any time, for example with a new microphone. Only the words it heard and a set of numbers describing your voice are saved, never the recordings.
-
-**Talk to Perch like a friend.** Anything that isn't a command ("what's on your mind?", "I had a rough day") gets a real answer, not a stock line, and Perch remembers the conversation for a while. Ask "what's on my screen?" and Perch tells you what you're looking at. After an answer Perch asks whether you want to know more and keeps listening; say "no" or just stay quiet and it stops. Questions about new products, or "compare Hey Copilot with Hey Siri", are looked up on Wikipedia, and when Perch doesn't know a name it says so instead of guessing. "Can you open YouTube?" just opens YouTube, like an order would. Common commands ("open YouTube", "volume up", "pause", "lock", "what time is it", "play Believer") don't wait for the language model at all, so they're done about a second after you stop talking. Only risky things (shutdown, restart, sleep, emptying the Recycle Bin) get one question first.
-
-**Long answers start right away.** Perch starts speaking the first sentence while the rest is still being written, so even "tell me the whole story" begins in about two seconds. To cut Perch off, say "Hey Milo" (or press Ctrl+Alt+R) while it's talking: it stops and listens for what you say next.
-
-**Keeping Perch running.** The microphone is only on while Perch runs. `python -m red background` starts Perch with no window, so closing PowerShell doesn't stop it, and `python -m red stop` stops it and turns the microphone off. `python -m red startup on` starts it when you sign in. If you'd rather have the microphone open only after you press Ctrl+Alt+R, set `RED_WAKEWORD=off`.
-
-## Where Perch keeps its files
-
-Everything Perch downloads or writes lives in one folder, `RED_HOME` (default `%LOCALAPPDATA%\Red`). To remove Perch completely, delete that folder.
-
-```
-RED_HOME\
-├── red\          # the app (the git repo)
-├── .venv\        # Python environment
-├── bin\          # Ollama, downloaded on first run
-├── models\       # the language, speech and voice models
-├── cache\        # downloads and caches
-├── logs\         # logs and command history
-└── config\
-    ├── .env           # your settings and secrets
-    ├── allowlist.toml # folders and apps Perch may open
-    ├── repos.toml     # repos for the repo check
-    └── contacts.toml  # names for email drafts
-```
-
-Disk space, roughly: Python packages 2 to 3 GB, Ollama 2.1 GB, the model 2 to 7 GB (Qwen3.5 4B is about 3.4 GB), speech and voice models under 1 GB, and room for logs.
-
----
-
-## Privacy and safety
-
-- **Everything stays on your PC.** Perch never sends your voice, your screen or your commands to a cloud service, and the AI runs on your PC. Your commands and transcribed speech are logged only under `RED_HOME\logs`. The one exception is opt-in: after `python -m red google-login`, the text of the mails and calendar events you ask about goes between Perch and your own Google account. Summaries of your mail are written by the local model.
-- **Answers check the web, and you can turn that off.** For a fact question ("who made Siri"), Perch reads Wikipedia and searches the web through its own copy of [SearXNG](https://docs.searxng.org/), which `python -m red setup` installs and Perch runs on your PC only. The words of your question go to the search engines SearXNG asks (such as Google and Brave), and Perch downloads the top three result pages. Those sites see your internet address, as they would if you searched in your browser. No voice, account, cookies or history is sent. Set `RED_WEB_SEARCH=off` and Perch answers from Wikipedia only, which gets just the topic's words ("Siri"). With no internet, Perch answers from its own knowledge at once and says so. Text from web pages is only used to write the spoken answer, with links removed. It can't make Perch do anything by itself, and anything risky still needs your spoken "yes". A page can be wrong or misleading, though, so Perch says where its answer came from.
-- **Reading your screen happens only when you ask** ("what's on my screen?"). Perch takes one screenshot, reads its text with the OCR built into Windows, and deletes the screenshot at once. Only the local model sees the text, and the log keeps just the window title.
-- **Conversations are remembered briefly.** Perch keeps the last few things you both said so it can follow a conversation, in memory only, and forgets them after 10 quiet minutes.
-- **Perch only opens what you allow:** Windows' standard folders, plus the folders and apps in `allowlist.toml`. It never runs a command or path the model makes up.
-- **Risky actions ask first.** Shutdown and restart repeat the action back to you ("Shut down in 2 hours, at 11:40 PM?") and only go ahead on "yes". No answer within 30 seconds cancels.
-- **Shutdowns are limited and cancellable.** Delays are capped at 24 hours, Perch always says when a shutdown is scheduled, and "cancel the shutdown" works at any time. When the time comes, Windows closes open apps without asking, so save your work first.
-- **The repo check only reads.** It never pulls, pushes, or changes your repos.
-- **Secrets** such as `GITHUB_TOKEN` stay in `RED_HOME\config\.env`, which is never part of the repo.
-- **Email is sent only after a read-back.** Without the Google sign-in, Perch only opens a draft in your mail app and has no access to your mail. With it, Perch reads every mail or reply back to you and sends it only on a clear yes, and it does the same before deleting a calendar event.
-- **Finding files only reads.** Perch never opens programs or scripts it finds; it opens their folder instead.
-- **Downloads are verified.** Ollama, the llama.cpp fallback, and the speech, voice and wake word models are pinned to exact versions and checked against SHA-256 hashes, and Ollama checks the model files itself.
-
----
-
-## Troubleshooting
-
-**Start with `python -m red doctor`.** It checks Python, the packages, `RED_HOME`, the language model, the microphone and speakers, the GPU, the speech and wake word models, and your `allowlist.toml`, `repos.toml` and `contacts.toml`. It shows a ✅, ⚠️ or ❌ for each, with a fix. It only looks: it doesn't record, play sound or change anything.
-
-- **"Smart App Control blocked llama-server" or exit code `0xC0E90002`:** Windows blocks unsigned programs. Use the default Ollama backend (`RED_LLM_BACKEND=ollama`).
-- **The GPU runs out of memory:** switch to a smaller model, `RED_LLM_MODEL=qwen3.5-2b` or `qwen2.5-3b-instruct-q4_k_m`, and close other heavy apps while Perch is loaded.
-- **Perch can't hear you:** allow microphone access for desktop apps in Settings > Privacy & security > Microphone. To use a different microphone, set `RED_MIC_DEVICE` to part of its name.
-- **No status window, only Windows notifications:** the window needs PySide6, which is in `requirements.txt`. Without it, Perch shows notifications for questions, answers and errors.
-- **"Voice needs the voice packages":** run `pip install -r requirements.txt` again, or use `python -m red --typed`.
-- **The shortcut doesn't work:** some antivirus tools block keyboard hooks, so you may need to allow Perch.
-- **Something else went wrong:** check `RED_HOME\logs\red.log` and `RED_HOME\logs\ollama.log`.
-
-**Start Perch when you sign in:** run `python -m red startup on`. This puts a shortcut in your Startup folder that starts Perch in a minimized window. `python -m red startup off` removes it, and `python -m red startup` tells you whether it's on.
-
----
-
-## Contributing
-
-- [progress.md](docs/archive/progress.md) has the plan, the architecture, the decisions, and what's being built now.
-- [AGENTS.md](AGENTS.md) has developer commands and how the code fits together.
-
-Run the tests:
+Tests, with the development requirements:
 
 ```powershell
 pip install -r requirements-dev.txt
+$env:QT_QPA_PLATFORM = "offscreen"
 python -m pytest --basetemp="$env:RED_HOME\cache\pytest-tmp"
-$env:RED_INTEGRATION = "1"; python -m pytest tests\test_integration_llm.py tests\test_voice_models.py   # real models
 ```
 
-## License
+The installer builds with `installer\build.ps1` (Inno Setup); see [installer/README.md](installer/README.md).
 
-MIT. See [LICENSE](LICENSE).
+---
+
+## Licence
+
+MIT. See [LICENSE](LICENSE). The models, voices and sounds Red downloads, and the packages the installer
+bundles, are listed with their licences in [THIRD_PARTY.md](THIRD_PARTY.md).
+
+Red is developed in the open. If you want to work on it, [AGENTS.md](AGENTS.md) has the developer
+commands and the rules, and [docs/architecture.md](docs/architecture.md) says how the parts fit together.
