@@ -8,6 +8,7 @@ import pytest
 from red import __main__ as cli
 from red import conversation as conv
 from red import events
+from red import voice_ears
 from red.config import load_settings
 from test_conversation_loop import Script, conv_app
 from test_voice_app import world  # noqa: F401  (a fixture)
@@ -93,7 +94,7 @@ class RecordingLLM:
 
 @pytest.fixture
 def editor_in_front(monkeypatch):
-    monkeypatch.setattr(cli, "foreground_title", lambda: VSCODE)
+    monkeypatch.setattr(voice_ears, "foreground_title", lambda: VSCODE)
     monkeypatch.setattr(conv, "foreground_title", lambda: VSCODE)
 
 

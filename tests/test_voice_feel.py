@@ -10,6 +10,7 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from red import __main__ as cli  # noqa: E402
+from red import model_keep  # noqa: E402
 from red import overlay as ov  # noqa: E402
 from red.config import (DEFAULT_END_SILENCE, DEFAULT_MAX_COMMAND, DEFAULT_OVERLAY,  # noqa: E402
                         load_settings)
@@ -187,8 +188,8 @@ def test_keep_model_warm_reloads_soon_after_the_laptop_wakes(monkeypatch):
     """A sleep makes the wall clock jump: the next warm comes within one short check, not `every`."""
     llm, stop = WarmLLM(), threading.Event()
     clock = [1000.0]
-    monkeypatch.setattr(cli.time, "time", lambda: clock[0])
-    monkeypatch.setattr(cli, "RESUME_CHECK_SECONDS", 0.01)
+    monkeypatch.setattr(time, "time", lambda: clock[0])
+    monkeypatch.setattr(model_keep, "RESUME_CHECK_SECONDS", 0.01)
     thread = cli.keep_model_warm(llm, stop, every=3600)
     assert llm.called.wait(2)
     first = llm.calls

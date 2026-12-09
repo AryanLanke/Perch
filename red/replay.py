@@ -151,14 +151,13 @@ FIXED_STAGES = ("quick", "switch", "dismissed", "name", "stop")
 
 @contextlib.contextmanager
 def _editor_in_front(title: str = EDITOR_TITLE):
-    from . import __main__ as cli
-    from . import conversation
-    saved = cli.foreground_title, conversation.foreground_title
-    cli.foreground_title = conversation.foreground_title = lambda: title
+    from . import conversation, voice_ears
+    saved = voice_ears.foreground_title, conversation.foreground_title
+    voice_ears.foreground_title = conversation.foreground_title = lambda: title
     try:
         yield
     finally:
-        cli.foreground_title, conversation.foreground_title = saved
+        voice_ears.foreground_title, conversation.foreground_title = saved
 
 
 def _outcome(world, turn) -> str:

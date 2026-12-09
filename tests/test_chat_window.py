@@ -74,9 +74,11 @@ def test_status_lines_dont(line):
 
 
 def test_the_voice_loop_still_prints_what_the_window_reads():
-    """The window mirrors spoken turns from these exact prints in red/__main__.py."""
+    """The window mirrors spoken turns from these exact prints in the voice loop's modules."""
     from pathlib import Path
-    source = (Path(cw.__file__).parent / "__main__.py").read_text(encoding="utf-8")
+    red = Path(cw.__file__).parent
+    names = ("__main__", "voice_app", "voice_ears", "voice_exchange")
+    source = "\n".join((red / f"{name}.py").read_text(encoding="utf-8") for name in names)
     for printed in ('self.out(f"You said: {text}")', 'self.out(f"Milo: {last}")',
                     'self.out(f"Milo ({label}): {text}")', 'self.out(f"  Milo asks: {question}")'):
         assert printed in source
