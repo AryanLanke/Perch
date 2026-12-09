@@ -17,6 +17,11 @@ Working folder `D:\RED\worktrees\ship-deepseek`, branch `ship/deepseek`. One lin
   "Hey Red" and three.
 - **D4 done** — `docs/release/release-notes-1.0.0.md`: three lines on what Red is, the install steps with
   the hash line `SHA-256: {{SHA256}}` for C9 to fill, the known issues and the links.
+- **D5 done** — `THIRD_PARTY.md` rewritten as the audit: all 51 packages in
+  `installer/requirements-lock.txt` with the licence each wheel declares, every downloaded model and
+  voice, the Freesound clip sources (80 CC0, 47 CC BY 4.0, 11 CC BY 3.0), the companion text and
+  frames, the build tools, and what was looked at and not used. `LICENSE` is MIT and matches
+  `license = "MIT"` in `pyproject.toml`. The gaps are listed in the same file and below.
 
 ### `<!-- verify -->` claims in the files I wrote (for session C)
 
@@ -44,3 +49,22 @@ there). Right now Known issues has only the unsigned installer, the 1.1 backlog 
 **For session C (D4):** `docs/release/release-notes-1.0.0.md` carries the literal `{{SHA256}}` for step 2 of
 the install; C9 replaces it with the hash of the final `Red-Setup.exe` when creating the GitHub Release.
 The SourceForge upload (`docs/release/sourceforge.md`) uses the same file and the same hash.
+
+### Licence gaps from D5 (blockers for publishing under MIT)
+
+D5 asked for these in `installer/NOTICES.md`, which this session may not edit (session D owns no file
+under `installer/`). They are written up in full at the end of `THIRD_PARTY.md`; session C should copy
+them into `installer/NOTICES.md` and tell the user.
+
+1. **`piper-tts` 1.8.0 is GPL-3.0-or-later** (`Home-page: github.com/OHF-voice/piper1-gpl`) and bundles
+   espeak-ng (GPL-3.0). It is in `installer/requirements-lock.txt`, so the installer distributes it;
+   `red/tts.py` imports it for the Piper fallback and `red/tts_kokoro.py` imports piper's bundled
+   espeak-ng (`piper.espeakbridge`) to phonemize every Kokoro line. That is GPL-3.0 code inside a work
+   published as MIT. **Ask the user:** relicense Red as GPL-3.0, or replace the phonemizer and drop
+   Piper? Do not publish as MIT before this is decided.
+2. **openWakeWord's optional phrase models are CC BY-NC-SA 4.0.** Only downloaded if the user picks
+   `hey_mycroft`, `hey_rhasspy` or `alexa`; "Hey Milo" uses Whisper and no openWakeWord model. Say so in
+   the README/About page, or remove the option for 1.0.
+3. **No `LICENSE-assets.txt`** and no credits page, although `docs/architecture.md` §5 asks for both. The
+   avatar sources (VRoid Studio sample models A/B/C) are recorded only in `docs/archive/progress.md`.
+4. **Qwen3.5 2B/4B/9B model cards** need reading for the licence line (Qwen2.5 is Apache-2.0).
