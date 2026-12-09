@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Red are listed here. Versions follow [Semantic Versioning](https://semver.org/).
+All notable changes to Perch are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
@@ -8,30 +8,30 @@ Nothing yet.
 
 ## [1.0.0] - 2026-12-09
 
-The first release of Red: a local companion for Windows 11. Say **"Hey Milo"** or press **Ctrl+Alt+R**,
-ask for something, and Red does it out loud and on your PC. No cloud model, no account, no subscription.
+The first release of Perch: a local companion for Windows 11. Say **"Hey Milo"** or press **Ctrl+Alt+R**,
+ask for something, and Perch does it out loud and on your PC. No cloud model, no account, no subscription.
 
 ### Added
 
 **Listening and talking**
 - The wake word (**"Hey Milo"**, plus each companion's own name and the fuzzy mishearings of it) and the
-  **Ctrl+Alt+R** shortcut. If the wake word can't start, Red says so once and keeps working from the
+  **Ctrl+Alt+R** shortcut. If the wake word can't start, Perch says so once and keeps working from the
   shortcut.
 - Speech recognition with Whisper on the CPU by default, and Kokoro voices (27 of them) with Piper as a
   fallback. Each companion has its own voice.
 - **Conversation mode:** click the companion's microphone, or pick "Talk to me", and everything you say is
-  for Red until you click again, say "that's all" or "zip it", or go quiet for a minute. A sentence that
+  for Perch until you click again, say "that's all" or "zip it", or go quiet for a minute. A sentence that
   only sounds like dictation gets "For me?" instead of being dropped.
-- **Never cut off mid-thought:** Red learns your own pause lengths, waits for an unfinished sentence, and
+- **Never cut off mid-thought:** Perch learns your own pause lengths, waits for an unfinished sentence, and
   a reply that was cut short can be taken back and joined up to 2.5 seconds later.
 - **Dictation:** hold **Ctrl+Win**, talk, and your words are typed into the app in front (double-tap to
   keep it on). Your words are pasted, never run, and the clipboard goes back as it was.
 - **Your own name for the assistant** ("Hey Nova"), next to the companions' names.
-- **Voice match:** Red can answer only your voice after "teach Red your voice".
+- **Voice match:** Perch can answer only your voice after "teach Perch your voice".
 - Typed mode, `--dry-run`, `python -m red run "…"` and `python -m red route "…"` for the same work
   without a microphone.
 
-**What Red can do**
+**What Perch can do**
 - Open folders, apps (including Word, Excel, PowerPoint, Outlook, VS Code), websites and Windows Settings
   pages; find files by name and open the one you pick.
 - Search the web and read the pages so it can answer, including YouTube, images, maps, news, Wikipedia,
@@ -56,7 +56,7 @@ ask for something, and Red does it out loud and on your PC. No cloud model, no a
 - Five companions — Milo, Remy, Asha, Bruno and Winston — each with its own personality, taste in music
   and voice; switch by voice or from the menu.
 - Plugins: a to-do list, Spotify, Discord, WhatsApp, and the coding tools.
-- An **MCP server** (`python -m red mcp`) that gives another app Red's safe tools only: timers,
+- An **MCP server** (`python -m red mcp`) that gives another app Perch's safe tools only: timers,
   reminders, the to-do list, memory and the time.
 
 **On screen**
@@ -66,7 +66,7 @@ ask for something, and Red does it out loud and on your PC. No cloud model, no a
 - A chat window you can type in, a glow, a corner card, Windows notifications or nothing at all
   (`RED_OVERLAY`), plus a tray icon with the same menu.
 - The **settings window**: Home, Companions, Personality, Voice, Listening, Memory, Plugins, Models,
-  Screen and privacy, General, and **System Check** (is Red running, and does everything it needs work,
+  Screen and privacy, General, and **System Check** (is Perch running, and does everything it needs work,
   with a fix for each problem). One window at a time; a second launch brings the first to the front, and
   Save says exactly which settings need a restart.
 - **Model picker:** a card for every language and speech model — size, what it adds, whether it fits this
@@ -75,21 +75,21 @@ ask for something, and Red does it out loud and on your PC. No cloud model, no a
 - **Cards instead of dialogs:** setting a reminder is one field with time chips and a live preview; tasks
   and to-dos use the same card, in the companion's colour, with a tail pointing at it.
 
-**Set-up and keeping Red light**
-- **One-click installer** (`Red-Setup.exe`): per user, no administrator, no Python, a Start menu entry, a
+**Set-up and keeping Perch light**
+- **One-click installer** (`Perch-Setup.exe`): per user, no administrator, no Python, a Start menu entry, a
   choice to start with Windows, and a first-run wizard that asks your name, your PC, how long the model
-  should stay loaded, which models, your microphone, how Red listens, the dictation key, and which
+  should stay loaded, which models, your microphone, how Perch listens, the dictation key, and which
   companion and voice you want. Nothing is written until Finish, and a setting left at its default isn't
   written at all.
-- Everything Red downloads is pinned to a version and checked against its SHA-256: the model runtime, the
+- Everything Perch downloads is pinned to a version and checked against its SHA-256: the model runtime, the
   language model, Whisper, Kokoro and the wake word.
-- **Tiers and the speed test:** Red measures this PC after the first downloads and picks Lite, Standard or
+- **Tiers and the speed test:** Perch measures this PC after the first downloads and picks Lite, Standard or
   Plus (`python -m red bench`), and shows the tier with the reason.
 - **Light on the PC:** one model call that talks or picks a tool with the conversation kept in the model's
   cached prompt, a text-only entry for chat, the model unloaded after a while without a command (15
   minutes with a graphics card, 5 without; your choice), the GPU given back before a game or a full screen
   takes it, and the model loading again before you finish saying "Hey Milo". `python -m red footprint`
-  shows what Red is using.
+  shows what Perch is using.
 - **Everyday commands skip the model entirely:** windows, volume, timers and reminders with a length or a
   time are done about a second after you stop talking.
 - `python -m red setup`, `doctor` (checks everything and says how to fix it), `startup on|off`,
@@ -98,7 +98,7 @@ ask for something, and Red does it out loud and on your PC. No cloud model, no a
   simulator from `origin/main` at 03:00 after 10 idle minutes, and writes a report.
 
 **Safety and privacy**
-- Everything that thinks runs on your PC; Red never calls a cloud model and needs no account.
+- Everything that thinks runs on your PC; Perch never calls a cloud model and needs no account.
 - Shutdown, restart, sleep, emptying the Recycle Bin, sending a mail or a message, deleting a calendar
   event, forgetting a memory and handing a task to a coding agent all ask first, read the action back,
   and go ahead only on a clear yes. A no-word, an unclear answer or 30 seconds of silence cancels.
@@ -108,8 +108,8 @@ ask for something, and Red does it out loud and on your PC. No cloud model, no a
   reads.
 - The screen is read only when you ask; the screenshot is deleted at once, and password managers, banking
   pages and password fields are never read.
-- Web answers use Red's own SearXNG on your PC. Only the words of the question go to the search engines,
-  and `RED_WEB_SEARCH=off` restricts Red to Wikipedia.
+- Web answers use Perch's own SearXNG on your PC. Only the words of the question go to the search engines,
+  and `RED_WEB_SEARCH=off` restricts Perch to Wikipedia.
 - Secrets are encrypted for your Windows user (DPAPI) and never committed.
 
 ### Changed
@@ -118,10 +118,10 @@ ask for something, and Red does it out loud and on your PC. No cloud model, no a
   claim about what you said is never invented, and a short remark gets one or two sentences.
 - Twice the speed of an answer after a pause: the model's first sentence no longer waits for the whole
   reply, and the speech models load while the model runtime starts.
-- One much smaller prompt cache and one OpenBLAS thread: Red commits about 4.6 GB instead of 9.0 GB on the
+- One much smaller prompt cache and one OpenBLAS thread: Perch commits about 4.6 GB instead of 9.0 GB on the
   machine it was measured on.
 - Mail, calendar and the web answers use Python's standard library and nothing extra: the installer
-  ships everything Red needs to sign in to Google.
+  ships everything Perch needs to sign in to Google.
 - Logs rotate at 10 MB and five files are kept.
 
 ### Known issues

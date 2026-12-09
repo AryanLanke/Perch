@@ -2,7 +2,7 @@
 
 Everything here is ready to copy into the sign-up and application forms. Fill in the `<...>` parts yourself
 (your name, email, address); nothing personal is written here. The store listings themselves (screenshots,
-the full Store page, the winget/Chocolatey/Scoop manifests) come on Day 9. The description below is Red v1 as planned; Day 9 checks
+the full Store page, the winget/Chocolatey/Scoop manifests) come on Day 9. The description below is Perch v1 as planned; Day 9 checks
 every claim against what actually ships before anything is public.
 
 **Do this first: make the GitHub repo public.** SignPath Foundation signs only public open-source projects,
@@ -16,12 +16,12 @@ GitHub: Settings → General → Danger Zone → Change visibility → Public.
 
 | Field | Text |
 |---|---|
-| Name | Red |
-| Longer name, where "Red" is taken | Red: desktop companion |
-| ID / URL slug (where one is needed) | `red-companion` |
+| Name | Perch |
+| Longer name, where "Perch" is taken | Perch: desktop companion |
+| ID / URL slug (where one is needed) | `perch-companion` |
 | One line (≤ 80 characters) | A local AI companion for Windows that talks, remembers you and does the work. |
-| Short (≤ 160 characters) | Red lives on the edge of your screen: say "Hey Milo" and it writes code, does sums, finds files, sets reminders and drafts mail. All on your PC, no cloud. |
-| Licence | MIT |
+| Short (≤ 160 characters) | Perch lives on the edge of your screen: say "Hey Milo" and it writes code, does sums, finds files, sets reminders and drafts mail. All on your PC, no cloud. |
+| Licence | GPL-3.0-or-later |
 | Platform | Windows 10 and 11, 64-bit |
 | Language | Python 3.11 (shipped inside the installer) |
 | Repository | https://github.com/AryanLanke/Red |
@@ -32,18 +32,18 @@ GitHub: Settings → General → Danger Zone → Change visibility → Public.
 
 **Description (about 150 words), for every "Description" box:**
 
-> Red is a companion that lives on the edge of your Windows screen. Say "Hey Milo", then ask for what you
+> Perch is a companion that lives on the edge of your Windows screen. Say "Hey Milo", then ask for what you
 > need: write or fix a piece of code, find a file, open an app, set a reminder, play a song, draft an email.
-> Red says plainly what it did and where the result is.
+> Perch says plainly what it did and where the result is.
 >
 > Everything runs on your PC. Speech recognition (Whisper), the voice and the language model (Qwen, through
-> Ollama) are local, and Red never sends your voice or your screen to a cloud service. It remembers what you
+> Ollama) are local, and Perch never sends your voice or your screen to a cloud service. It remembers what you
 > tell it in plain files you can read and delete.
 >
 > Five companions — Milo, Remy, Asha, Bruno and Winston — each with its own voice and personality. A
 > dictation mode types what you say into any app.
 >
-> Free and open source (MIT). Works best with an NVIDIA GPU with 4 GB or more; runs on any 64-bit Windows PC
+> Free and open source (GPL-3.0-or-later). Works best with an NVIDIA GPU with 4 GB or more; runs on any 64-bit Windows PC
 > with 8 GB of RAM.
 
 **Requirements:**
@@ -62,17 +62,17 @@ their SHA-256).
 ## 1. SignPath Foundation (free code signing)
 
 Where: https://signpath.org/apply (the form may change; these are the answers it has asked for).
-Why: a signed `Red-Setup.exe` gets past Smart App Control and SmartScreen. Approval takes days to weeks, so
+Why: a signed `Perch-Setup.exe` gets past Smart App Control and SmartScreen. Approval takes days to weeks, so
 apply today; until then the website shows the "More info → Run anyway" steps and the SHA-256.
 
 | Question | Answer |
 |---|---|
-| Project name | Red |
+| Project name | Perch |
 | Repository URL | https://github.com/AryanLanke/Red |
 | Project homepage | https://aryanlanke.github.io/Red/ (or the repository until Pages is on) |
-| Licence | MIT (OSI-approved). No dual licensing, no paid edition |
+| Licence | GPL-3.0-or-later (OSI-approved). No dual licensing, no paid edition |
 | Description | the one line above, then the 150-word description |
-| What will be signed | `Red-Setup.exe`, the Inno Setup installer, built from the public sources only |
+| What will be signed | `Perch-Setup.exe`, the Inno Setup installer, built from the public sources only |
 | Build system | GitHub Actions on `windows-latest` (`.github/workflows/installer.yml`). The workflow already builds the installer and uploads it as an artifact, which is how SignPath's GitHub integration picks it up |
 | Third-party code in the installer | The embeddable CPython 3.11 from python.org (PSF licence, already signed by the PSF) and open-source Python wheels from PyPI, every one pinned with a SHA-256 (`installer/requirements-lock.txt`). No closed-source parts. Models are downloaded at first run, not shipped |
 | Does it download or run other code? | It downloads Ollama and the language and voice models on first run, each pinned to a version and a SHA-256 and refused if the hash differs. It never runs text a model wrote as a command |
@@ -84,8 +84,8 @@ They also ask the project to publish a **code signing policy**. This text goes o
 it to `site/` on Day 9) and in the README:
 
 > **Code signing policy.** Free code signing provided by [SignPath.io](https://signpath.io), certificate by
-> [SignPath Foundation](https://signpath.org). Only `Red-Setup.exe` built by this repository's GitHub Actions
-> workflow from a tagged commit is signed. Committer and approver: Aryan Lanke. Red sends nothing about you
+> [SignPath Foundation](https://signpath.org). Only `Perch-Setup.exe` built by this repository's GitHub Actions
+> workflow from a tagged commit is signed. Committer and approver: Aryan Lanke. Perch sends nothing about you
 > anywhere; see the privacy section for what stays on your PC.
 
 They require two-factor sign-in for both GitHub and SignPath: turn on GitHub 2FA if it isn't on.
@@ -96,11 +96,11 @@ Where: https://sourceforge.net/user/registration, then **Create a Project**.
 
 | Field | Answer |
 |---|---|
-| Project name | Red: desktop companion |
-| URL | `red-companion` (sourceforge.net/projects/red-companion) |
+| Project name | Perch: desktop companion |
+| URL | `perch-companion` (sourceforge.net/projects/perch-companion) |
 | Summary | the one line above |
 | Description | the 150-word description |
-| Licence | MIT License |
+| Licence | GNU General Public License version 3.0 or later (GPLv3+) |
 | Operating system | Windows |
 | Programming language | Python |
 | Intended audience | End Users/Desktop |
@@ -109,7 +109,7 @@ Where: https://sourceforge.net/user/registration, then **Create a Project**.
 | Website | https://aryanlanke.github.io/Red/ |
 | Code | "External": https://github.com/AryanLanke/Red (don't create a second repository) |
 
-After v1 (Day 10): **Files → Add File → Red-Setup.exe**, the same file and SHA-256 as on GitHub; mark it as
+After v1 (Day 10): **Files → Add File → Perch-Setup.exe**, the same file and SHA-256 as on GitHub; mark it as
 the default download for Windows. SourceForge's "Import from GitHub" can mirror later releases.
 
 ## 3. itch.io (indie store page)
@@ -118,18 +118,18 @@ Where: https://itch.io/register, then **Dashboard → Create new project**. Keep
 
 | Field | Answer |
 |---|---|
-| Title | Red: desktop companion |
-| Project URL | `red-companion` |
+| Title | Perch: desktop companion |
+| Project URL | `perch-companion` |
 | Short description or tagline | Three AI companions that live on your screen and get things done. Local, free, open source. |
 | Classification | Tools |
 | Kind of project | Downloadable |
 | Release status | In development (switch to Released on Day 10) |
 | Pricing | No payments (or "$0 or donate", if you'd like tips) |
-| Uploads | Day 10: `Red-Setup.exe`, ticked as **Windows** |
+| Uploads | Day 10: `Perch-Setup.exe`, ticked as **Windows** |
 | Description | the 150-word description, then the requirements table |
 | Genre | (none: it's a tool) |
 | Tags | desktop-companion, virtual-pet, voice-assistant, ai, offline, open-source, productivity, dictation, windows |
-| AI generation disclosure | Yes: Red uses a local language model and text-to-speech at run time, and the code was written with AI assistance. (Your call how much to say; the companion art's licences are checked on Day 9 before any page goes live) |
+| AI generation disclosure | Yes: Perch uses a local language model and text-to-speech at run time, and the code was written with AI assistance. (Your call how much to say; the companion art's licences are checked on Day 9 before any page goes live) |
 | Community | Comments |
 | Visibility | Draft |
 
@@ -142,11 +142,11 @@ and stop if it asks for a fee.
 | Field | Answer |
 |---|---|
 | Account type | Individual |
-| Publisher display name | `<your name>`, or "Red Companion" (it's shown on the Store page and must be unique) |
+| Publisher display name | `<your name>`, or "Perch Companion" (it's shown on the Store page and must be unique) |
 | Contact details | `<your name, email, address, phone>` (Microsoft verifies them with an ID check) |
 
 Once the account is open: **Apps and games → New product → MSIX or PWA app → Reserve a name**. Try in order:
-"Red: desktop companion", "Red Companion", "Red AI Companion". Reserving holds the name for 3 months. The
+"Perch: desktop companion", "Perch Companion", "Perch AI Companion". Reserving holds the name for 3 months. The
 listing (description, screenshots, privacy policy URL, age rating) is Day 9. The MSIX package is signed by
 Microsoft on submission.
 
@@ -160,12 +160,12 @@ or after v1 (it's moderated and on the cut line).
 | Username | `aryanlanke` (or your usual handle) |
 | Email | `<your email>` |
 
-For the package later (`red-companion.nuspec`, written on Day 9):
+For the package later (`perch-companion.nuspec`, written on Day 9):
 
 | nuspec field | Value |
 |---|---|
-| id | `red-companion` |
-| title | Red: desktop companion |
+| id | `perch-companion` |
+| title | Perch: desktop companion |
 | authors | Aryan Lanke |
 | projectUrl | https://github.com/AryanLanke/Red |
 | licenseUrl | https://github.com/AryanLanke/Red/blob/main/LICENSE |
@@ -182,7 +182,7 @@ never in the repo.
 
 - [ ] GitHub repo public (after the secret check), 2FA on
 - [ ] SignPath Foundation application sent
-- [ ] SourceForge account and the `red-companion` project created
-- [ ] itch.io account and a draft `red-companion` page
+- [ ] SourceForge account and the `perch-companion` project created
+- [ ] itch.io account and a draft `perch-companion` page
 - [ ] Partner Center individual account (free) and a reserved Store name
 - [ ] Chocolatey account

@@ -1,17 +1,19 @@
 # AGENTS.md
 
-Red is a local companion for Windows: a friend with a personality that lives on the PC, remembers the user, and does their work (apps, files, mail, code), growing through plugins. A local LLM turns a command into one JSON tool call, and Red validates it before anything runs. Work happens on `main`.
+Perch is a local companion for Windows: a friend with a personality that lives on the PC, remembers the user, and does their work (apps, files, mail, code), growing through plugins. A local LLM turns a command into one JSON tool call, and Perch validates it before anything runs. Work happens on `main`.
+
+**Names and licence:** the product is called **Perch** (user-facing text, installer `Perch-Setup.exe`, window titles). The code keeps its old names on purpose: the `red` package, `python -m red`, `RED_HOME` and the `RED_*` settings, the install folder `%LOCALAPPDATA%\Red`, the repo `AryanLanke/Red`, and the companion character named Red. Perch is GPL-3.0-or-later (`LICENSE`), because the installer bundles GPL-3.0 `piper-tts`.
 
 **Where things are** (read only what the task needs; every one of these is large):
-- [plan.md](plan.md): the open tasks and the rules for working on Red. Read it when choosing the next task, not every session.
-- [docs/architecture.md](docs/architecture.md): how Red is built. §17 "Developer reference" holds the per-part wiring (one call, LLM backends, light on the PC, voice, hearing, MCP, Gmail, SearXNG, memory, plugins, companion, conversation mode). Update it in the same commit when a design changes.
+- [plan.md](plan.md): the open tasks and the rules for working on Perch. Read it when choosing the next task, not every session.
+- [docs/architecture.md](docs/architecture.md): how Perch is built. §17 "Developer reference" holds the per-part wiring (one call, LLM backends, light on the PC, voice, hearing, MCP, Gmail, SearXNG, memory, plugins, companion, conversation mode). Update it in the same commit when a design changes.
 - [README.md](README.md) is for users; keep developer planning out of it. [docs/archive/](docs/archive/) is finished history (the v1 plan, progress.md, plan history): search it, don't read it whole.
 
 **Reading big files:** before opening a file over 30 KB (`avatar/window.py`, `__main__.py`, `llm.py`, `chat.py`, the big tests), grep for the name or read a line range. Do not read it whole.
 
 ## Commands
 
-Windows and PowerShell only. Python 3.11 or newer. On this machine `RED_HOME` is `D:\RED`, the venv is `D:\RED\.venv`, the repo is `D:\RED\red`. Set `$env:RED_HOME = "D:\RED"` first; otherwise Red uses `%LOCALAPPDATA%\Red` and downloads a second copy of Ollama and the model (about 6 GB).
+Windows and PowerShell only. Python 3.11 or newer. On this machine `RED_HOME` is `D:\RED`, the venv is `D:\RED\.venv`, the repo is `D:\RED\red`. Set `$env:RED_HOME = "D:\RED"` first; otherwise Perch uses `%LOCALAPPDATA%\Red` and downloads a second copy of Ollama and the model (about 6 GB).
 
 ```powershell
 pip install -r requirements-dev.txt   # core + voice + ui + pytest
@@ -57,6 +59,6 @@ The flow in `red/__main__.py`: `load_settings()` → `llm.connect(settings)` →
 - The `window` tool closes with `WM_CLOSE` and asks nothing (the user's decision, 2026-11-20). Never terminate a process, never touch the desktop or taskbar, and press only its fixed keys (Win+Left, Win+Right, Win+D).
 - Tests must never open windows, use the microphone or speakers, hook the keyboard, or schedule a real shutdown. Inject fakes through constructors and follow the existing patterns: `FakeLLM` in `tests/test_router.py`; `FakeRunner`, `FakeStartfile`, `FakePopen`, `FakeAsk` in `tests/fakes.py`; the voice fakes in `tests/voice_fakes.py`; `monkeypatch` to clear `RED_*` variables with `load_settings(tmp_path)`; `monkeypatch` on `llm.start_ollama` / `llm.start_llama_server`.
 - The wake phrase is "Hey Milo" (`RED_WAKEWORD=hey_red`; the model folder keeps its old name). Never use "Jarvis" as a wake word, default, prompt or user-facing text.
-- Red never calls a cloud model. Voice, screen and the AI stay on the PC. Red talks only to accounts the user signs into through Red: Google (mail and calendar) and plugins such as Spotify or other mail. Each service gets only what it needs. Tokens are encrypted with DPAPI and never go into git. Trading and financial automation are out of scope.
+- Perch never calls a cloud model. Voice, screen and the AI stay on the PC. Perch talks only to accounts the user signs into through Perch: Google (mail and calendar) and plugins such as Spotify or other mail. Each service gets only what it needs. Tokens are encrypted with DPAPI and never go into git. Trading and financial automation are out of scope.
 - Windows Smart App Control blocks unsigned binaries. Exit code `0xC0E90002` from llama-server means it was blocked; Ollama is the default for this reason.
-- Conversation mode: every sentence is for Red until a click, "that's all", "zip it" or `RED_CONVERSATION_IDLE`; what only sounds like dictation gets "For me?" and is never dropped silently (details: docs/architecture.md §17).
+- Conversation mode: every sentence is for Perch until a click, "that's all", "zip it" or `RED_CONVERSATION_IDLE`; what only sounds like dictation gets "For me?" and is never dropped silently (details: docs/architecture.md §17).

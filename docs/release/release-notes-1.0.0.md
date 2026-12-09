@@ -1,6 +1,6 @@
-# Red 1.0.0
+# Perch 1.0.0
 
-**Red is a local companion for Windows.** Say **"Hey Milo"** or press **Ctrl+Alt+R**, and it opens apps and
+**Perch is a local companion for Windows.** Say **"Hey Milo"** or press **Ctrl+Alt+R**, and it opens apps and
 folders, finds files, writes and fixes code, sets reminders, plays music, drafts mail and remembers you.
 
 **Everything that thinks runs on your PC.** Speech recognition, the voice and the language model are local:
@@ -11,16 +11,16 @@ allow.
 
 ## Install
 
-1. Download **`Red-Setup.exe`** below (Windows 11, 64-bit).
+1. Download **`Perch-Setup.exe`** below (Windows 11, 64-bit).
 2. Check it against the hash in this release:
 
    ```powershell
-   Get-FileHash .\Red-Setup.exe -Algorithm SHA256
+   Get-FileHash .\Perch-Setup.exe -Algorithm SHA256
    ```
 
    `SHA-256: {{SHA256}}`
 3. Run it. It installs for you alone — no administrator, no Python — into `%LOCALAPPDATA%\Red`, and offers
-   to start Red when you sign in.
+   to start Perch when you sign in.
 4. **Windows will warn you.** The installer isn't code-signed yet:
    - **SmartScreen:** **More info** → **Run anyway**.
    - **Windows 11 Smart App Control** blocks unsigned installers outright, and turning it off is a one-way
@@ -52,5 +52,5 @@ The full list is in [CHANGELOG.md](https://github.com/AryanLanke/Red/blob/main/C
 ## Links
 
 - Source and issues: https://github.com/AryanLanke/Red
-- The same file on SourceForge: https://sourceforge.net/projects/red-companion/files/
-- Licence: MIT
+- The same file on SourceForge: https://sourceforge.net/projects/perch-companion/files/
+- Licence: GPL-3.0-or-later

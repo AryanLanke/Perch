@@ -1,6 +1,6 @@
-# Red's installer
+# Perch's installer
 
-`Perch-Setup.exe`: one file, per-user (no admin), installs Red to `%LOCALAPPDATA%\Red` with its own Python. No
+`Perch-Setup.exe`: one file, per-user (no admin), installs Perch to `%LOCALAPPDATA%\Red` with its own Python. No
 Python, git or command line needed. The models (about 3.5 to 6 GB) are not in it; the first-run wizard downloads
 them, checked against their checksums.
 
@@ -32,11 +32,11 @@ Nothing outside the work and output folders is touched.
 
 ## What the installer does
 
-- Installs to `%LOCALAPPDATA%\Red` (that folder is Red's `RED_HOME`: models, memory and settings live there too).
-- Start menu: **Red** (`pythonw -m red.app.launch`: the first-run wizard once, then starts Red; later, starts Red
-  or opens the settings if it is running) and **Red settings**.
-- Optional tasks: start Red when you sign in (`red startup on`), a desktop icon.
-- Uninstall: stops Red, removes the sign-in shortcut and the program files, then **asks whether to keep your
+- Installs to `%LOCALAPPDATA%\Red` (that folder is Perch's `RED_HOME`: models, memory and settings live there too).
+- Start menu: **Perch** (`pythonw -m red.app.launch`: the first-run wizard once, then starts Perch; later, starts Perch
+  or opens the settings if it is running) and **Perch settings**.
+- Optional tasks: start Perch when you sign in (`red startup on`), a desktop icon.
+- Uninstall: stops Perch, removes the sign-in shortcut and the program files, then **asks whether to keep your
   memory, settings, companions and downloaded models**. A silent uninstall keeps them unless `/DELETEDATA=1`.
 
 ## The automatic install test
