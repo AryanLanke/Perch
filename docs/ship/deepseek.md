@@ -15,6 +15,8 @@ Working folder `D:\RED\worktrees\ship-deepseek`, branch `ship/deepseek`. One lin
   Files-tab steps (Add File, default download for Windows, the hash check) and the short text the Files
   tab shows. The description and summary use "Hey Milo" and five companions, not `docs/accounts.md`'s
   "Hey Red" and three.
+- **D4 done** — `docs/release/release-notes-1.0.0.md`: three lines on what Red is, the install steps with
+  the hash line `SHA-256: {{SHA256}}` for C9 to fill, the known issues and the links.
 
 ### `<!-- verify -->` claims in the files I wrote (for session C)
 
@@ -38,3 +40,7 @@ longer mentions Perch anywhere.
 **For session C (D2):** if the 5 `tests/test_google.py` date tests still fail on the merged tree, say so and
 I will add them under Known issues in `CHANGELOG.md` (the ship gate asks for the known date tests to be listed
 there). Right now Known issues has only the unsigned installer, the 1.1 backlog and the shutdown warning.
+
+**For session C (D4):** `docs/release/release-notes-1.0.0.md` carries the literal `{{SHA256}}` for step 2 of
+the install; C9 replaces it with the hash of the final `Red-Setup.exe` when creating the GitHub Release.
+The SourceForge upload (`docs/release/sourceforge.md`) uses the same file and the same hash.
