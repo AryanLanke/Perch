@@ -3,9 +3,10 @@
 `python -m red google-login` runs Google's sign-in for installed apps once:
 your browser opens Google's page, you approve, and Google sends the answer
 back to a one-time local address (http://127.0.0.1:<port>/) with PKCE. The
-refresh token goes in RED_HOME\\config\\google-token.json, which is outside
-the repo and never committed. `python -m red google-logout` revokes it and
-deletes the file.
+refresh token is encrypted with Windows DPAPI (red/secrets.py) into
+RED_HOME\\config\\secrets\\google-token.bin, outside the repo and never
+committed; a plain google-token.json from an older Red is encrypted on first
+use and deleted. `python -m red google-logout` revokes it and deletes it.
 
 Milo needs your own OAuth client (Google Cloud Console > APIs & Services >
 Credentials > Create OAuth client ID > Desktop app), downloaded as
@@ -41,9 +42,12 @@ import webbrowser
 from pathlib import Path
 from typing import Callable
 
+from . import secrets as vault
 from .config import red_home
 
-log = logging.getLogger(__name__)
+TOKEN_SECRET = "google-token"        # config\secrets\google-token.bin, encrypted with Windows DPAPI
+
+log =logging.getLogger(__name__)
 
 AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -70,11 +74,56 @@ def client_path(home: Path | None = None) -> Path:
 
 
 def token_path(home: Path | None = None) -> Path:
+    """The OLD plain-JSON token file. Only read once to migrate it; nothing writes it any more."""
     return (home or red_home()) / "config" / "google-token.json"
 
 
+def _secret_file(home: Path | None = None) -> Path:
+    return vault.secrets_dir(home or red_home()) / f"{TOKEN_SECRET}.bin"
+
+
 def signed_in(home: Path | None = None) -> bool:
-    return token_path(home).is_file()
+    return _secret_file(home).is_file() or token_path(home).is_file()
+
+
+def read_token(home: Path | None = None) -> dict | None:
+    """The saved token, or None when not signed in. A plain-JSON token left by an older Red is read
+    once, saved encrypted and the plain file deleted."""
+    home = home or red_home()
+    try:
+        stored = vault.load(home, TOKEN_SECRET)
+    except (vault.SecretError, ValueError) as e:
+        raise GoogleError("Red can't read the saved Google sign-in on this PC. "
+                          "Run python -m red google-login again.") from e
+    if isinstance(stored, dict):
+        return stored
+    old = token_path(home)
+    try:
+        token = json.loads(old.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError):
+        return None
+    if not isinstance(token, dict):
+        return None
+    try:
+        vault.save(home, TOKEN_SECRET, token)
+    except (vault.SecretError, OSError) as e:
+        log.warning("Couldn't encrypt the old Google token; it stays as it was for now: %s", e)
+        return token
+    old.unlink(missing_ok=True)
+    return token
+
+
+def write_token(token: dict, home: Path | None = None) -> Path:
+    """Save the token encrypted (never as plain text), and remove any old plain-JSON copy."""
+    home = home or red_home()
+    try:
+        path = vault.save(home, TOKEN_SECRET, token)
+    except (vault.SecretError, OSError) as e:
+        raise GoogleError("Red couldn't save the Google sign-in safely (Windows encryption failed).") from e
+    token_path(home).unlink(missing_ok=True)
+    return path
 
 
 def load_client(home: Path | None = None) -> dict:
@@ -180,26 +229,24 @@ def login(home: Path | None = None, *, open_browser: Callable[[str], object] = w
 
 
 def save_token(token: dict, home: Path | None = None) -> Path:
-    path = token_path(home)
-    path.parent.mkdir(parents=True, exist_ok=True)
     keep = {"refresh_token": token["refresh_token"], "access_token": token.get("access_token", ""),
             "expires_at": time.time() + float(token.get("expires_in", 0)) - 60,
             "scope": token.get("scope", " ".join(SCOPES))}
-    path.write_text(json.dumps(keep, indent=2), encoding="utf-8")
-    return path
+    return write_token(keep, home)
 
 
 def logout(home: Path | None = None, opener: Callable = urllib.request.urlopen) -> bool:
-    """Revoke the token at Google and delete the file. False if Milo wasn't signed in."""
-    path = token_path(home)
-    if not path.is_file():
+    """Revoke the token at Google and delete it. False if Red wasn't signed in."""
+    home = home or red_home()
+    if not signed_in(home):
         return False
     try:
-        token = json.loads(path.read_text(encoding="utf-8"))
+        token = read_token(home) or {}
         _post_form(REVOKE_URL, {"token": token.get("refresh_token", "")}, opener)
     except (GoogleError, OSError, ValueError) as e:
         log.warning("Couldn't revoke the Google token (deleting it anyway): %s", e)
-    path.unlink(missing_ok=True)
+    vault.delete(home, TOKEN_SECRET)
+    token_path(home).unlink(missing_ok=True)
     return True
 
 
@@ -219,10 +266,9 @@ class GoogleApi:
     def _access_token(self) -> str:
         with self._lock:
             if self._token is None:
-                try:
-                    self._token = json.loads(token_path(self._home).read_text(encoding="utf-8"))
-                except (OSError, ValueError) as e:
-                    raise GoogleError("Milo isn't signed in to Google. Run python -m red google-login.") from e
+                self._token = read_token(self._home)
+                if not self._token:
+                    raise GoogleError("Milo isn't signed in to Google. Run python -m red google-login.")
             if self._token.get("access_token") and self._token.get("expires_at", 0) > self._clock():
                 return self._token["access_token"]
             client = load_client(self._home)
@@ -233,9 +279,9 @@ class GoogleApi:
             self._token.update(access_token=fresh.get("access_token", ""),
                                expires_at=self._clock() + float(fresh.get("expires_in", 0)) - 60)
             try:
-                token_path(self._home).write_text(json.dumps(self._token, indent=2), encoding="utf-8")
-            except OSError:
-                pass
+                write_token(self._token, self._home)
+            except GoogleError:
+                pass                 # the fresh access token is still good for this session
             return self._token["access_token"]
 
     def request(self, method: str, url: str, params: dict | None = None, body: dict | None = None) -> dict:

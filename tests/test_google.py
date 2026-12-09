@@ -324,8 +324,9 @@ def test_login_with_pkce_and_a_one_time_local_address(tmp_path):
         back = f"{query['redirect_uri']}?state={query['state']}&code=c0de"
         threading.Thread(target=lambda: urllib.request.urlopen(back, timeout=5).read(), daemon=True).start()
     path = ga.login(tmp_path, open_browser=browser, opener=token, timeout=10)
-    saved = json.loads(path.read_text(encoding="utf-8"))
-    assert saved["refresh_token"] == "r1" and path == tmp_path / "config" / "google-token.json"
+    saved = ga.read_token(tmp_path)
+    assert saved["refresh_token"] == "r1" and path == tmp_path / "config" / "secrets" / "google-token.bin"
+    assert b"r1" not in path.read_bytes() and not ga.token_path(tmp_path).exists()      # encrypted, no plain copy
     form = token.forms[0]
     assert form["code"] == "c0de" and form["grant_type"] == "authorization_code" and len(form["code_verifier"]) >= 43
 
@@ -349,7 +350,26 @@ def test_the_access_token_is_refreshed_when_it_expires(tmp_path):
     api = ga.GoogleApi(tmp_path, opener=opener, clock=lambda: 1000.0)
     assert api.get(f"{GMAIL}/labels/INBOX") == {"ok": True}
     assert seen == [(f"{GMAIL}/labels/INBOX", "Bearer new")]
-    assert json.loads(ga.token_path(tmp_path).read_text())["access_token"] == "new"
+    assert ga.read_token(tmp_path)["access_token"] == "new"
+    assert not ga.token_path(tmp_path).exists()                   # the refreshed token is saved encrypted
+
+
+def test_an_old_plain_token_is_encrypted_once_and_the_plain_file_goes(tmp_path):
+    (tmp_path / "config").mkdir()
+    old = ga.token_path(tmp_path)
+    old.write_text(json.dumps({"refresh_token": "plain-r1", "access_token": "a", "expires_at": 5}), encoding="utf-8")
+    assert ga.signed_in(tmp_path)
+    assert ga.read_token(tmp_path)["refresh_token"] == "plain-r1"
+    assert not old.exists() and ga.signed_in(tmp_path)
+    blob = (tmp_path / "config" / "secrets" / "google-token.bin").read_bytes()
+    assert b"plain-r1" not in blob
+    assert ga.read_token(tmp_path)["refresh_token"] == "plain-r1"          # second read comes from the encrypted copy
+
+
+def test_no_token_means_not_signed_in(tmp_path):
+    assert ga.read_token(tmp_path) is None and not ga.signed_in(tmp_path)
+    with pytest.raises(ga.GoogleError, match="isn't signed in"):
+        ga.GoogleApi(tmp_path).get(f"{GMAIL}/labels/INBOX")
 
 
 def test_only_google_api_addresses(tmp_path):
