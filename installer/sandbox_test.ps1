@@ -165,6 +165,12 @@ try { $code = Install-Red } catch { $code = -1; Check "install" $false $_.Except
 Check "install" ($code -eq 0) ("exit {0} in {1:N0} s into {2}" -f $code, ((Get-Date) - $t0).TotalSeconds, $InstallDir)
 if ($code -ne 0) { Finish $Mode }
 
+function Test-SignIn {
+    # True when Red is set to start at sign-in: the scheduled task "Red", or the Startup-folder shortcut.
+    & cmd.exe /c "schtasks.exe /Query /TN Red >nul 2>nul"      # cmd, so a missing task is just an exit code
+    return (($LASTEXITCODE -eq 0) -or (Test-Path (Join-Path ([Environment]::GetFolderPath("Startup")) "Red.lnk")))
+}
+
 # 2. files and shortcuts
 $need = @("python\python.exe", "python\pythonw.exe", "app\red\__main__.py", "app\red\app\launch.py", "app\companions",
           "app\VERSION", "app\LICENSE")
@@ -176,7 +182,8 @@ $programs = [Environment]::GetFolderPath("Programs")
 $startupDir = [Environment]::GetFolderPath("Startup")
 if (-not $staged) {
     Check "Start menu: Red and Red settings" ((Test-Path "$programs\Red.lnk") -and (Test-Path "$programs\Red settings.lnk")) $programs
-    Check "start with Windows shortcut" (Test-Path "$startupDir\Red.lnk") $startupDir
+    # "Start with Windows" is a Task Scheduler task named Red (red\startup.py); the Startup-folder shortcut is its fallback.
+    Check "start with Windows (sign-in task or Startup shortcut)" (Test-SignIn) "task Red / $startupDir"
 }
 
 # 3. red doctor on the embedded Python, with the install folder as RED_HOME
@@ -215,7 +222,7 @@ Check "uninstall removes the program" ($code -eq 0 -and $gone) "exit $code"
 Check "uninstall keeps memory" (Test-Path $marker) $marker
 if (-not $staged) {
     Check "uninstall removes the Start menu entries" (-not (Test-Path "$programs\Red.lnk")) ""
-    Check "uninstall removes start with Windows" (-not (Test-Path "$startupDir\Red.lnk")) ""
+    Check "uninstall removes start with Windows" (-not (Test-SignIn)) ""
 }
 
 # 6. install again over the kept data, then uninstall with /DELETEDATA=1
