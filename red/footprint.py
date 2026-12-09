@@ -1,4 +1,4 @@
-"""What Red uses of the PC (plan.md 1g): RAM, committed memory, VRAM and CPU for every Red process.
+"""What Red uses of the PC (docs/archive/plan-v1.md 1g): RAM, committed memory, VRAM and CPU for every Red process.
 
     python -m red footprint            # a table: Red, the hotkey helper, Ollama, its model runner, SearXNG
     python -m red footprint --json     # the same as JSON (the score and the nightly run record it)
@@ -29,7 +29,7 @@ from pathlib import Path
 GB = 1024 ** 3
 MB = 1024 ** 2
 
-# plan.md 1g, the v1 targets (Standard tier, Red idle)
+# docs/archive/plan-v1.md 1g, the v1 targets (Standard tier, Red idle)
 LOADED_RAM_GB = 2.0
 LOADED_COMMIT_GB = 4.0
 UNLOADED_RAM_GB = 0.6

@@ -109,7 +109,7 @@ class IntroPage(QWizardPage):
         return assistant_check(self.assistant.text())[0]
 
 
-# How long the language model stays loaded after the last words (plan.md 1g). RED_KEEP_LOADED; not
+# How long the language model stays loaded after the last words (docs/archive/plan-v1.md 1g). RED_KEEP_LOADED; not
 # set means the tier's own default (15 minutes with a graphics card, 5 without), read by Perch itself.
 KEEP_LOADED_CHOICES = {
     "": ("Let Perch choose for this PC (recommended)",
@@ -159,7 +159,7 @@ class LightPage(QWizardPage):
         return {"RED_KEEP_LOADED": value} if value else {}
 
 
-# How Perch listens (plan.md 1, stage 1). RED_MIC_MODE; "name" is the default.
+# How Perch listens (docs/archive/plan-v1.md 1, stage 1). RED_MIC_MODE; "name" is the default.
 MIC_MODES = {
     "name": ("By name (recommended)",
              "Say \"Hey Milo\" to call me when I'm hidden. Once I'm on screen, just say my name."),
@@ -168,7 +168,7 @@ MIC_MODES = {
     "button": ("Only when you click",
                "I listen only after you click my microphone button or press the talk hotkey."),
 }
-# Dictation (plan.md 1c): hold to talk and Perch types what you say into the app in front; double-tap to
+# Dictation (docs/archive/plan-v1.md 1c): hold to talk and Perch types what you say into the app in front; double-tap to
 # keep typing. RED_DICTATION_HOTKEY, in the same form as the other hotkeys; "<ctrl>+<cmd>" (Ctrl+Win)
 # is the default.
 DICTATION_HOTKEYS = {

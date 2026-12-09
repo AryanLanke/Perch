@@ -103,7 +103,7 @@ COMPARE_2341 = ("Can you compare Hey Copilot with Hey Siri and then Ok Google an
 
 
 def test_the_2341_comparison_looks_the_assistants_up(router):
-    """plan.md task 2c: recent products go to look_up, all three of them."""
+    """docs/archive/plan-v1.md task 2c: recent products go to look_up, all three of them."""
     route = router.route(COMPARE_2341)
     assert route.tool == "look_up", route
     named = " ".join([route.args["topic"], *route.args.get("others", [])]).lower()
@@ -111,7 +111,7 @@ def test_the_2341_comparison_looks_the_assistants_up(router):
 
 
 def test_an_unknown_name_is_not_made_up(llm):
-    """plan.md task 2c: the answer says it doesn't know, instead of inventing."""
+    """docs/archive/plan-v1.md task 2c: the answer says it doesn't know, instead of inventing."""
     from red.tools.assistant import Answer
     tool = Answer(llm)
     tool.set_command("What is Hey CD?")
@@ -149,7 +149,7 @@ def test_destructive_command_asks_before_running(llm):
     assert runner.flags == [["/a"], ["/s", "/t", "7200"]]
 
 
-# --- several commands in one sentence (plan.md task 9) ----------------------------------
+# --- several commands in one sentence (docs/archive/plan-v1.md task 9) ----------------------------------
 
 @pytest.mark.parametrize("command, tools", [
     ("Open Chrome and search flights to Delhi", ["open_app", "web_search"]),

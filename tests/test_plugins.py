@@ -1,4 +1,4 @@
-"""Plugins (plan.md B1): a test plugin loads, a broken one is skipped, on/off works. No real RED_HOME."""
+"""Plugins (docs/archive/plan-v1.md B1): a test plugin loads, a broken one is skipped, on/off works. No real RED_HOME."""
 
 import os
 import textwrap

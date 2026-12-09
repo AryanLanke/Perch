@@ -193,7 +193,7 @@ def test_pins_are_complete():
         assert all(len(a.sha256) == 64 for a in spec.files)
 
 
-# --- the command vocabulary (plan.md task 2b) -----------------------------------------
+# --- the command vocabulary (docs/archive/plan-v1.md task 2b) -----------------------------------------
 
 def test_hotwords_reach_whisper(tmp_path):
     def factory(path, dev, compute):
@@ -298,7 +298,7 @@ def test_looping_transcripts_are_spotted():
     assert not looks_looped("")
 
 
-# --- hearing in context (A2e2, plan.md A2e step 6) -------------------------------------
+# --- hearing in context (A2e2, docs/archive/plan-v1.md A2e step 6) -------------------------------------
 
 class ContextWhisper(FakeWhisper):
     """Hears `with_prompt` when given an initial_prompt and `without` when not."""

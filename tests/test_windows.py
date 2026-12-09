@@ -197,7 +197,7 @@ def test_the_real_desktop_fronts_through_front_window(monkeypatch):
     assert seen[0][1] == 42 and isinstance(seen[0][0], windows._Win32Front)
 
 
-# --- foreground_app(): what's in front (plan.md B4) --------------------------------------------------
+# --- foreground_app(): what's in front (docs/archive/plan-v1.md B4) --------------------------------------------------
 
 class FrontDesk:
     """A desktop with one window in front, how big it is and where its program lives."""
@@ -224,7 +224,7 @@ def front(exe, title, *, full=False, path="", maximised=False, cls="", mic=False
 
 
 def test_each_kind_of_window_is_told_apart():
-    assert front("Code.exe", "plan.md - red - Visual Studio Code").kind == "editor"
+    assert front("Code.exe", "docs/archive/plan-v1.md - red - Visual Studio Code").kind == "editor"
     assert front("WINWORD.EXE", "Essay.docx - Word").kind == "editor"
     assert front("WindowsTerminal.exe", "PowerShell").kind == "terminal"
     assert front("chrome.exe", "Crazy (Official Video) - YouTube").kind == "browser"
@@ -264,7 +264,7 @@ def test_full_screen_that_isnt_a_game():
     slides = front("vlc.exe", "film.mkv - VLC media player", full=True)
     assert slides.kind == "full_screen"
     # F11 in VS Code is still the editor, but full screen
-    code = front("Code.exe", "plan.md - Visual Studio Code", full=True)
+    code = front("Code.exe", "docs/archive/plan-v1.md - Visual Studio Code", full=True)
     assert code.kind == "editor" and code.full_screen and code.busy
     # A maximised browser under a taskbar that hides itself is not full screen
     maxed = front("chrome.exe", "News", full=True, maximised=True)

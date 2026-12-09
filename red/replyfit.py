@@ -1,4 +1,4 @@
-"""Does a reply fit what was said? The checks behind plan.md A2f (the user's flaws of 2026-11-15, 03:08-03:21).
+"""Does a reply fit what was said? The checks behind docs/archive/plan-v1.md A2f (the user's flaws of 2026-11-15, 03:08-03:21).
 
 That night Asha answered "I don't wanna tell you" with three sentences ending "I'm here when you're
 ready", told the user "You don't need a song recommendation ... you need someone to hear the quiet

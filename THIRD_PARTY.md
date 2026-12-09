@@ -2,7 +2,7 @@
 
 Code dependencies are pinned in `requirements*.txt`. This file lists the **audio and model assets**
 Red downloads or builds, with their licence and the credit they ask for. Nothing is added to Red
-without a line here (plan.md section 17).
+without a line here (docs/archive/plan-v1.md section 17).
 
 | Asset | Used for | Licence | Credit / source |
 |---|---|---|---|

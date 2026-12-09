@@ -1,4 +1,4 @@
-"""Plugins: Milo grows by adding folders, not by editing Milo (plan.md B1).
+"""Plugins: Milo grows by adding folders, not by editing Milo (docs/archive/plan-v1.md B1).
 
 A plugin is a folder with two files:
 

@@ -15,7 +15,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 # Qwen3.5 4B (March 2026): faster than Qwen2.5 7B on a GPU and about as good at
-# picking Red's tools (progress.md 5). PCs with no GPU get Qwen2.5 3B from setup.
+# picking Red's tools (docs/archive/progress.md 5). PCs with no GPU get Qwen2.5 3B from setup.
 DEFAULT_MODEL = "qwen3.5-4b"
 GPU_CHOICES = ("auto", "cuda", "vulkan", "cpu")
 BACKEND_CHOICES = ("auto", "ollama", "llama.cpp")

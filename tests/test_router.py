@@ -131,7 +131,7 @@ def test_junk_before_the_call_is_still_refused():
         router.parse('Sure! {"tool": "open_url", "args": {"url": "https://www.youtube.com"}}')
 
 
-# --- several commands in one sentence (plan.md task 9) ----------------------------------
+# --- several commands in one sentence (docs/archive/plan-v1.md task 9) ----------------------------------
 
 from red.router import split_commands  # noqa: E402
 

@@ -1,4 +1,4 @@
-"""Do the replies fit what was said? The A2f exit check on the real model (plan.md A2f).
+"""Do the replies fit what was said? The A2f exit check on the real model (docs/archive/plan-v1.md A2f).
 
     python scripts\\reply_fit.py                         (the hidden Red's Ollama; never starts another)
     python scripts\\reply_fit.py --extra 10 --json D:\\RED\\cache\\reply-fit\\before.json

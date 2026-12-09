@@ -158,7 +158,7 @@ _NOT_PLAYABLE = re.compile(r"^(?:it|this|that|the next.*|next.*|the previous.*|p
 _FACT = re.compile(r"(?:who (?:is|was|are|were|made|created|invented|founded|built|developed|designed|"
                    r"owns|wrote|directed|discovered|started)|what (?:is|are|was|were)|what's|"
                    r"tell me about|what do you know about) (.+)")
-# More phrasings that skip the router too (plan.md speed step 2): "when was X",
+# More phrasings that skip the router too (docs/archive/plan-v1.md speed step 2): "when was X",
 # "where is X", "how tall is X", "what does X mean".
 _FACT_MORE = re.compile(
     r"(?:(?:when|where) (?:was|were|is|are)|"

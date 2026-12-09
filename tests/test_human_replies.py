@@ -1,4 +1,4 @@
-"""Replies that sound like a person (plan.md 0.1 item 13): no invented life, no written laughter."""
+"""Replies that sound like a person (docs/archive/plan-v1.md 0.1 item 13): no invented life, no written laughter."""
 
 import json
 from datetime import datetime

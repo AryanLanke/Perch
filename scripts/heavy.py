@@ -1,4 +1,4 @@
-"""One heavy session at a time (plan.md "How a session works").
+"""One heavy session at a time (docs/archive/plan-v1.md "How a session works").
 
 When tracks A and B (or a session and the nightly run) work side by side, only one of them may run
 something that takes a lot of RAM, VRAM or CPU: the real model, renders, training, downloads.

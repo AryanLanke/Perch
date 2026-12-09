@@ -1,4 +1,4 @@
-"""Hands (plan.md 1f, W7 step 4): type the user's own words into an app, and press a key from a closed
+"""Hands (docs/archive/plan-v1.md 1f, W7 step 4): type the user's own words into an app, and press a key from a closed
 list. "Type continue in VS Code and press Enter."
 
 - **type_into** (text, app, then): brings the app's open window to the front (or uses the one in front),
@@ -25,7 +25,7 @@ from ..windows import Window
 from .base import Tool, ToolError
 from .window import AppWindows
 
-# The closed list of keys Milo may press (plan.md 1f).
+# The closed list of keys Milo may press (docs/archive/plan-v1.md 1f).
 KEYS = ("enter", "tab", "esc", "up", "down", "left", "right", "pageup", "pagedown", "home", "end",
         *(f"f{n}" for n in range(1, 13)),
         "ctrl+s", "ctrl+z", "ctrl+y", "ctrl+a", "ctrl+c", "ctrl+v", "ctrl+f", "ctrl+t", "ctrl+w", "ctrl+tab",

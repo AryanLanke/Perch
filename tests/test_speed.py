@@ -207,7 +207,7 @@ def test_timing_uses_the_pause_the_recording_measured(tmp_path):
     assert "pause waited 0.52 s, text ready 0.31 s after you stopped" in line
 
 
-# --- filler (plan.md task 7) -------------------------------------------------------
+# --- filler (docs/archive/plan-v1.md task 7) -------------------------------------------------------
 
 from red.smalltalk import is_filler  # noqa: E402
 

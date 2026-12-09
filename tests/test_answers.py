@@ -1,4 +1,4 @@
-"""Answers that remember the conversation and get longer when you ask (plan.md task 6)."""
+"""Answers that remember the conversation and get longer when you ask (docs/archive/plan-v1.md task 6)."""
 
 import json
 from urllib.parse import parse_qs, urlsplit

@@ -60,7 +60,7 @@ from .speech import SpeechStream, speaking_to
 from .tools import default_registry
 
 log = logging.getLogger("red")
-STARTED = time.perf_counter()      # for the "Startup:" lines in red.log (plan.md task 2.3)
+STARTED = time.perf_counter()      # for the "Startup:" lines in red.log (docs/archive/plan-v1.md task 2.3)
 
 
 def since_start() -> float:
@@ -1182,7 +1182,7 @@ class VoiceApp:
             if why == "dictation" and for_red:
                 why = ""                           # "for me", "can you", "I said...": for Milo after all
             if why == "dictation":
-                # Only a guess: never drop it silently (plan.md 1, stage 2). Ask, and keep the sentence.
+                # Only a guess: never drop it silently (docs/archive/plan-v1.md 1, stage 2). Ask, and keep the sentence.
                 commands_log.info("%r -> for me? (sounds like dictation)", text)
                 self._held = text
                 last = "For me?"
@@ -1204,7 +1204,7 @@ class VoiceApp:
         if conversation:
             conv.heard()
         self.out(f"You said: {text}")
-        events.emit("heard", text=text)            # the bubble shows the user's words (plan.md 0.1 item 11)
+        events.emit("heard", text=text)            # the bubble shows the user's words (docs/archive/plan-v1.md 0.1 item 11)
         if is_filler(text):
             # "you know", "hmm": nothing to do. Said first, you're probably
             # still thinking, so listen once more; in a follow-up, go quiet.
@@ -1212,7 +1212,7 @@ class VoiceApp:
             return "", tool, not follow_up
         unsure = None if settled else doubt(heard, text, names=self._expected_names())
         if unsure is not None:
-            # Never silently wrong (plan.md 4b step 6): a word that matters is unsure and the beam had
+            # Never silently wrong (docs/archive/plan-v1.md 4b step 6): a word that matters is unsure and the beam had
             # another word there. Ask, and keep the sentence for the answer.
             commands_log.info("%r -> did you say %r or %r? (p %.2f)", text, unsure.word, unsure.alternative,
                               unsure.probability)

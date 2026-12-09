@@ -122,7 +122,7 @@ def test_play_online_needs_words():
         PlayOnline(open_browser=Browser(), find=lambda q: None).run(query="   ")
 
 
-# --- every "play ..." goes online (plan.md task 3, second plan) -------------------------
+# --- every "play ..." goes online (docs/archive/plan-v1.md task 3, second plan) -------------------------
 
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 

@@ -163,7 +163,7 @@ def test_openai_compatible_server_sent_events(monkeypatch):
     assert "".join(client.stream_json("s", "u", {})) == '{"answer": "ok"}'
 
 
-# --- a faster Ollama start (plan.md task 2.1) ---------------------------------
+# --- a faster Ollama start (docs/archive/plan-v1.md task 2.1) ---------------------------------
 
 def test_vulkan_is_off_when_an_nvidia_driver_is_present():
     env = llm.ollama_gpu_env(which=lambda name: r"C:\Windows\System32\nvidia-smi.exe", environ={})

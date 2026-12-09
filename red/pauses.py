@@ -1,4 +1,4 @@
-"""Learning the user's own mid-sentence pauses (A2g, plan.md A2g step 3).
+"""Learning the user's own mid-sentence pauses (A2g, docs/archive/plan-v1.md A2g step 3).
 
 People pause in the middle of a thought ("I don't know what solution there can be for it, ... but
 then"). Milo waits a fixed quiet spell before deciding a sentence is finished, and a fixed spell is

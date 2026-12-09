@@ -1,4 +1,4 @@
-"""What Milo remembers about you, for longer than one conversation (plan.md A2).
+"""What Milo remembers about you, for longer than one conversation (docs/archive/plan-v1.md A2).
 
 Two files under RED_HOME\\memory, never in git:
 

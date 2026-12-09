@@ -1,4 +1,4 @@
-"""Answer at once: talk goes straight to chat, without asking the router first (plan.md 0.3 lane 2 task 2).
+"""Answer at once: talk goes straight to chat, without asking the router first (docs/archive/plan-v1.md 0.3 lane 2 task 2).
 
 Every sentence used to go to the router (one model call with a 4,000-token prompt),
 and only then, for talk, to the chat (a second call). On 2026-11-13 the router

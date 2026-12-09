@@ -522,7 +522,7 @@ GPU_LIBRARY_FILE = "ollama-gpu-library.txt"
 
 def ollama_gpu_env(library_file: Path | None = None, libs_dir: Path | None = None,
                    which=shutil.which, environ=os.environ) -> dict[str, str]:
-    """Settings that make Ollama's start faster on this PC (plan.md task 2.1).
+    """Settings that make Ollama's start faster on this PC (docs/archive/plan-v1.md task 2.1).
 
     Ollama 0.40 probes every GPU library it ships before it answers: Vulkan, cuda_v12 and
     cuda_v13. Measured on an RTX 4050 laptop with 15 GB of RAM, mostly in use:

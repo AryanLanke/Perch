@@ -1,4 +1,4 @@
-# Every real sentence from logs\commands.jsonl (2026-11-08 to 2026-11-14), labelled once (plan.md A1).
+# Every real sentence from logs\commands.jsonl (2026-11-08 to 2026-11-14), labelled once (docs/archive/plan-v1.md A1).
 # want: the tool(s) that may run, "talk" (no tool: Red answers), "noise" (Whisper noise or a half
 # sentence: anything but a tool), or "zip" (not for Red: no words). args: a regex the tool's arguments
 # must match. forbid: a regex they must not match. after: the user's line just before, when it matters.
@@ -904,7 +904,7 @@ said = "Headed"
 want = "noise"
 first = "2026-11-14"
 
-# The night of 2026-11-15, 03:08 and 03:21 (plan.md A2f): replies that fit what was said.
+# The night of 2026-11-15, 03:08 and 03:21 (docs/archive/plan-v1.md A2f): replies that fit what was said.
 
 [[line]]
 said = "Hey, what's going on in your mind?"

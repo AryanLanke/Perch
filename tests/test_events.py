@@ -1,4 +1,4 @@
-"""red/events.py and the events the voice loop emits (plan.md 0.2)."""
+"""red/events.py and the events the voice loop emits (docs/archive/plan-v1.md 0.2)."""
 
 import threading
 

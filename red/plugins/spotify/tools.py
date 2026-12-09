@@ -1,4 +1,4 @@
-"""Spotify with no account (plan.md B3.2): search, and what's playing.
+"""Spotify with no account (docs/archive/plan-v1.md B3.2): search, and what's playing.
 
 Play, pause, next and back are already the media keys. "Search Spotify for X"
 opens a spotify:search: link (the query is URL-quoted, so it can't change the

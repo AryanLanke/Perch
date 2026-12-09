@@ -1,4 +1,4 @@
-"""Milo's long-term memory as tools: remember, what_you_know, forget (plan.md A2).
+"""Milo's long-term memory as tools: remember, what_you_know, forget (docs/archive/plan-v1.md A2).
 
 The memory itself is red/memory.py. The voice and typed loops hand it over
 with `bind_memory()` (through red.__main__.bind_conversation); without it the

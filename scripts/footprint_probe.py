@@ -1,4 +1,4 @@
-"""Find where the model runner's memory goes (plan.md A2c step 2): one runner flag at a time.
+"""Find where the model runner's memory goes (docs/archive/plan-v1.md A2c step 2): one runner flag at a time.
 
     python scripts\\footprint_probe.py                  # every variant, one after the other
     python scripts\\footprint_probe.py --only mmap,text # some of them

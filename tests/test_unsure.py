@@ -1,4 +1,4 @@
-"""Ask when unsure (red/unsure.py, red/stt.py Transcriber.hear): never silently wrong (plan.md 4b step 6)."""
+"""Ask when unsure (red/unsure.py, red/stt.py Transcriber.hear): never silently wrong (docs/archive/plan-v1.md 4b step 6)."""
 
 import json
 from types import SimpleNamespace

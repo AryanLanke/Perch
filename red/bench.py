@@ -1,4 +1,4 @@
-"""The tier benchmark: how fast this PC really is, and which tier Milo runs (plan.md 1, Tiers).
+"""The tier benchmark: how fast this PC really is, and which tier Milo runs (docs/archive/plan-v1.md 1, Tiers).
 
     python -m red bench                  # about 20 s once the models are on disk; prints the tier, saves it
     python -m red bench --hide-gpu       # the same as if this PC had no GPU (Lite)
@@ -47,7 +47,7 @@ from . import hardware
 
 LITE, STANDARD, PLUS = "lite", "standard", "plus"
 TIERS = (LITE, STANDARD, PLUS)
-TARGET = {LITE: 2.5, STANDARD: 1.0, PLUS: 1.0}        # first word, median seconds (plan.md 2)
+TARGET = {LITE: 2.5, STANDARD: 1.0, PLUS: 1.0}        # first word, median seconds (docs/archive/plan-v1.md 2)
 PLUS_MIN_GB = 5.5                                     # "6 GB" laptop cards report about 5.9-6.0
 FIRST_SENTENCE_TOKENS = 14                            # "Sure, a black cat? Call her Pepper." is about 12
 LITE_THREADS = 4                                      # the Lite run plays a 4-core laptop

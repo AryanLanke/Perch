@@ -6,7 +6,7 @@
     python -m red nightly run      run it now (--force even with the user at the PC, --only unit,installer,
                                    --here to test this tree instead of a fresh origin/main)
 
-What a run does (plan.md section 3), each step logged to RED_HOME\\cache\\nightly\\<date>\\<step>.log:
+What a run does (docs/archive/plan-v1.md section 3), each step logged to RED_HOME\\cache\\nightly\\<date>\\<step>.log:
   unit             the full pytest suite (fakes only: no mic, speakers, windows or hotkeys)
   replay           tests/test_replay.py, the user's real sentences (once it exists)
   score            python -m red score: the Perch Score (once it exists; prints "Perch Score: 6.2/10")

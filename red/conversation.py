@@ -173,7 +173,7 @@ def dictation_window(title: str) -> bool:
     return any(w in title for w in DICTATION_WINDOWS)
 
 
-# Words that always mean the sentence is for Milo (plan.md 1, stage 2): "for me", "can you", a repeat or a
+# Words that always mean the sentence is for Milo (docs/archive/plan-v1.md 1, stage 2): "for me", "can you", a repeat or a
 # correction. 2026-11-14: "Could you write a code for me?" and "I said write a code for me..." were
 # dropped five times as dictation into the editor in front.
 _ASKS_RED = re.compile(

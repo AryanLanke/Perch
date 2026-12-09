@@ -1,4 +1,4 @@
-"""Speak while the model writes (plan.md task 6).
+"""Speak while the model writes (docs/archive/plan-v1.md task 6).
 
 A long answer used to be spoken only once the model had finished it: 6.6 s
 of waiting in the 23:37 test. Now the model's reply streams in
@@ -208,7 +208,7 @@ _DONE = object()
 
 
 def _said(text: str) -> None:
-    """events `said(text)`: this piece's audio has just started (plan.md 0.2)."""
+    """events `said(text)`: this piece's audio has just started (docs/archive/plan-v1.md 0.2)."""
     from . import events
     events.emit("said", text=text)
 

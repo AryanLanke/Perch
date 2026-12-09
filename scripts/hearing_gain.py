@@ -1,4 +1,4 @@
-"""Does a gain before Whisper help a quiet microphone? (A2e2, plan.md A2e step 7)
+"""Does a gain before Whisper help a quiet microphone? (A2e2, docs/archive/plan-v1.md A2e step 7)
 
     python scripts/hearing_gain.py --model large-v3-turbo --device cuda     (heavy: loads a Whisper)
     python scripts/hearing_gain.py --model small.en --device cpu --threads 4

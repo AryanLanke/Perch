@@ -1,4 +1,4 @@
-"""A Model Context Protocol server over stdio: `python -m red mcp` (plan.md W8 step 1).
+"""A Model Context Protocol server over stdio: `python -m red mcp` (docs/archive/plan-v1.md W8 step 1).
 
 Another app (an MCP client such as Claude Desktop) starts Milo as a child
 process and speaks JSON-RPC 2.0 with it: one JSON message per line on stdin,

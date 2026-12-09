@@ -1,4 +1,4 @@
-"""The MCP server over in-memory streams: no process, no network (plan.md W8 step 1)."""
+"""The MCP server over in-memory streams: no process, no network (docs/archive/plan-v1.md W8 step 1)."""
 
 import io
 import json

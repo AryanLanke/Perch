@@ -29,7 +29,7 @@ from typing import Callable
 from .audio import SAMPLE_RATE
 from .wakeword import MAX_CLIP_SECONDS, PROFILE_NAME, _words, match_score, phrase_key
 
-SAMPLES = 10              # "about 10 phrases" (plan.md task 8): words and voice
+SAMPLES = 10              # "about 10 phrases" (docs/archive/plan-v1.md task 8): words and voice
 MAX_ATTEMPTS = 15
 RECORD_SECONDS = 4.0
 END_SILENCE = 0.6

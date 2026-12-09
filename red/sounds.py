@@ -1,7 +1,7 @@
 """Reaction sounds: short vocal clips (a gasp, "kya!", a giggle, a yawn) for the companion.
 
 A sound pack is a folder `RED_HOME\\sounds\\<pack id>\\` with a `pack.toml` and short WAVs named
-`<kind>_<n>.wav`, with the kinds below (plan.md 0.2). `scripts/make_sounds.py` builds the packs
+`<kind>_<n>.wav`, with the kinds below (docs/archive/plan-v1.md 0.2). `scripts/make_sounds.py` builds the packs
 that Milo ships (jp-male-1, jp-male-2, jp-female-1, jp-female-2); a companion's `sounds` field
 (companion.toml) names the pack it uses.
 

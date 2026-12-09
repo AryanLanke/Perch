@@ -1,4 +1,4 @@
-"""The code plugin (plan.md B2): write, fix and explain code. Fake model and window; nothing is ever run."""
+"""The code plugin (docs/archive/plan-v1.md B2): write, fix and explain code. Fake model and window; nothing is ever run."""
 
 import json
 import os
@@ -94,7 +94,7 @@ def test_write_code_streams_into_the_window_and_says_one_line(code, folder, tmp_
     write = tool(code, "write_code", llm, ui)
     write.set_command("write me a script that says hi")
     reply = write.run(request="a script that says hi")
-    # Where it is, what it does, what to do next (plan.md 1, Act).
+    # Where it is, what it does, what to do next (docs/archive/plan-v1.md 1, Act).
     assert reply == ("Done, it's in the chat window and saved as says-hi.py in Documents, Milo Code. "
                      "It prints hi. Run it with Python, or tell me what to change.")
     assert "```" not in reply and "pathlib" not in reply                 # never read aloud

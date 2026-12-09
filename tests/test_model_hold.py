@@ -1,4 +1,4 @@
-"""red/light.py ModelHold (plan.md A2c2 step 3): the model leaves memory when nobody needs it, and comes
+"""red/light.py ModelHold (docs/archive/plan-v1.md A2c2 step 3): the model leaves memory when nobody needs it, and comes
 back on the wake. A fake clock, fake windows and fake VRAM: no Ollama, no real windows."""
 
 from __future__ import annotations

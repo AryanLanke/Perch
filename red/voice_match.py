@@ -1,4 +1,4 @@
-"""Answer only the owner: is this "Hey Milo" in your voice? (plan.md task 8)
+"""Answer only the owner: is this "Hey Milo" in your voice? (docs/archive/plan-v1.md task 8)
 
 `python -m red voice-setup` records "Hey Milo" 10 times. Besides the words
 (red/voice_setup.py), each recording is turned into a voice embedding: 512
@@ -39,7 +39,7 @@ MODEL = PinnedFiles(
     (Asset(MODEL_NAME, "357a834f702b80161e5b981182c038e18553c1f2ca752ed6cec2052365d4129b"),),
 )
 PROFILE_NAME = "owner_voice.json"
-# On Piper test voices (2026-11-09, progress.md 7.2) the owner's own clips scored
+# On Piper test voices (2026-11-09, docs/archive/progress.md 7.2) the owner's own clips scored
 # at least 0.61 (Joe) and 0.73 (Amy), other voices 0.20 and 0.32 on average: at 0.60
 # no owner clip was refused, no voice got in as Joe, and 6% got in as Amy. Real microphones will differ, so
 # voice-setup works out a threshold for you (see make_profile) and this is the fallback.

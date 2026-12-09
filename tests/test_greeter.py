@@ -1,4 +1,4 @@
-"""Hello, not briefings (plan.md A3): a fake clock and fake idle time, no Windows calls, no audio."""
+"""Hello, not briefings (docs/archive/plan-v1.md A3): a fake clock and fake idle time, no Windows calls, no audio."""
 
 import random
 from datetime import datetime, timedelta

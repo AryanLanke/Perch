@@ -1,4 +1,4 @@
-"""The one call's short tool lines (plan.md A2c3 step 7: a shorter fixed prompt).
+"""The one call's short tool lines (docs/archive/plan-v1.md A2c3 step 7: a shorter fixed prompt).
 
 The router's lines (`Router.tool_lines`: each tool's whole `description` and every argument's own
 description) were 15,200 of the one call's 24,500 characters on 2026-11-15, about 4,000 tokens. Every
@@ -86,7 +86,7 @@ BRIEF: dict[str, str] = {
     "write_code": "Write new code they ask for (a script, a function, a page) from their words; "
                   "language if named. A poem or message isn't code.",
     "open_in_coding_tool": "Open a coding tool, maybe with a project, file and line ('open Milo in Qoder', "
-                           "'plan.md in VS Code at line 40'). Always this for Qoder, Freebuff and Antigravity.",
+                           "'docs/archive/plan-v1.md in VS Code at line 40'). Always this for Qoder, Freebuff and Antigravity.",
     "tell_coding_agent": "Give a coding agent a task in their words ('tell Qoder to fix the tests in Milo').",
     "what_did_it_change": "Say what changed in a project since a coding agent's task.",
     "check_repos": "Check their Git repos against GitHub: unpushed, behind, uncommitted.",

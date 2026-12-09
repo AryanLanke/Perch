@@ -1,4 +1,4 @@
-"""Dictation (plan.md 1c, W7 step 3): hold a key, talk, and Milo types exactly what you said into the app
+"""Dictation (docs/archive/plan-v1.md 1c, W7 step 3): hold a key, talk, and Milo types exactly what you said into the app
 in front. Milo doesn't answer, and nothing leaves the PC.
 
 - **Hold** RED_DICTATION_HOTKEY (default Ctrl+Win) and talk; let go and the words are pasted.
@@ -11,7 +11,7 @@ go (a pause never ends it). Whisper writes it, `red/transcript.py` takes out the
 and Ctrl+V; the old clipboard is put back afterwards. If another window is in front by then, nothing
 is pasted anywhere ("I didn't type it: the window changed").
 
-Safety, as plan.md 1c says: the user's own words, pasted and never run, no model rewriting them, and the
+Safety, as docs/archive/plan-v1.md 1c says: the user's own words, pasted and never run, no model rewriting them, and the
 only key press is the fixed Ctrl+V. The wake word is paused while you dictate, so "Milo, ..." in what you
 say never wakes Milo.
 

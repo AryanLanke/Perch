@@ -49,7 +49,7 @@ def test_the_shutdown_question_routes_to_shutdown(router):
     assert route.destructive
 
 
-# --- the conversation as context (plan.md task 6) ----------------------------------
+# --- the conversation as context (docs/archive/plan-v1.md task 6) ----------------------------------
 
 PUNISHER_TALK = ("User: Do you know Punisher web series?\n"
                  "Milo: Yes, it's the Marvel Netflix series about Frank Castle, the Punisher.")

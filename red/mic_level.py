@@ -1,4 +1,4 @@
-"""Telling the user when their microphone is too quiet (A2e2, plan.md A2e step 7).
+"""Telling the user when their microphone is too quiet (A2e2, docs/archive/plan-v1.md A2e step 7).
 
 On this PC the user's words reach Milo at a peak of about 0.05-0.09 (red.log), and the wake check's
 VAD skips speech it finds too faint (505 skips in three days, a third of them at 0.04-0.08, where the

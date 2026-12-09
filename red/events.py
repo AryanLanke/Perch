@@ -1,4 +1,4 @@
-"""A tiny in-process event bus (plan.md 0.2), so the companion can follow what Milo hears and says.
+"""A tiny in-process event bus (docs/archive/plan-v1.md 0.2), so the companion can follow what Milo hears and says.
 
     from red import events
     events.on("said", lambda text: bubble.reveal(text))

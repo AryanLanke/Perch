@@ -1,10 +1,10 @@
-"""Ask when unsure (plan.md 4b step 6, part A2e): never silently wrong.
+"""Ask when unsure (docs/archive/plan-v1.md 4b step 6, part A2e): never silently wrong.
 
 Whisper gives each word a probability (`Transcriber.hear`). When a word that changes the meaning is
 unsure, Milo asks "Did you say 'date'?" instead of answering the wrong sentence. The answer settles it:
 "yes" keeps the sentence, "no, tell" (or just "tell") puts the right word in, anything longer is
 taken as the sentence said again, and a plain "no" asks for it once more. Each settled question is
-a training label (heard, meant) for the ears (plan.md 4b), kept on this PC only.
+a training label (heard, meant) for the ears (docs/archive/plan-v1.md 4b), kept on this PC only.
 
 Only words that matter are asked about: not "the", "a", "um", nor the wake words, which the wake
 stage already checked. Negations ("don't", "not", "no") always matter: they flip the sentence.
@@ -257,7 +257,7 @@ def settle(d: Doubt, answer: str) -> tuple[str, str | None]:
 
 
 def keep_label(path: Path, heard: str, meant: str, word: str, probability: float) -> None:
-    """One training label for the ears (plan.md 4b step 1): text only, never the audio. This PC only."""
+    """One training label for the ears (docs/archive/plan-v1.md 4b step 1): text only, never the audio. This PC only."""
     if heard == meant:
         return
     try:

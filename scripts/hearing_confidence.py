@@ -1,4 +1,4 @@
-"""How well "ask when unsure" (red/unsure.py) catches what Whisper got wrong (A2e, plan.md 4b step 6).
+"""How well "ask when unsure" (red/unsure.py) catches what Whisper got wrong (A2e, docs/archive/plan-v1.md 4b step 6).
 
     python scripts/hearing_confidence.py --model large-v3-turbo --device cuda     (heavy: loads a Whisper)
     python scripts/hearing_confidence.py --summary [file]                          (light)

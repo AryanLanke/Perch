@@ -1,4 +1,4 @@
-"""Idle life and temper (plan.md 0.1 items 4 and 5): the companion is a little alive when you leave it alone.
+"""Idle life and temper (docs/archive/plan-v1.md 0.1 items 4 and 5): the companion is a little alive when you leave it alone.
 
 While you're at the PC (keyboard or mouse input in the last 10 minutes) and nothing important is on
 (no full-screen app, no game, no call, no turn in progress), `IdleLife.tick()` now and then fires:

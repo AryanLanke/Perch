@@ -1,4 +1,4 @@
-"""The chat window (plan.md A4): type to Milo, and see code, drafts and tool results.
+"""The chat window (docs/archive/plan-v1.md A4): type to Milo, and see code, drafts and tool results.
 
 Open it with Ctrl+Alt+Space (RED_CHAT_HOTKEY) or by saying "open chat". It
 holds one conversation with the voice loop: what you say aloud and what you

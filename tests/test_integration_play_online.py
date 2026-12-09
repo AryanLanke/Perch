@@ -47,7 +47,7 @@ CASES = [
      query_has("podcast")),
     ("Can you just open a podcast for me from this screen? I don't wanna watch this song. "
      "A podcast that will make my loneliness go away.", "play_online", query_has("podcast")),
-    # Songs and artists go online too (plan.md task 3, second plan).
+    # Songs and artists go online too (docs/archive/plan-v1.md task 3, second plan).
     ("play Believer", "play_online", query_has("believer")),
     ("play some Arijit Singh", "play_online", query_has("arijit")),
     ("play daft punk", "play_online", query_has("daft punk")),

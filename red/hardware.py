@@ -1,6 +1,6 @@
 """What this PC can run: GPU memory and RAM, and the model that fits.
 
-`python -m red setup` uses this to pick a starting model (plan.md task 4):
+`python -m red setup` uses this to pick a starting model (docs/archive/plan-v1.md task 4):
 
 | PC                            | Model                 | Whisper                          |
 |-------------------------------|-----------------------|----------------------------------|
@@ -17,7 +17,7 @@ the 4B model's 2.9 GB it only fits from 6 GB up. On the GPU it is given back wit
 
 No GPU means Qwen2.5 3B, not Qwen3.5: with Ollama 0.40.11, Qwen3.5 can't
 reuse the cached router prompt, so on a CPU it re-reads about 3,500 tokens
-for every command. Measured on a Ryzen 7 7735HS (2026-11-09, progress.md
+for every command. Measured on a Ryzen 7 7735HS (2026-11-09, docs/archive/progress.md
 5): Qwen2.5 3B routes in 1.4 s, Qwen3.5 2B in 3.3 s, Qwen3.5 4B in 8.3 s.
 A GPU with less than 3.5 GB (most integrated graphics) counts as no GPU.
 

@@ -1,4 +1,4 @@
-"""Milo's own voice kept out of the wake check while it talks (A2e2, plan.md A2e step 5).
+"""Milo's own voice kept out of the wake check while it talks (A2e2, docs/archive/plan-v1.md A2e step 5).
 
 While Milo speaks, the wake word still listens, so "Hey Milo" can cut in. But the microphone also hears
 Milo's own reply through the speakers (red.log, 2026-11-15: the wake check transcribed Asha's lines,

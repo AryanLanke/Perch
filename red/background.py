@@ -135,7 +135,7 @@ MAX_RESTARTS_PER_HOUR = 3
 
 
 class Watchdog:
-    """Starts Milo again after a crash (plan.md task 2.4).
+    """Starts Milo again after a crash (docs/archive/plan-v1.md task 2.4).
 
     A crash leaves red.pid behind with no process; `python -m red stop` deletes the file, so a
     Milo you stopped on purpose stays stopped. At most MAX_RESTARTS_PER_HOUR, so a Milo that

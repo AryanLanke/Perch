@@ -1,4 +1,4 @@
-"""scripts/heavy.py: one heavy session at a time (plan.md "How a session works")."""
+"""scripts/heavy.py: one heavy session at a time (docs/archive/plan-v1.md "How a session works")."""
 
 from __future__ import annotations
 

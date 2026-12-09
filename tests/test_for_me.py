@@ -1,4 +1,4 @@
-"""Who a sentence is for (plan.md 1, stage 2): "for me", "can you", a name or "I said..." always reach Milo,
+"""Who a sentence is for (docs/archive/plan-v1.md 1, stage 2): "for me", "can you", a name or "I said..." always reach Milo,
 and a sentence that only sounds like dictation gets "For me?" instead of being dropped. Fakes only."""
 
 import json
@@ -12,7 +12,7 @@ from red.config import load_settings
 from test_conversation_loop import Script, conv_app
 from test_voice_app import world  # noqa: F401  (a fixture)
 
-VSCODE = "plan.md - red - visual studio code code.exe"
+VSCODE = "docs/archive/plan-v1.md - red - visual studio code code.exe"
 
 # The requests dropped as dictation on 2026-11-14 (red.log 08:27-08:38), word for word.
 DROPPED = [

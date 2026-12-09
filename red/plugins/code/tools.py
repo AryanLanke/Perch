@@ -1,4 +1,4 @@
-"""Write, explain and fix code (plan.md B2).
+"""Write, explain and fix code (docs/archive/plan-v1.md B2).
 
 - write_code: Milo writes the code into the chat window as it's generated, and
   says one line out loud ("Here you go, it's in the chat window") with what
@@ -6,7 +6,7 @@
 - explain_code / fix_code: the code on the clipboard (the default) or a file
   you name. A fix goes into the chat window; the file itself is never changed.
 
-Milo never runs code, including the code it writes (plan.md Rules). Python is
+Milo never runs code, including the code it writes (docs/archive/plan-v1.md Rules). Python is
 checked with compile(), which only parses it, so Milo can say honestly when it
 wrote something broken. Without a chat window (typed mode, overlay off), the
 code is saved as a new file in Documents\\Red Code, never over an old one.
@@ -311,7 +311,7 @@ class WriteCode(_CodeTool):
         problem = syntax_problem(result["code"], result["language"])
         note = f" (It doesn't parse yet, {problem}. Say \"fix this\" after copying it.)" if problem else ""
         code_block = fenced(result["language"], result["code"])
-        # What it did and where it is (plan.md 1, Act): always a file too, so the code has a real place.
+        # What it did and where it is (docs/archive/plan-v1.md 1, Act): always a file too, so the code has a real place.
         try:
             path = self.save(result, file_name_for(said, result["language"]))
         except ToolError:

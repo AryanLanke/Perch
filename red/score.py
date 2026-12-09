@@ -1,4 +1,4 @@
-"""The Perch Score (plan.md 2): the ship measures turned into one 0-10 number.
+"""The Perch Score (docs/archive/plan-v1.md 2): the ship measures turned into one 0-10 number.
 
     python -m red score                 # replay without a model, plus 10 real-model lines (more when away)
     python -m red score --offline       # no model at all
@@ -72,7 +72,7 @@ class Measure:
 
 
 def measures() -> list[Measure]:
-    """The table in plan.md section 2, in order."""
+    """The table in docs/archive/plan-v1.md section 2, in order."""
     return [
         Measure("first_word", "First word after you stop (chit-chat), Standard tier", "<= 1.0 s median",
                 "max", 1.0, "s", "A2"),

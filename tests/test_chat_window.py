@@ -1,4 +1,4 @@
-"""The chat window (plan.md A4): offscreen Qt, fake router and tools, no keyboard hook, no audio."""
+"""The chat window (docs/archive/plan-v1.md A4): offscreen Qt, fake router and tools, no keyboard hook, no audio."""
 
 import json
 import os

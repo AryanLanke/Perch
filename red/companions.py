@@ -1,4 +1,4 @@
-"""Companion packs: who Milo is, and who else can be there instead (plan.md 0.2).
+"""Companion packs: who Milo is, and who else can be there instead (docs/archive/plan-v1.md 0.2).
 
 A companion is data, not code: a folder `companions/<id>/` with `companion.toml` (name, wake
 names, voice, look, humour, chattiness, temper, likes, idle switches) and `persona.md` (who they

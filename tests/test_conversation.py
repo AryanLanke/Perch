@@ -297,7 +297,7 @@ def test_describe_screen_with_nothing_to_see(tmp_path):
         tool.run()
 
 
-# --- a model that can see gets the screenshot too (plan.md task 4) --------------------
+# --- a model that can see gets the screenshot too (docs/archive/plan-v1.md task 4) --------------------
 
 class SeeingLLM(AnswerLLM):
     vision = True

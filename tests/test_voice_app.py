@@ -783,7 +783,7 @@ def test_filler_in_a_follow_up_just_ends(world, monkeypatch):
     assert world["start"].calls == []
 
 
-# --- after an answer, ask if they want more (plan.md task 2a) -------------------------
+# --- after an answer, ask if they want more (docs/archive/plan-v1.md task 2a) -------------------------
 
 class FakeAnswer(Tool):
     """Stands in for answer: says a fact (or a question back, or fails)."""
@@ -896,7 +896,7 @@ def test_a_broken_allowlist_still_gives_a_vocabulary(world):
     assert "Hey Copilot" in cli.vocabulary(load_settings(home))
 
 
-# --- speak while the model writes; "Hey Milo" cuts in (plan.md task 6) -----------------
+# --- speak while the model writes; "Hey Milo" cuts in (docs/archive/plan-v1.md task 6) -----------------
 
 class StreamingLLM:
     """Writes {"answer": "..."} a few characters at a time, and can wait for Milo to speak."""
@@ -992,7 +992,7 @@ def test_interrupt_does_nothing_when_red_isnt_talking(world):
     assert app._interrupted is False and not speaker.stopped
 
 
-# --- several commands in one sentence (plan.md task 9) ----------------------------------
+# --- several commands in one sentence (docs/archive/plan-v1.md task 9) ----------------------------------
 
 def test_two_commands_run_in_order_and_are_said_together(world):
     world["llm"].replies["check my repos"] = {"tool": "check_repos", "args": {}}
@@ -1112,7 +1112,7 @@ def test_fillers_and_self_corrections_are_cleaned_before_anything_runs(world):
     assert speaker.said == ["Opening Downloads."]
 
 
-# --- ask when unsure (red/unsure.py, plan.md 4b step 6) ------------------------------------------
+# --- ask when unsure (red/unsure.py, docs/archive/plan-v1.md 4b step 6) ------------------------------------------
 
 class HearingTranscriber(FakeTranscriber):
     """A transcriber with hear(): each text may be a red.unsure.Heard with word probabilities."""
@@ -1188,7 +1188,7 @@ def test_ask_when_unsure_off_never_asks(world, monkeypatch):
     assert speaker.said == ["Which folder is that?"]
 
 
-# --- hearing in context (A2e2, plan.md A2e step 6) ------------------------------------------
+# --- hearing in context (A2e2, docs/archive/plan-v1.md A2e step 6) ------------------------------------------
 
 def test_the_question_red_asked_helps_whisper_hear_the_answer(world):
     ears = HearingTranscriber(misheard_uploads(), "Downloads.")
@@ -1224,7 +1224,7 @@ def test_a_transcriber_without_hear_gets_the_context_too(world):
     assert app.voice.transcriber.contexts == [None, "Opening Downloads."]
 
 
-# --- the microphone level (A2e2, plan.md A2e step 7) ---------------------------------------
+# --- the microphone level (A2e2, docs/archive/plan-v1.md A2e step 7) ---------------------------------------
 
 def test_a_quiet_microphone_is_mentioned_once_after_a_reply(world):
     from red import mic_level

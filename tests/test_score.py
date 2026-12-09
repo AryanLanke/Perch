@@ -1,4 +1,4 @@
-"""The Perch Score (red/score.py, plan.md 2): points per measure, the report, and a run with fakes."""
+"""The Perch Score (red/score.py, docs/archive/plan-v1.md 2): points per measure, the report, and a run with fakes."""
 
 import json
 

@@ -1,6 +1,6 @@
 """play_local: music from the user's own Music folder, opened with the default player.
 
-Rules (plan.md 0.1 item 4 and 0.3 lane 2 task 7):
+Rules (docs/archive/plan-v1.md 0.1 item 4 and 0.3 lane 2 task 7):
 - Only files under the Music folder (Windows' Known Folder, never a path the model wrote), with an
   audio extension, found by scanning that folder. The model's words are only a search key against the
   names of files and folders that were really found; a path in them is never opened.

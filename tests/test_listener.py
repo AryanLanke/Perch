@@ -328,7 +328,7 @@ def test_detector_load_errors_surface_in_start(tmp_path):
         lst.start()
 
 
-# --- cutting in while Milo talks (plan.md task 6) ----------------------------------------
+# --- cutting in while Milo talks (docs/archive/plan-v1.md task 6) ----------------------------------------
 
 def test_hotkey_while_red_talks_interrupts(listener_factory):
     release = threading.Event()

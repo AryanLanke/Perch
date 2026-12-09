@@ -1,6 +1,6 @@
-"""Milo at the desk with your coding tools (plan.md B3.1).
+"""Milo at the desk with your coding tools (docs/archive/plan-v1.md B3.1).
 
-- open_in_coding_tool: "open Milo in Qoder", "open Freebuff", "open plan.md in
+- open_in_coding_tool: "open Milo in Qoder", "open Freebuff", "open docs/archive/plan-v1.md in
   VS Code at line 40". Project names come from repos.toml and files must
   exist inside them; only those paths reach the tool's command line (a list
   of arguments, never a shell), never model text.
@@ -224,7 +224,7 @@ class OpenInCodingTool(_CodingTool):
     name = "open_in_coding_tool"
     description = ("Open a coding tool, optionally with one of the user's projects or a file at a "
                    "line: 'open Qoder', 'open Freebuff', 'open Antigravity', 'open Milo in Qoder', "
-                   "'open plan.md in VS Code at line 40'. Always this, not open_app, for Qoder, "
+                   "'open docs/archive/plan-v1.md in VS Code at line 40'. Always this, not open_app, for Qoder, "
                    "Freebuff and Antigravity, and for VS Code with a project or file.")
     args_schema = {
         "type": "object",

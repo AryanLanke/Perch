@@ -1,4 +1,4 @@
-"""Long-term memory (plan.md A2): the profile, facts, the name, the tools and the learner. FakeLLM only."""
+"""Long-term memory (docs/archive/plan-v1.md A2): the profile, facts, the name, the tools and the learner. FakeLLM only."""
 
 import json
 from datetime import datetime

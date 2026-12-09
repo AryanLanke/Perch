@@ -1,4 +1,4 @@
-"""Replay: every real sentence the user said to Milo, labelled once (plan.md 3, part A1).
+"""Replay: every real sentence the user said to Milo, labelled once (docs/archive/plan-v1.md 3, part A1).
 
 The lines live in tests/replay/*.toml (see the header of commands.toml for the fields). Two ways to play
 them, both through the real turn loop (`VoiceApp._exchange`, via red/sim/harness.py's SimWorld):
@@ -28,7 +28,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 REPLAY_DIR = Path(__file__).resolve().parents[1] / "tests" / "replay"
-EDITOR_TITLE = "plan.md - red - visual studio code code.exe"     # the window in front while replaying
+EDITOR_TITLE = "docs/archive/plan-v1.md - red - visual studio code code.exe"     # the window in front while replaying
 DESKTOP_TITLE = "program manager explorer.exe"                   # nothing in front (the real-model replay)
 KINDS = ("talk", "noise", "zip")
 

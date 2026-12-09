@@ -1,5 +1,5 @@
 # Real sentences that never reached the command log: red.log on 2026-11-14 shows them dropped as
-# dictation into the editor in front (plan.md A1). Same fields as commands.toml.
+# dictation into the editor in front (docs/archive/plan-v1.md A1). Same fields as commands.toml.
 
 [[line]]
 said = "Could you write a code for me?"

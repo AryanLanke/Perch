@@ -563,7 +563,7 @@ def desktop_in_front(foreground: Window | None, windows: list[Window]) -> bool:
 
 
 # --------------------------------------------------------------------------
-# What's in front: foreground_app() (plan.md B4)
+# What's in front: foreground_app() (docs/archive/plan-v1.md B4)
 # --------------------------------------------------------------------------
 # Who uses it: the body hides for a game or full screen, the model is unloaded for a game (A2c),
 # habits and proactive chat wait out calls and serious work (1a), hands treat a terminal as

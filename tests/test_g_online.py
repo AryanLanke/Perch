@@ -255,7 +255,7 @@ def test_live_sources():
     assert News().run(topic="technology").startswith("Here are the latest headlines")
 
 
-# --- finding the article, and comparisons (plan.md task 2c) ---------------------------
+# --- finding the article, and comparisons (docs/archive/plan-v1.md task 2c) ---------------------------
 
 class Wiki:
     """Wikipedia by query: the title search, the full-text search and page summaries."""

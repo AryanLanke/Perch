@@ -10,7 +10,7 @@ from red.tools.window import AppWindows
 from red.windows import Window
 from fakes import FakeAsk
 
-CODE = Window(11, 100, "code.exe", "plan.md - red - Visual Studio Code")
+CODE = Window(11, 100, "code.exe", "docs/archive/plan-v1.md - red - Visual Studio Code")
 CHROME = Window(21, 200, "chrome.exe", "YouTube - Google Chrome")
 TERMINAL = Window(31, 300, "windowsterminal.exe", "PowerShell")
 RUN = Window(41, 400, "explorer.exe", "Run", cls="#32770")

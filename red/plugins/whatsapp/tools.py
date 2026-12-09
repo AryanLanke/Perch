@@ -1,4 +1,4 @@
-"""Message someone on WhatsApp Desktop (plan.md B3.3).
+"""Message someone on WhatsApp Desktop (docs/archive/plan-v1.md B3.3).
 
 Numbers come from a [phones] table in contacts.toml:
 

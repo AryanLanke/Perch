@@ -9,7 +9,7 @@ every claim against what actually ships before anything is public.
 SourceForge hosts only open-source projects, and GitHub Pages (the website) is free only for public repos.
 Checked on 2026-11-14: a search of all 351 commits for GitHub, Google, OpenAI, Slack and Kaggle tokens and
 private keys found nothing, and `.env`, the Google token and the Kaggle key live outside the repo (`.gitignore`
-blocks them too). Making it public also publishes the whole history, including plan.md and docs/plan-history.md.
+blocks them too). Making it public also publishes the whole history, including the plans in docs/archive/.
 GitHub: Settings → General → Danger Zone → Change visibility → Public.
 
 ## The texts every form reuses

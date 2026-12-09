@@ -1,4 +1,4 @@
-"""Does hearing in context help, and is the prompt ever read back? (A2e2, plan.md A2e step 6)
+"""Does hearing in context help, and is the prompt ever read back? (A2e2, docs/archive/plan-v1.md A2e step 6)
 
     python scripts/hearing_context.py render                                  (Kokoro; the context clips)
     python scripts/hearing_context.py run --model large-v3-turbo --device cuda   (heavy: loads a Whisper)

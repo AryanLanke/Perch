@@ -1,4 +1,4 @@
-"""Sign-in tokens and app passwords, encrypted for this Windows user (plan.md B3).
+"""Sign-in tokens and app passwords, encrypted for this Windows user (docs/archive/plan-v1.md B3).
 
 Windows DPAPI (`CryptProtectData` in crypt32, a signed system API, through
 ctypes) encrypts each secret so only this user on this PC can read it back.

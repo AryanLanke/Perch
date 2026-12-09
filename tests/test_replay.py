@@ -1,4 +1,4 @@
-"""Replay (plan.md 3): every real sentence the user said to Milo, labelled once in tests/replay/*.toml, played
+"""Replay (docs/archive/plan-v1.md 3): every real sentence the user said to Milo, labelled once in tests/replay/*.toml, played
 through the real turn loop with no model. A part can't merge unless this passes."""
 
 import json

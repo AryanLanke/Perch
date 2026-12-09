@@ -1,4 +1,4 @@
-"""Hello, not briefings (plan.md A3).
+"""Hello, not briefings (docs/archive/plan-v1.md A3).
 
 Milo says hello like a friend at the desk would: at the start of your day (when
 Milo starts, or when you're back at the PC on a new day) and when you're back

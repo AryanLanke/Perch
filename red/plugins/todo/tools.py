@@ -1,4 +1,4 @@
-"""To-dos and "what did I do today?" (plan.md B4). Only when asked, never spoken unasked.
+"""To-dos and "what did I do today?" (docs/archive/plan-v1.md B4). Only when asked, never spoken unasked.
 
 The list is RED_HOME\\memory\\todo.json (never in git). The recap is counted from
 logs\\commands.jsonl, today's commits in the repos.toml repos (read-only git

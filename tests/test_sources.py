@@ -269,7 +269,7 @@ class FakeStream:
 
 
 def test_look_up_says_nothing_while_the_web_answers_quickly(searx_on):
-    # plan.md A2: no stock "I'm searching" line; a quick search just answers.
+    # docs/archive/plan-v1.md A2: no stock "I'm searching" line; a quick search just answers.
     from red.speech import speaking_to
     opener = FakeOpener({**wiki_routes(), f"{LOCAL}/search": HF_SEARX})
     stream = FakeStream()

@@ -1,4 +1,4 @@
-"""The Day 2 voice bake-off (plan.md 1e): Kokoro against the expressive open voice models.
+"""The Day 2 voice bake-off (docs/archive/plan-v1.md 1e): Kokoro against the expressive open voice models.
 
     python scripts/voice_bakeoff.py check                 licence, size and "runs under Smart App Control" for each
     python scripts/voice_bakeoff.py fetch chatterbox-turbo  download a runnable candidate (pinned, SHA-256 checked)
@@ -541,7 +541,7 @@ pre {{ white-space:pre-wrap; color:var(--muted); font-size:13px; }}
 </style></head><body>
 <h1>Voice bake-off</h1>
 <p>Listen across a row: the same line in each engine, in that companion's voice. Does the clone sound like the
-Kokoro voice? Do the laughs, chuckles and sighs sound real? Write your picks under Day 3 in plan.md, or tell Red.</p>
+Kokoro voice? Do the laughs, chuckles and sighs sound real? Write your picks under Day 3 in docs/archive/plan-v1.md, or tell Red.</p>
 {''.join(rows)}
 <h2>The numbers</h2><pre>{esc(summary)}</pre>
 </body></html>

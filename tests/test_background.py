@@ -112,7 +112,7 @@ def test_hotkey_main_routes_to_the_watcher(tmp_path, monkeypatch, capsys):
     assert "turned off" in capsys.readouterr().out
 
 
-# --- the watchdog: a crashed Milo comes back (plan.md task 2.4) ----------------
+# --- the watchdog: a crashed Milo comes back (docs/archive/plan-v1.md task 2.4) ----------------
 
 def crashed(tmp_path, pid=111):
     bg.pid_file(tmp_path).parent.mkdir(parents=True, exist_ok=True)

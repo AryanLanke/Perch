@@ -1,4 +1,4 @@
-"""Red's own voice out of the wake check, measured in software (A2e2, plan.md A2e step 5).
+"""Red's own voice out of the wake check, measured in software (A2e2, docs/archive/plan-v1.md A2e step 5).
 
     python scripts/echo_check.py                 (light: the VAD only; counts clips that would go to Whisper)
     python scripts/echo_check.py --whisper       (heavier: base.en on 4 threads, counts real wakes)

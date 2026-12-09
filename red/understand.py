@@ -1,4 +1,4 @@
-"""One call: the model either talks or picks a tool, in one streamed reply (plan.md §1 stage 4, A2).
+"""One call: the model either talks or picks a tool, in one streamed reply (docs/archive/plan-v1.md §1 stage 4, A2).
 
 Before, a sentence that might be a command went to the router (one model call with its own
 4,100-token prompt), and when that said "none", to the chat (a second call, another prompt).

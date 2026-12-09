@@ -1,4 +1,4 @@
-"""Let go of everything before Windows shuts down or restarts (plan.md A2h step 1).
+"""Let go of everything before Windows shuts down or restarts (docs/archive/plan-v1.md A2h step 1).
 
 2026-11-15 03:24: Milo ran `shutdown /s /t 0` while it held the GPU (the model and Whisper's CUDA), and
 Windows crashed during the shutdown (bugcheck 0x3B). An app can't bugcheck Windows by itself, but there

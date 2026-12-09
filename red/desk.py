@@ -1,4 +1,4 @@
-"""Small desktop actions the app plugins share (plan.md B3): front an app's window,
+"""Small desktop actions the app plugins share (docs/archive/plan-v1.md B3): front an app's window,
 check which app is in front, put text on the clipboard, press a key combination.
 
 All are signed user32 calls through ctypes. Keys are pressed only from fixed

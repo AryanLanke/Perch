@@ -3,7 +3,7 @@
 The packs land in RED_HOME\\sounds\\<pack id>\\ (never in git: they are build output), each with a
 pack.toml that carries the licence, the source and the credit line of every clip.
 
-Where the sounds come from (the user's order, plan.md night 2, lane sounds):
+Where the sounds come from (the user's order, docs/archive/plan-v1.md night 2, lane sounds):
   1. Real recorded clips from Freesound.org under CC0 or CC-BY (never NonCommercial), listed in
      sounds/sources.toml: page URL, author, licence, SHA-256 of the file, and the trim points. This
      script downloads each file, checks its SHA-256 and its licence, trims it, evens out the loudness,

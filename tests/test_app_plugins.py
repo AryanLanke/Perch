@@ -1,4 +1,4 @@
-"""Spotify, WhatsApp and Discord plugins (plan.md B3.2-4): fake desk, no app opens, no key is pressed."""
+"""Spotify, WhatsApp and Discord plugins (docs/archive/plan-v1.md B3.2-4): fake desk, no app opens, no key is pressed."""
 
 import sys
 from types import SimpleNamespace

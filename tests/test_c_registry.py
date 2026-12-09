@@ -21,7 +21,7 @@ def test_track_c_tools_registered():
 
 
 def test_there_is_no_local_music_player():
-    # Every "play ..." goes online (plan.md task 3, second plan).
+    # Every "play ..." goes online (docs/archive/plan-v1.md task 3, second plan).
     assert "play_music" not in default_registry()
 
 

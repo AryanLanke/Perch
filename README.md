@@ -2,7 +2,7 @@
 
 A local companion for your Windows laptop: a friend with a personality who lives on your PC, remembers you, and does your work. Say "Hey Milo" or press a shortcut, and Milo listens, talks back, and gets things done. Perch runs entirely on your machine: no cloud model, no subscription, and its core features work offline.
 
-> **Status: v0.1 in progress.** Milo takes spoken and typed commands, runs them, asks before anything risky, answers out loud, and shows a small status window. Developers can follow along in [progress.md](progress.md).
+> **Status: v0.1 in progress.** Milo takes spoken and typed commands, runs them, asks before anything risky, answers out loud, and shows a small status window. Developers can follow along in [progress.md](docs/archive/progress.md).
 
 ---
 
@@ -303,7 +303,7 @@ Disk space, roughly: Python packages 2 to 3 GB, Ollama 2.1 GB, the model 2 to 7 
 
 ## Contributing
 
-- [progress.md](progress.md) has the plan, the architecture, the decisions, and what's being built now.
+- [progress.md](docs/archive/progress.md) has the plan, the architecture, the decisions, and what's being built now.
 - [AGENTS.md](AGENTS.md) has developer commands and how the code fits together.
 
 Run the tests:

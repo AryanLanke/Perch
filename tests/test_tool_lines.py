@@ -1,4 +1,4 @@
-"""The one call's short tool lines (red/tool_lines.py, plan.md A2c3 step 7)."""
+"""The one call's short tool lines (red/tool_lines.py, docs/archive/plan-v1.md A2c3 step 7)."""
 
 from __future__ import annotations
 

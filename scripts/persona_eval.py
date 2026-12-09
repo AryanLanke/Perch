@@ -5,7 +5,7 @@
     python scripts\\persona_eval.py --port 59678 --level friendly --json out.json
 
 Runs each companion through the real `Chat.reply()` path (a recording stream instead of a speaker) and
-measures what night 2's personality lane promised (plan.md 0.3, lane-personality.md):
+measures what night 2's personality lane promised (docs/archive/plan-v1.md 0.3, lane-personality.md):
 
 - **distinct**: the local model reads the replies without names and guesses who said each one, from a
   short description of the three characters. Target 80% or better (chance is about 33%). A second,

@@ -1,4 +1,4 @@
-"""The companion menu's back end (plan.md 0.3 lane 2 task 8): plain functions around the existing tools.
+"""The companion menu's back end (docs/archive/plan-v1.md 0.3 lane 2 task 8): plain functions around the existing tools.
 
     from red import actions
     actions.remind("call mom", "in 20 minutes")      # or "at 3 pm", "tomorrow 9am", "15:30", or a datetime

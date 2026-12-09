@@ -1,4 +1,4 @@
-"""Light on the PC (plan.md 1g, A2c and A2c2): what Milo does while it runs so the PC stays fast.
+"""Light on the PC (docs/archive/plan-v1.md 1g, A2c and A2c2): what Milo does while it runs so the PC stays fast.
 
 Two things, on one Watch thread: the model runner's copy of the model file goes back to Windows after
 a load (`RunnerTrim`), and the model itself leaves memory when nobody needs it and comes back on the
@@ -140,7 +140,7 @@ KEEP_DEFAULT_GPU = "15m"       # Standard and Plus
 KEEP_DEFAULT_CPU = "5m"        # Lite: the model is in RAM there, which every app wants
 TALKING_GRACE_SECONDS = 45.0   # "only while talking": the memory learner reads the chat 20 s after it
 BUSY_GRACE_SECONDS = 2.0       # a game in front unloads only this long after the last words (plus
-                               # one tick: within 10 s, plan.md 1g)
+                               # one tick: within 10 s, docs/archive/plan-v1.md 1g)
 OTHER_GPU_MIN = 1 << 30        # another program with this much VRAM wants the graphics card
 NOT_GPU_APPS = frozenset({"dwm.exe"})   # Windows' compositor always holds some
 BUSY_KINDS = frozenset({"game", "full_screen"})

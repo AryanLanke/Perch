@@ -251,7 +251,7 @@ def test_counts_whisper_time():
     assert det.last_text == "Hey Milo."
 
 
-# Every burst that never reaches Whisper says why in red.log (plan.md task 1.2).
+# Every burst that never reaches Whisper says why in red.log (docs/archive/plan-v1.md task 1.2).
 
 def skips(caplog):
     return [r.getMessage() for r in caplog.records if r.getMessage().startswith("Wake skip:")]
@@ -298,7 +298,7 @@ def test_a_quiet_clip_is_made_louder_before_whisper():
     assert heard and heard[0] >= 0.29                       # TARGET_PEAK 0.3, from 0.05
 
 
-# "Hey Milo, open YouTube" in one breath: the command is kept (plan.md task 1.3).
+# "Hey Milo, open YouTube" in one breath: the command is kept (docs/archive/plan-v1.md task 1.3).
 
 @pytest.mark.parametrize("heard, command", [
     ("Hey Milo, open YouTube.", "open YouTube."),

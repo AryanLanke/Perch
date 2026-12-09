@@ -1,4 +1,4 @@
-"""The optional Google sign-in for mail, calendar and contacts (plan.md task 7).
+"""The optional Google sign-in for mail, calendar and contacts (docs/archive/plan-v1.md task 7).
 
 `python -m red google-login` runs Google's sign-in for installed apps once:
 your browser opens Google's page, you approve, and Google sends the answer

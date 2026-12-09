@@ -8,7 +8,7 @@ from red.tools.base import ToolError
 from red.tools.window import AppWindows, WindowTool
 from red.windows import Window
 
-CODE = Window(11, 100, "code.exe", "plan.md - red - Visual Studio Code")
+CODE = Window(11, 100, "code.exe", "docs/archive/plan-v1.md - red - Visual Studio Code")
 CODE2 = Window(12, 100, "code.exe", "notes.md - Visual Studio Code")
 CHROME = Window(21, 200, "chrome.exe", "YouTube - Google Chrome")
 NOTEPAD = Window(31, 300, "notepad.exe", "Untitled - Notepad")

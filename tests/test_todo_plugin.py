@@ -1,4 +1,4 @@
-"""The todo plugin (plan.md B4). The list and logs live in tmp folders, never the user's."""
+"""The todo plugin (docs/archive/plan-v1.md B4). The list and logs live in tmp folders, never the user's."""
 
 import json
 import sys

@@ -563,7 +563,7 @@ class GeneralSettingsPage(QWidget):
 
 
 class PluginsPage(QWidget):
-    """Every plugin, on or off (plan.md B1). Reads plugin.toml only: no plugin code runs here."""
+    """Every plugin, on or off (docs/archive/plan-v1.md B1). Reads plugin.toml only: no plugin code runs here."""
 
     def __init__(self, settings: Settings, *, discover=None, parent=None):
         super().__init__(parent)
@@ -632,7 +632,7 @@ class PluginsPage(QWidget):
 
 
 class MemoryPage(QWidget):
-    """Everything Perch remembers about you: see it, edit it, delete it (plan.md A2)."""
+    """Everything Perch remembers about you: see it, edit it, delete it (docs/archive/plan-v1.md A2)."""
 
     def __init__(self, settings: Settings, *, memory=None, parent=None):
         super().__init__(parent)

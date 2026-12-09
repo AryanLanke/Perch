@@ -424,7 +424,7 @@ class LookUp(_UsesLLM):
         stream = _speech.current()
         if gather is not None and gather.asking and stream is not None and not gather.wait(STILL_LOOKING_AFTER):
             # Nothing said while the web answers quickly; a slow one gets a short line of the
-            # companion's own, never a stock "I'm searching" (plan.md A2).
+            # companion's own, never a stock "I'm searching" (docs/archive/plan-v1.md A2).
             stream.say(still_looking_line())
         # The web answers first, best-ranked; Wikipedia is only a fallback when
         # the web has nothing, since it's often out of date.

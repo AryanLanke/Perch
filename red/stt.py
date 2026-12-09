@@ -125,7 +125,7 @@ def hear_first_model(model: str, model_dir: Path) -> str | None:
     return light
 
 
-# Hearing in context (A2e2, plan.md A2e step 6): what Red just said goes to Whisper as the text before
+# Hearing in context (A2e2, docs/archive/plan-v1.md A2e step 6): what Red just said goes to Whisper as the text before
 # the user's words (initial_prompt, after the hotwords), the way Wispr Flow uses context: an answer to
 # "What's on your mind?" is "I don't want to tell you", not "I don't wanna date you". Only the end of
 # Red's line (the words nearest the answer), and only a line said a moment ago.
@@ -193,7 +193,7 @@ class _Hypotheses:
 # Names Whisper mishears without help ("Heiko Pilot", "Hey CD"). Given to
 # faster-whisper as hotwords: on Piper test sentences, base.en got 97% of
 # these names right with them and 87% without, in the same time
-# (progress.md 7.2). Kept short: a long prompt slows Whisper down and can
+# (docs/archive/progress.md 7.2). Kept short: a long prompt slows Whisper down and can
 # make it invent words.
 BASE_VOCABULARY = ("Hey Copilot", "Hey Siri", "Alexa", "OK Google", "Gemini", "YouTube",
                    "Chrome", "Edge", "Red")
@@ -293,7 +293,7 @@ def add_nvidia_dll_dirs() -> list[str]:
 # 10 s window 0.19 s. But 4-10 s windows made Whisper repeat words on clean
 # spoken test clips (word errors 170-300%), while 14 s kept them (7.2% against
 # 6.9% for the full window) at 0.2 s instead of 0.52 s (scripts/voice_bench.py,
-# progress.md "Hearing fast"). So: the clip's length plus a margin, at least
+# docs/archive/progress.md "Hearing fast"). So: the clip's length plus a margin, at least
 # 14 s, in steps of 2 s; the full 30 s for long clips; and a transcript that
 # loops is redone with the full window.
 

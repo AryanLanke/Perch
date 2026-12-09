@@ -1,4 +1,4 @@
-"""Discord without touching your messages (plan.md B3.4).
+"""Discord without touching your messages (docs/archive/plan-v1.md B3.4).
 
 allowlist.toml:
 

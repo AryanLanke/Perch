@@ -17,7 +17,7 @@ all of it down. `clean_transcript` turns that into what the speaker meant, "Open
 
 Text with none of these comes back unchanged (apart from spacing), and a clean-up that would leave
 nothing ("um", "hmm") is not applied, so the filler check downstream still sees it. Measured on
-44 spoken clips in scripts/voice_bench.py (progress.md, "Hearing like Wispr Flow").
+44 spoken clips in scripts/voice_bench.py (docs/archive/progress.md, "Hearing like Wispr Flow").
 """
 
 from __future__ import annotations
