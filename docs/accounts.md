@@ -20,7 +20,7 @@ GitHub: Settings → General → Danger Zone → Change visibility → Public.
 | Longer name, where "Red" is taken | Red: desktop companion |
 | ID / URL slug (where one is needed) | `red-companion` |
 | One line (≤ 80 characters) | A local AI companion for Windows that talks, remembers you and does the work. |
-| Short (≤ 160 characters) | Red lives on the edge of your screen: say "Hey Red" and it writes code, does sums, finds files, sets reminders and drafts mail. All on your PC, no cloud. |
+| Short (≤ 160 characters) | Red lives on the edge of your screen: say "Hey Milo" and it writes code, does sums, finds files, sets reminders and drafts mail. All on your PC, no cloud. |
 | Licence | MIT |
 | Platform | Windows 10 and 11, 64-bit |
 | Language | Python 3.11 (shipped inside the installer) |
@@ -28,21 +28,20 @@ GitHub: Settings → General → Danger Zone → Change visibility → Public.
 | Website (once Pages is on) | https://aryanlanke.github.io/Red/ |
 | Downloads | https://github.com/AryanLanke/Red/releases |
 | Category words | desktop companion, voice assistant, productivity, accessibility (dictation), offline AI |
-| First release | v1.0.0, planned for 2026-11-24 |
+| First release | v1.0.0, 2026-12-09 |
 
 **Description (about 150 words), for every "Description" box:**
 
-> Red is a companion that lives on the edge of your Windows screen. Say "Hey Red", or just its name once it's
-> out, and ask for what you need: write or fix a piece of code, do a sum, find a file, open an app, set a
-> reminder, draft an email. Red says plainly what it did and where the result is.
+> Red is a companion that lives on the edge of your Windows screen. Say "Hey Milo", then ask for what you
+> need: write or fix a piece of code, find a file, open an app, set a reminder, play a song, draft an email.
+> Red says plainly what it did and where the result is.
 >
 > Everything runs on your PC. Speech recognition (Whisper), the voice and the language model (Qwen, through
 > Ollama) are local, and Red never sends your voice or your screen to a cloud service. It remembers what you
 > tell it in plain files you can read and delete.
 >
-> Three companions, Red, Remy and Asha, each with their own voice, personality and memory of your chats. They
-> peek from a corner, hang from the top of the screen and react when you pick them up. A dictation mode types
-> what you say into any app.
+> Five companions — Milo, Remy, Asha, Bruno and Winston — each with its own voice and personality. A
+> dictation mode types what you say into any app.
 >
 > Free and open source (MIT). Works best with an NVIDIA GPU with 4 GB or more; runs on any 64-bit Windows PC
 > with 8 GB of RAM.
@@ -78,7 +77,7 @@ apply today; until then the website shows the "More info → Run anyway" steps a
 | Third-party code in the installer | The embeddable CPython 3.11 from python.org (PSF licence, already signed by the PSF) and open-source Python wheels from PyPI, every one pinned with a SHA-256 (`installer/requirements-lock.txt`). No closed-source parts. Models are downloaded at first run, not shipped |
 | Does it download or run other code? | It downloads Ollama and the language and voice models on first run, each pinned to a version and a SHA-256 and refused if the hash differs. It never runs text a model wrote as a command |
 | Team / roles | Author, reviewer and approver: `<your name>` (GitHub: AryanLanke). One-person project for now |
-| Released before? | First public release v1.0.0 is planned for 2026-11-24. If the form requires an existing release, apply again right after Day 10 and keep this text |
+| Released before? | First public release: v1.0.0, 2026-12-09. If the form asks for a release date, use that |
 | Contact | `<your email>` |
 
 They also ask the project to publish a **code signing policy**. This text goes on the website (track B adds

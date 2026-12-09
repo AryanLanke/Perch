@@ -559,17 +559,21 @@ watch starts, since the cut is the user's own tap.
 
 ## 15. Licences (check before every release; record in `THIRD_PARTY.md`)
 
+Every package, model, voice, sound and companion with its licence is in [THIRD_PARTY.md](../THIRD_PARTY.md); this
+table is the short version, and the open problems with it.
+
 | Thing | Licence (as understood; verify) | Note |
 |---|---|---|
-| Red's code | `LICENSE` in the repo | the user decides (docs/archive/plan-v1.md §15) |
-| Qwen models | per model card | check each tier's model |
+| Red's code | MIT (`LICENSE`, `pyproject.toml`) | **not settled:** the installer also carries GPL-3.0 code, see the `piper-tts` row |
+| Qwen models | per model card | Qwen2.5 is Apache-2.0; read the Qwen3.5 cards |
 | Whisper / faster-whisper | MIT | |
-| Kokoro weights | Apache-2.0 | its phonemizer path (eSpeak-NG data) is GPL: check how it's bundled |
+| Kokoro weights | Apache-2.0 | its phonemizer path (eSpeak-NG data) is GPL, and Red gets it from `piper` |
+| `piper-tts` (the fallback voice) | **GPL-3.0-or-later**, and it bundles espeak-ng (GPL-3.0) | in `installer/requirements-lock.txt`, so the installer distributes it, and `red/tts_kokoro.py` phonemizes with it: relicense Red as GPL-3.0, or replace it, before publishing as MIT |
 | Piper voices | per voice | |
-| openWakeWord | code Apache-2.0; **pretrained models CC BY-NC-SA** | only our own trained models ship |
+| openWakeWord | code Apache-2.0; **pretrained phrase models CC BY-NC-SA** | no trained model of ours ships; "Hey Milo" is Whisper, and the openWakeWord phrases are optional downloads (non-commercial terms) |
 | SearXNG | AGPL-3.0 | downloaded at setup, run separately, not modified beyond the documented patch |
-| Expressive engine (if any) | per engine | weights and output terms both matter (clip banks are its output) |
-| Avatars | CC0 (100Avatars), Unity-chan guideline, Live2D terms | credit even when not required |
+| Avatars | VRoid Studio's sample models (`AvatarSample_A/B/C`) | rendered to frames by `scripts/avatar_render`; no `LICENSE-assets.txt` and no credits page yet |
+| Freesound reaction clips | CC0 and CC BY (see `sounds/sources.toml`) | CC BY clips need the credit shown in the app (`red.sounds.credits`) |
 | three-vrm, Qt | MIT; LGPL (PySide6) | LGPL: ship Qt as separate DLLs (it already is) |
 
 ---
