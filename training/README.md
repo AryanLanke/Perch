@@ -57,16 +57,21 @@ notebook trains in fp16.
    2 epochs on ~800 turns, merge + GGUF ~20 min. Keep the session under 12 hours; checkpoints save every
    50 steps.
 
-5. **Bring the model home.** Download `red-q4_k_m.gguf` from the notebook's Output tab, then:
+5. **Bring the model home.** Download `red-q4_k_m.gguf` from the notebook's Output tab. Red's pinned
+   Ollama (0.40.11) can't load current llama.cpp's Qwen3.5 layout as it comes, so rewrite it first
+   (splits fused tensors back, nothing is re-quantized), then create the tag:
 
    ```
+   python training\gguf_for_ollama.py red-q4_k_m.gguf red-q4_k_m-ollama.gguf
    ollama create red-qwen -f Modelfile
    ```
 
-   with `Modelfile` containing `FROM ./red-q4_k_m.gguf` and `PARAMETER temperature 0.75`. Set
+   with `Modelfile` containing `FROM ./red-q4_k_m-ollama.gguf`, `RENDERER qwen3.5`, `PARSER qwen3.5`
+   and the base tag's parameters (`ollama show --modelfile qwen3.5:4b-q4_K_M`). Set
    `RED_LLM_MODEL=red-qwen` in `config\.env` and restart Red.
 
-6. **Judge it, don't trust it.** Run the same eval commands from step 1 against `red-qwen`. Keep the stock
+6. **Judge it, don't trust it.** Run the same eval commands from step 1 with `--model red-qwen` (`red score`,
+   `persona_eval.py`; stop the hidden Red first, or the two models swap on the GPU every call). Keep the stock
    `qwen3.5:4b` tag so switching back is one line. Keep the adapter only if persona_eval and chat_eval both
    improve; delete it otherwise.
 

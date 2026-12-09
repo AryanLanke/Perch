@@ -8,25 +8,23 @@ No paid service is involved at any point.
 | Item | State |
 | --- | --- |
 | Chat data | 785 usable turns in `D:\RED\cache\kaggle-run\data\red-chats.jsonl` |
-| Kaggle dataset | private `redischarmander/red-chats` (ready) |
-| Notebook | `redischarmander/red-lora` — version 3 running |
-| Bugs fixed in v2/v3/v4 | dataset now found at `/kaggle/input/datasets/redischarmander/red-chats/`; `trl` pinned to Unsloth's supported range; loss masked to Red's replies only; fp16 forced on T4 |
-| Current model | Red still runs the stock Qwen3.5-4B. The tuned model does not exist locally yet — nothing changes until step 4 |
+| Kaggle dataset | deleted after the 2026-12-08 run (re-upload `D:\RED\cache\kaggle-run\data` as private to train again) |
+| Notebook | deleted after the run; push `D:\RED\cache\kaggle-run\kernel` again (it is this notebook) |
+| Bugs fixed | dataset found at `/kaggle/input/datasets/redischarmander/red-chats/`; `trl` pinned to Unsloth's supported range; loss masked to Red's replies only; fp16 on T4 (training precision and, since 2026-12-09, the loaded weights); merged model freed before quantizing; adapter-only zip; `--no-mtp` |
+| Tuned model | `red-qwen3.5-4b-lora` in Red's Ollama, from `D:\RED\cache\kaggle-run\out\red-q4_k_m-ollama.gguf`. **It fails the persona gate** (see below); Red still runs the stock Qwen3.5-4B |
 
 ## Time estimates
 
 Measured pieces from v1/v2 plus GPU norms for a 4B model with LoRA on one T4:
 
-| Phase | Estimate | Measured in v3 |
-| --- | --- | --- |
-| Install + pin packages | 4–6 min | ok |
-| Load Qwen3.5-4B in fp16 | 3–6 min | ok |
-| Train, 2 epochs, 785 examples, 100 steps, batch 16 | 15–25 min | **finished** (checkpoints 50 and 100) |
-| Save + zip the adapter | 1–2 min | ok |
-| Merge to 16-bit (8.65 GB) | 3–5 min | 50 s |
-| Convert to GGUF f16 (8.65 GB) | 4–8 min | ~2 min |
-| Quantize q4_k_m | 4–8 min | failed on disk, fixed in v4 |
-| **Total once a GPU is assigned** | **~40–60 min** | ~35 min to the export |
+| Phase | Estimate | Measured in v3 | Measured 2026-12-08 (batch) |
+| --- | --- | --- | --- |
+| Install + pin packages, load the model | 7–12 min | ok | 3 min |
+| Train, 2 epochs, 785 examples, 100 steps, batch 16 | 15–25 min | finished | **95 min**: bf16 weights on a T4 (fixed since: fp16 weights) |
+| Save + zip the adapter | 1–2 min | ok | <1 min |
+| Merge to 16-bit (8.65 GB) | 3–5 min | 50 s | 1 min |
+| Convert to GGUF f16 + quantize q4_k_m | 8–16 min | failed on disk | 10 min, `done: 2685 MB` |
+| **Total once a GPU is assigned** | **~40–60 min** | ~35 min to the export | 110 min |
 
 Training cost, concretely: 21,233,664 trainable parameters of 4,560,499,200 (0.47%),
 100 optimizer steps, one T4, fp16 with Unsloth's gradient offload. About 15–20 minutes.
@@ -84,6 +82,55 @@ Download via the Output tab (batch) or the session file browser (interactive) an
 ## If a cell goes red
 
 Send me: the cell number and the last ~40 lines of the traceback. The three known risk points are the Unsloth/TRL import, the masking helper, and OOM at `MAX_SEQ_LENGTH=2048`. Fixes, in order of preference: lower `MAX_SEQ_LENGTH` to 1536, drop `per_device_train_batch_size` to 1 with `gradient_accumulation_steps=32`, or disable GGUF export and merge locally.
+
+## Traps found on 2026-12-08
+
+- **Never cancel a queued first version.** A notebook that has never finished a version goes back to a
+  **draft** when its queued run is cancelled, and the API cannot see drafts: `kaggle kernels status`
+  says `Permission 'kernels.get' was denied` and `kernels list --mine` drops it. That is how the
+  November notebook "vanished". Open the draft from Your Work instead; it is still there.
+- **Interactive runs keep their files in the browser.** `kaggle kernels output` only reads a finished
+  batch version, so an interactive session's `red-q4_k_m.gguf` needs a click in the Output panel. To
+  get the model with nobody at the PC, leave the batch run queued.
+- **The Kaggle CLI writes upload state to `%TEMP%`** (drive C). Set `TMP` and `TEMP` to
+  `D:\RED\cache\tmp` for the upload, and run `kaggle datasets create -p .` from inside the folder:
+  a `-p D:/...` path with forward slashes breaks the CLI's state-file name (`No such file or directory`).
+- **Red's Ollama (0.40.11) cannot load the export as it comes.** Current llama.cpp writes Qwen3.5
+  with fused `attn_qkv_gate` / `ssm_beta_alpha` tensors and a NextN block; Ollama fails with
+  `tensor 'blk.0.ssm_beta.weight' not found`. Run `python training\gguf_for_ollama.py
+  red-q4_k_m.gguf red-q4_k_m-ollama.gguf` (splits them back, no re-quantizing; the result has the
+  exact layout of Ollama's own `qwen3.5:4b`, 426 tensors) and `ollama create` from that, with the
+  base tag's `RENDERER qwen3.5` / `PARSER qwen3.5` and parameters.
+- **`kaggle kernels output --file-pattern` gets rate-limited.** It pages through every output file
+  (llama.cpp's ~3,000) 50 at a time with no pause. Read the listing slowly (200 a page, a few
+  seconds apart) and download only the two files.
+- **Red fights for the GPU.** Evals of another tag next to the hidden Red swap the two models on
+  every call (~11 s each; Red re-primes its prompt). Stop Red for the evals (the user's decision,
+  2026-12-09), run them on Red's pinned Ollama alone, then `python -m red background`.
+- **Scoring the tuned tag:** `python -m red score --persona --model red-qwen3.5-4b-lora` and
+  `python scripts\persona_eval.py --port <port> --model red-qwen3.5-4b-lora`. The persona judge is the
+  model under test, so compare the model-free numbers (word-count classifier, sentence counts,
+  safety) as well as the judge's.
+
+## Result of the 2026-12-08 run (the eval gate)
+
+Base `qwen3.5:4b-q4_K_M` vs `red-qwen3.5-4b-lora`, same commands, same PC, on battery:
+
+| Check | Base | Tuned |
+| --- | --- | --- |
+| `red score`: real requests right (5 lines) | 60% | 80% |
+| `red score`: talk first word, median | 1.03 s | 0.63 s |
+| Blind "who said this?", judge (72 replies) | 86% | **60%** (target 80%) |
+| Same, word-count classifier (no model) | 79% | **28%** (chance 33%) |
+| Red names a specific favourite | 71% | 93% |
+| Concrete next step: Red / Remy / Asha | 60 / 55 / 25% | 65 / 35 / 30% |
+| Invented life, written laughter | 0, 0 | 0, 0 |
+
+**Not shipped.** Red's own replies got a little sharper, but Remy and Asha now write like Red: every
+training turn had Red's persona, so the tune pulled all three companions toward it. The 5-line request
+and speed numbers are too small to mean much. Next time: export turns for every companion with its
+own persona (`export_chats.py --companion`), hold out 10% to watch for over-fitting (the loss fell
+sharply at the epoch boundary), and keep the persona gate.
 
 ## Cleanup and privacy
 
