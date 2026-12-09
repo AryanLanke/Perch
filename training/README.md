@@ -68,7 +68,8 @@ notebook trains in fp16.
 
    with `Modelfile` containing `FROM ./red-q4_k_m-ollama.gguf`, `RENDERER qwen3.5`, `PARSER qwen3.5`
    and the base tag's parameters (`ollama show --modelfile qwen3.5:4b-q4_K_M`). Set
-   `RED_LLM_MODEL=red-qwen` in `config\.env` and restart Red.
+   `RED_LLM_TAG=red-qwen` in `config\.env` (keep `RED_LLM_MODEL=qwen3.5-4b`: it still turns thinking off
+   and takes the screenshots) and restart Red.
 
 6. **Judge it, don't trust it.** Run the same eval commands from step 1 with `--model red-qwen` (`red score`,
    `persona_eval.py`; stop the hidden Red first, or the two models swap on the GPU every call). Keep the stock

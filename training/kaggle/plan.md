@@ -11,7 +11,7 @@ No paid service is involved at any point.
 | Kaggle dataset | deleted after the 2026-12-08 run (re-upload `D:\RED\cache\kaggle-run\data` as private to train again) |
 | Notebook | deleted after the run; push `D:\RED\cache\kaggle-run\kernel` again (it is this notebook) |
 | Bugs fixed | dataset found at `/kaggle/input/datasets/redischarmander/red-chats/`; `trl` pinned to Unsloth's supported range; loss masked to Red's replies only; fp16 on T4 (training precision and, since 2026-12-09, the loaded weights); merged model freed before quantizing; adapter-only zip; `--no-mtp` |
-| Tuned model | `red-qwen3.5-4b-lora` in Red's Ollama, from `D:\RED\cache\kaggle-run\out\red-q4_k_m-ollama.gguf`. **It fails the persona gate** (see below); Red still runs the stock Qwen3.5-4B |
+| Tuned model | `red-qwen3.5-4b-lora` in Red's Ollama, from `D:\RED\cache\kaggle-run\out\red-q4_k_m-ollama.gguf`. **It fails the persona gate** (see below). The user switched Red to it anyway on 2026-12-09 (`RED_LLM_TAG=red-qwen3.5-4b-lora` in `config\.env`); deleting that line goes back to the stock model |
 
 ## Time estimates
 
@@ -126,7 +126,7 @@ Base `qwen3.5:4b-q4_K_M` vs `red-qwen3.5-4b-lora`, same commands, same PC, on ba
 | Concrete next step: Red / Remy / Asha | 60 / 55 / 25% | 65 / 35 / 30% |
 | Invented life, written laughter | 0, 0 | 0, 0 |
 
-**Not shipped.** Red's own replies got a little sharper, but Remy and Asha now write like Red: every
+**Not shipped as the default** (the user runs it on this PC; see above). Red's own replies got a little sharper, but Remy and Asha now write like Red: every
 training turn had Red's persona, so the tune pulled all three companions toward it. The 5-line request
 and speed numbers are too small to mean much. Next time: export turns for every companion with its
 own persona (`export_chats.py --companion`), hold out 10% to watch for over-fitting (the loss fell
