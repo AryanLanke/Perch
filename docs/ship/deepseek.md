@@ -79,6 +79,11 @@ longer mentions the old name anywhere. `pyproject.toml` still says `version = "0
 description "A local voice and action assistant" (C3). `docs/archive/plan-v1.md` and `progress.md` keep
 their old references, which is fine because they are history.
 
+**For session C (D1):** there is no Google sign-in anywhere in `red/app/`, so a user who installed from
+`Red-Setup.exe` has no in-app way to sign in: the README says it is a one-time `python -m red google-login`
+from a terminal. If you want the installer route documented properly (the embedded Python's two lines) or a
+Plugins-page button, that is your call; I did not put an untested command in the README.
+
 **For session C (D2):** if the 5 `tests/test_google.py` date tests still fail on the merged tree, say so and
 I will add them under Known issues in `CHANGELOG.md` (the ship gate asks for the known date tests to be
 listed there). Right now Known issues has only the unsigned installer, the 1.1 backlog and the shutdown

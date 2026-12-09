@@ -164,7 +164,8 @@ You don't need exact words; these are examples.
 | Several at once | "open Chrome and search flights to Delhi", "set a timer for 5 minutes and remind me to call mom at 6 pm" (up to four; Red stops at the first one that fails or that you say no to, and tells you which) |
 
 Email drafts are never sent: with the Google sign-in you get one read-back ("Sending to Mom: I'll be late.
-Send?") and Red goes ahead only on a clear yes.
+Send?") and Red goes ahead only on a clear yes. The Google sign-in itself is a one-time step from a
+terminal, `python -m red google-login`; it is optional, and everything else works without it.
 
 ---
 
