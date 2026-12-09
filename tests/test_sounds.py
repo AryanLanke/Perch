@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from red import sounds
-from test_avatar import app, window  # noqa: F401  (fixtures)
+from avatar_support import app, window  # noqa: F401  (fixtures)
 
 ROOT = Path(__file__).resolve().parent.parent
 

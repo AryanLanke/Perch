@@ -12,7 +12,7 @@ import pytest
 from red import events
 from red.audio import SAMPLE_RATE, record_command
 from red.config import load_settings
-from test_voice_app import Audio, make_app, world  # noqa: F401 - world is a fixture
+from voice_support import Audio, make_app, world  # noqa: F401 - world is a fixture
 from voice_fakes import FakeMic, noise, tone
 
 

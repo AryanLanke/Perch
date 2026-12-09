@@ -9,7 +9,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 QtWidgets = pytest.importorskip("PySide6.QtWidgets")
 
 from red import tray as tray_mod  # noqa: E402
-from test_avatar import FakeActions, window, app, menu_labels  # noqa: E402,F401
+from avatar_support import FakeActions, window, app, menu_labels  # noqa: E402,F401
 
 
 class FakeTray:

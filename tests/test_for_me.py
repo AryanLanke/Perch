@@ -11,7 +11,7 @@ from red import events
 from red import voice_ears
 from red.config import load_settings
 from test_conversation_loop import Script, conv_app
-from test_voice_app import world  # noqa: F401  (a fixture)
+from voice_support import world  # noqa: F401  (a fixture)
 
 VSCODE = "docs/archive/plan-v1.md - red - visual studio code code.exe"
 

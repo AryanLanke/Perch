@@ -14,7 +14,7 @@ from red.tool_lines import BRIEF
 from red.tools.base import Tool, ToolRegistry
 from red.understand import (OneCall, SAY, TOOL_HINT, handles, reserve_context, rules_part,
                             say_option)
-from test_voice_app import log_lines, make_app, world  # noqa: F401  (a fixture)
+from voice_support import log_lines, make_app, world  # noqa: F401  (a fixture)
 
 
 class OpenUrl(Tool):

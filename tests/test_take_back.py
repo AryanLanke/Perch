@@ -7,7 +7,7 @@ import time
 from red.config import load_settings
 from test_speed import SlowMic
 from test_understand import OneLLM, SAY
-from test_voice_app import (COMMANDS, Audio, ScriptedLLM, log_lines, make_app, world)  # noqa: F401
+from voice_support import (COMMANDS, Audio, ScriptedLLM, log_lines, make_app, world)  # noqa: F401
 from voice_fakes import FakeMic, noise, tone
 
 HALF = "Could you pop my downloads up for me?"      # not a form the fast path knows: the model routes it

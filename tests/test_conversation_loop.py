@@ -4,7 +4,7 @@ import pytest
 
 from red import events
 from red.config import load_settings
-from test_voice_app import (Audio, FakeListener, FakeOverlay, FakeSpeaker, FakeTranscriber, follow_app,  # noqa: F401
+from voice_support import (Audio, FakeListener, FakeOverlay, FakeSpeaker, FakeTranscriber, follow_app,  # noqa: F401
                             make_app, world)   # world is a fixture
 
 

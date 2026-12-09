@@ -5,7 +5,7 @@ import threading
 import types
 
 from red import __main__ as cli
-from test_voice_app import FakeListener, make_app, world  # noqa: F401 (fixture)
+from voice_support import FakeListener, make_app, world  # noqa: F401 (fixture)
 
 
 class FakeScheduler:

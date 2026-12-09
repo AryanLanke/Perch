@@ -8,7 +8,7 @@ import pytest
 from red import power
 from red.tools.system import CancelShutdown, Restart, Shutdown
 from fakes import FakeRunner
-from test_voice_app import world  # noqa: F401 (fixture)
+from voice_support import world  # noqa: F401 (fixture)
 
 
 @pytest.fixture(autouse=True)
@@ -89,7 +89,7 @@ def test_a_new_schedule_replaces_the_old_timer():
 
 
 def test_the_voice_loop_lets_go_of_the_model_and_the_ears(world):
-    from test_voice_app import make_app
+    from voice_support import make_app
     app, *_ = make_app(world)
     unloaded = []
     app.router.llm.unload = lambda: unloaded.append(True)
