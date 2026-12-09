@@ -80,7 +80,7 @@ $lock = "$PSScriptRoot\requirements-lock.txt"
 $wheels = "$Work\wheels"
 New-Item -ItemType Directory -Force $wheels | Out-Null
 $common = @("--only-binary=:all:", "--python-version", "3.11", "--platform", "win_amd64", "--no-deps",
-            "--require-hashes", "--disable-pip-version-check", "-q")
+            "--require-hashes", "--disable-pip-version-check", "--timeout", "60", "--retries", "8", "-q")
 & $Python -m pip download @common -r $lock -d $wheels
 if ($LASTEXITCODE -ne 0) { throw "downloading the wheels failed" }
 & $Python -m pip install @common --no-index --find-links $wheels --target "$stage\python\Lib\site-packages" -r $lock
