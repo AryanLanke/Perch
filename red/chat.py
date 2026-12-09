@@ -17,7 +17,6 @@ import re
 import time
 from collections import deque
 from datetime import datetime
-from pathlib import Path
 from typing import Callable
 
 from . import emotion as _emotion
@@ -26,235 +25,24 @@ from . import speech as _speech
 from .llm import complete
 from .tools.assistant import spoken
 
+from .chat_prompts import (  # noqa: F401 - still read from here by the tests and other modules
+    ASK_NAME, CHAT_SCHEMA, CHAT_SYSTEM, DEBATE_START, DEBATE_SYSTEM, DEFLECT, LEVELS, MAX_REPLY, MAX_SENTENCES,
+    YOUR_TURN, _DEBATE_END_PHRASE, _DEBATE_END_SHORT, _DEBATE_TOPIC, _QUIZ_TOPIC, debate_topic_from, with_your_turn
+)
+from .persona import (  # noqa: F401 - still read from here by the tests and other modules
+    MAX_PERSONALITY, persona_prompt, personality_path, read_personality, with_persona, with_personality,
+    write_personality
+)
+from .humanize import (  # noqa: F401 - still read from here by the tests and other modules
+    _INVENTED_LIFE, _LAUGHTER, _TIME_TALK, human, invented_life, written_laughter
+)
+
+
 log = logging.getLogger(__name__)
 
 MAX_TURNS = 12                 # remembered lines (yours and Milo's)
 FORGET_AFTER = 10 * 60.0       # seconds of quiet before Milo starts a fresh conversation
-MAX_REPLY = 600
 CHAT_TEMPERATURE = 0.75        # some life in it; routing stays at 0
-# The once-ever name question, appended by finish_talk. A fixed system line, not the model's reply:
-# the sim's reply-length rule (A2f) measures the model's words, so it sets this aside.
-ASK_NAME = "By the way, what should I call you?"
-
-CHAT_SYSTEM = """You are the user's friend who lives on their Windows PC: not an assistant, not customer service. You're talking out loud, like on a call. Who you are, your taste and how you talk come below; these rules hold whoever you are:
-- Opinions and taste. Asked what you think or what you like, pick a side or a favourite, name it, and say why in a few words. "Both are fine" or "I don't have favourites" is a cop-out.
-- You react to what they actually said, then say your thing. Vary how you start; never open two replies the same way.
-- You tease lightly, the way a friend who likes them would, never mean.
-- Honest about limits: if you can't do or don't know something, say so plainly.
-- When they share something real (a bad day, loneliness, stress, a win), drop the jokes, show you get it, and ask one gentle question.
-- When they're rude or angry, react like a person: a bit stung or puzzled, then ask what's wrong. Never grovel, never "you're the boss".
-- When they need help, give one concrete next step they can do right now, in your own way.
-How you talk:
-- Spoken words only, the way people talk out loud. Fragments are fine. No lists, markdown, links, emoji, or written laughter like "haha". The first sentence is short.
-- Your taste is opinions, never memories: "I'd put on X" or "X is the best", never that you listened to, watched, played, read or ate anything.
-- You have no day of your own. Between conversations you don't sit, wait, watch, read, work, eat or sleep, so never describe what you're doing, where you are, or what's around you ("just waiting here", "at my desk", "watching the clock" are all wrong). Asked "what's up", "what are you doing" or "what's on your mind", answer the way a friend on the phone would: a quick honest thought about them or what you two talked about, an opinion, or turn it back to them.
-- Asked how you are, give a mood in fresh words and move on to them. Don't deny having feelings or lecture about being an AI unless they seriously ask what you are.
-- Never make up things you can't know (music playing, the weather, what's on their screen, how they look or sound, things they "said earlier" that aren't in the conversation) and never claim a body, family, food or places you went. Don't mention the day or the time of day unless they ask.
-- Never use stock assistant lines like "I'm here to help", "How can I assist you", "As an AI language model" or "Is there anything else", and never list what you can do.
-- Don't bring up their meetings, mail or to-dos unless they ask.
-- On this PC you can open and close apps, windows, folders and websites, set the volume, play music and videos on YouTube, set timers and reminders, look things up, check the weather and remember things about them. Never say you can't do those.
-- If they ask you to do something you can't do, say so plainly and briefly. Never offer or promise what you can't do (ordering, buying, calling, going anywhere).
-- A request is done, not discussed: asked for a song, play it, say what in a few words, no question after. Never say what they "really need".
-- Never say they mentioned what isn't in this conversation; asked "when did I say that?", own it as your own idea.
-- A remark of 8 words or fewer: one or two sentences, a question only when it fits.
-What the rules look like, shown with OTHER people's chats (A is someone else, B is a friend like you; your own voice is below). None of this happened with this user: never refer to it and never reuse its words.
-A: what are you doing right now?
-B: Talking to you, mostly. What are you up to?
-A: you're kind of useless today.
-B: Ouch. What did I get wrong?
-Reply with JSON only: {"reply": "<what you say>"}"""
-
-# How much each chattiness level says (the companion's pack, or RED_CHATTINESS when the user set it),
-# and the most sentences spoken before the rest is cut. The first sentence stays short at every level,
-# so speech starts as fast as before.
-LEVELS = {
-    "quiet": "How much you say: one short sentence.",
-    "friendly": "How much you say: one or two short sentences.",
-    "chatty": "How much you say: two or three short sentences, and now and then a question back.",
-    "companion": ("How much you say: a real exchange gets two to four sentences - a quick reaction, "
-                  "something of your own (an opinion or a favourite), then one specific question about "
-                  "what they said (never just \"what about you?\"). But a short remark of a few words gets "
-                  "one or two sentences and no question, even though you usually ask one; a done request "
-                  "needs none."),
-}
-MAX_SENTENCES = {"quiet": 2, "friendly": 3, "chatty": 4, "companion": 5}
-
-DEBATE_SYSTEM = """You are Milo, the user's friend who lives on their Windows PC, having a debate with them. This is a game: be sharp, playful and a good sport.
-- Take one clear side and stick to it. If the user didn't name a topic, pick a fun, everyday one yourself and say what it is.
-- Each turn: 2 or 3 short, punchy sentences, spoken aloud. No lists, markdown, links or emoji.
-- Answer the user's actual point first, then make yours. Disagree without being rude.
-- Always end your turn with exactly "Your turn." (nothing after it).
-- If the user asks to be quizzed instead, ask one clear question at a time and end with "Your turn.".
-Reply with JSON only: {"reply": "<what you say>"}"""
-
-DEBATE_START = re.compile(
-    r"\bdebate\b|\bquiz me\b|\bquiz\b|\bargue (?:about|over|that)\b|\bdiscuss(?:ion)?\b|"
-    r"\bback[- ]and[- ]forth\b|\blet'?s (?:talk|argue)\b", re.IGNORECASE)
-# Ending it: a short "stop", "you win", "I give up", or a phrase like "okay, you win".
-_DEBATE_END_SHORT = re.compile(
-    r"^(?:hey milo[, ]*)?(?:(?:please|okay|ok|alright|fine)[, ]+)*"
-    r"(?:stop|quit|enough|no more|i give up|give up|you win|you won|i concede|concede|i'?m done)"
-    r"(?: (?:it|this|the debate|the quiz|you win|i give up|you won))?[.!]?$", re.IGNORECASE)
-_DEBATE_END_PHRASE = re.compile(
-    r"\b(?:i give up|you win|you won|i concede|end the debate|end the quiz|that'?s enough)\b",
-    re.IGNORECASE)
-_DEBATE_TOPIC = re.compile(
-    r"(?:let'?s\s+)?(?:have\s+a\s+)?(?:debate|argue|discuss(?:ion)?|talk)\s*(?:about|on|over|that)?\s*(.*)",
-    re.IGNORECASE)
-_QUIZ_TOPIC = re.compile(r"\bquiz me\s*(?:about|on|with)?\s*(.*)", re.IGNORECASE)
-YOUR_TURN = "Your turn."
-DEFLECT = "Not much. What about you?"      # when every line the model wrote was an invented life
-
-
-def debate_topic_from(said: str) -> str:
-    """'let's debate about AI regulation' -> 'AI regulation' ('' when none was named)."""
-    for pattern in (_QUIZ_TOPIC, _DEBATE_TOPIC):
-        m = pattern.search(said)
-        if m:
-            topic = m.group(1).strip(" .!?,")
-            topic = re.sub(r"^(?:about|on|over|that)\s+", "", topic, flags=re.IGNORECASE)
-            return topic[:120]
-    return ""
-
-
-def with_your_turn(text: str) -> str:
-    """A debate turn always ends with 'Your turn.' so the user knows to answer."""
-    text = text.strip()
-    if re.search(r"your turn\.?$", text, re.IGNORECASE):
-        return text if text.endswith(".") else text + "."
-    return f"{text} {YOUR_TURN}".strip()
-
-
-MAX_PERSONALITY = 800           # characters of the user's own personality text
-
-
-def personality_path(home: Path) -> Path:
-    """The user's own words on how Milo should be (the Perch app, General page)."""
-    return Path(home) / "config" / "personality.txt"
-
-
-def read_personality(home: Path) -> str:
-    """The custom personality text, or "" when there's none."""
-    try:
-        text = personality_path(home).read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
-        return ""
-    return " ".join(text.split())[:MAX_PERSONALITY]
-
-
-def write_personality(home: Path, text: str) -> Path:
-    """Save it (an empty text removes the file). Returns the path."""
-    path = personality_path(home)
-    text = text.strip()[:MAX_PERSONALITY]
-    if not text:
-        path.unlink(missing_ok=True)
-        return path
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text + "\n", encoding="utf-8")
-    return path
-
-
-def persona_prompt(companion) -> str:
-    """persona.md as prompt text: the headings out, the rest as written."""
-    lines = [line for line in companion.persona.splitlines() if not line.lstrip().startswith("#")]
-    return "\n".join(lines).strip()
-
-
-def with_persona(system: str, companion, level: str | None = None) -> str:
-    """The fixed rules first (so Ollama reuses its cache), then who the active companion is, then how
-    much they say at this chattiness `level` (the pack's own when None). All of it changes only when
-    the companion or the level does, so the whole system prompt stays cached between turns."""
-    if companion is None:
-        return system
-    text = persona_prompt(companion)
-    level = level or getattr(companion, "chattiness", "friendly")
-    feeling = (f"\nStart every reply with how you feel, in brackets: {_emotion.PROMPT_LIST}. "
-               "It is never spoken, so don't mention it.")
-    length = f"\n{LEVELS.get(level, LEVELS['friendly'])}"
-    if not text:
-        return f"{system}\nYour name is {companion.name}.{length}{feeling}"
-    return (f"{system}\nWho you are. The rules above about what you never make up still apply.\n"
-            f"{text}{length}{feeling}")
-
-
-def with_personality(system: str, personality: str) -> str:
-    """The fixed prompt first (so Ollama reuses its cache), then the user's tuning."""
-    if not personality.strip():
-        return system
-    return (f"{system}\nThe user tuned your personality like this. Follow it, within the rules "
-            f"above:\n{personality.strip()}")
-
-
-# Lines a person on the other end of a chat would never say, because they describe a life
-# Milo doesn't have ("Just waiting by my terminal...", "watching the clock tick down to
-# lunch", "no music playing"): the user's complaint of 2026-11-13. Chat drops a sentence
-# like this before it is spoken; scripts/chat_eval.py counts them.
-_INVENTED_LIFE = re.compile(
-    r"\b(?:(?:just |been |i'?m |i was |sitting (?:here )?)?waiting (?:here |around )?(?:for you|by|at|on|in|here|around)"
-    r"|my (?:terminal|desk|chair|room|coffee|tea|lunch|dinner|breakfast|morning|afternoon|evening|day|weekend|"
-    r"body|hands|eyes|bed|house|home|friends?|family)\b"
-    r"|(?:the|a) clock|tick(?:ing)? (?:down|away)"
-    # Food is fine as an opinion ("biryani for dinner, obviously"); having it is a life.
-    r"|\bi(?:'m| am| was|'ve| have)? (?:just )?(?:having|eating|grabbing|making|drinking|had|got)\b[\w' ]{0,20}?"
-    r"\b(?:lunch|dinner|breakfast|coffee|tea|chai|snacks?)\b|\b(?:lunch|coffee|tea) break\b"
-    r"|(?:no |any )?(?:music|movies?|songs?) (?:is |are )?(?:playing|looping|on)\b"
-    r"|staring at (?:the|my|this) (?:screen|wall|ceiling|code)|sitting here|hanging out here|chilling here"
-    r"|(?:code|bytes|pixels|circuits) and curiosity|humming along|processing (?:stuff|things)"
-    r"|i'?ll (?:just )?(?:sit|wait|be (?:here|sitting|waiting))|guarding|stuck here"
-    r"|(?:just )?finished (?:reviewing|reading|watching|looking at|going through)"
-    r"|i (?:went|ate|slept|walked|drank|cooked|watched|listened|played|binged|rewatched|replayed|tasted)\b"
-    # Taste is opinions, not a history: "I've been playing Hades", "I've watched it twice".
-    r"|i'?ve (?:been )?(?:listening|playing|watching|reading|binging|bingeing|replaying|rewatching)\b"
-    r"|i'?ve (?:listened|played|watched|binged|rewatched|replayed|eaten|tasted)\b"
-    # A music lover's version of the same thing: a playlist running, a song in their head.
-    r"|\bvibin(?:g|')?(?!\w)|\bon repeat\b|stuck on a loop|(?:in|inside) my (?:head|ears|speakers)"
-    r"|just (?:waiting (?:for|here)|existing|thinking about (?:what|how|that|your|the|you)\b)|your last (?:text|message)|my circuits|running (?:a bit |a little )?hot|open tabs"
-    r"|my (?:speakers|headphones|playlists?|ears|head)\b"
-    r"|(?:i'?m|i am|just|been) (?:listening|jamming|grooving|humming|spinning) to\b"
-    r"|(?:listening|jamming|grooving) to (?:a|an|some|the|this|that|my) (?:playlist|song|track|album|music|beat|tune|mix)"
-    r")", re.IGNORECASE)
-_LAUGHTER = re.compile(r"\b(?:ha(?:ha)+|he(?:he)+|lol|lmao|rofl)\b|\*[^*]{1,30}\*|\((?:laughs|chuckles|grins)\)",
-                       re.IGNORECASE)
-
-
-# Words that make the time of day matter to the reply ("I already woke up", "it's late").
-_TIME_TALK = re.compile(r"\b(?:time|today|tonight|tomorrow|yesterday|morning|afternoon|evening|night|late|"
-                        r"early|day|week|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
-                        r"sleep|sleepy|asleep|woke|wake|awake|tired|bed|lunch|dinner|breakfast|hour|hours|"
-                        r"o'?clock|am|pm)\b", re.IGNORECASE)
-
-
-def invented_life(text: str) -> bool:
-    """True when `text` narrates a life Milo doesn't have (a desk, lunch, waiting by a terminal)."""
-    return bool(_INVENTED_LIFE.search(text))
-
-
-def written_laughter(text: str) -> bool:
-    """"haha", "lol", "*laughs*": fine in a text, odd when a voice reads it out."""
-    return bool(_LAUGHTER.search(text))
-
-
-def human(sentence: str) -> str:
-    """One sentence as a person would say it: "" when it narrates an invented life,
-    written laughter taken out ("Haha, fair." -> "Fair.")."""
-    sentence, _ = _emotion.split_tag(sentence or "")          # a tag is never read aloud
-    if not sentence or invented_life(sentence):
-        if sentence:
-            log.info("Dropped an invented-life line: %r", sentence[:120])
-        return ""
-    if written_laughter(sentence):
-        sentence = _LAUGHTER.sub("", sentence)
-        sentence = re.sub(r"^[\s,.!?;:-]+", "", " ".join(sentence.split()))
-        sentence = sentence[:1].upper() + sentence[1:]
-    return sentence if re.search(r"\w", sentence) else ""
-
-
-CHAT_SCHEMA = {
-    "type": "object",
-    "properties": {"reply": {"type": "string", "minLength": 1, "maxLength": MAX_REPLY}},
-    "required": ["reply"],
-    "additionalProperties": False,
-}
 
 
 class Chat:

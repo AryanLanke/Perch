@@ -16,17 +16,13 @@ from __future__ import annotations
 
 import json
 import logging
-import os
-import re
 import secrets
 import shutil
-import subprocess
 import sys
 import threading
 import time
 import urllib.error
 import urllib.request
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterator, Protocol
 
@@ -34,6 +30,18 @@ from .config import Settings
 from .downloads import download, safe_extract
 from .logs import move_aside
 from .process import ManagedServer, ServerExited, child_env, free_port, http_ok
+
+from .llm_models import (  # noqa: F401 - still read from here by the tests and other modules
+    Asset, LLAMA_CPP_BUILD, LLAMA_SERVER_ASSETS, LLMError, MODELS, ModelSpec, OLLAMA_VERSION, OLLAMA_ZIP, _LLAMA_GH,
+    _model_spec
+)
+from .llm_gpu import (  # noqa: F401 - still read from here by the tests and other modules
+    GPU_LIBRARY_FILE, RUNNER_ENV, gpu_library_from_log, learn_gpu_library, ollama_gpu_env, runner_env
+)
+from .llm_files import (  # noqa: F401 - still read from here by the tests and other modules
+    PROJECTOR, TEXT_SUFFIX, _find, detect_gpu, ensure_gguf, ensure_llama_server, manifest_path, text_only_tag
+)
+
 
 log = logging.getLogger(__name__)
 
@@ -48,129 +56,6 @@ VISION_KEEP_ALIVE = "1m"          # how long the full (vision) model stays after
 # of copied into 0.5 GB of pinned RAM (the runner commits 0.4 GB less, 0.48 GB less locked RAM);
 # red/light.py gives the mapped pages back after the load.
 OWN_OLLAMA_OPTIONS = {"num_batch": 512, "use_mmap": True}
-TEXT_SUFFIX = "-text"             # the text-only entry of a vision model: "qwen3.5:4b-q4_K_M-text"
-PROJECTOR = "application/vnd.ollama.image.projector"
-
-
-class LLMError(RuntimeError):
-    pass
-
-
-@dataclass(frozen=True)
-class Asset:
-    filename: str
-    sha256: str
-
-
-# --- Pinned assets -----------------------------------------------------------
-
-OLLAMA_VERSION = "v0.40.11"
-OLLAMA_ZIP = Asset("ollama-windows-amd64.zip",
-                   "bda4a493ba8a7c24d57263cd843cd68cee84f44aed4299eeed532acad7eda12a")
-
-LLAMA_CPP_BUILD = "b12040"
-_LLAMA_GH = f"https://github.com/ggml-org/llama.cpp/releases/download/{LLAMA_CPP_BUILD}/"
-LLAMA_SERVER_ASSETS: dict[str, list[Asset]] = {
-    "cuda": [
-        Asset(f"llama-{LLAMA_CPP_BUILD}-bin-win-cuda-12.4-x64.zip",
-              "71472d2206a8e1618e3902f598dec77fe7aee74c5b75159e3d46cbb749361a62"),
-        Asset("cudart-llama-bin-win-cuda-12.4-x64.zip",
-              "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6"),
-    ],
-    "vulkan": [
-        Asset(f"llama-{LLAMA_CPP_BUILD}-bin-win-vulkan-x64.zip",
-              "1198da0b60ab53e9a92940e00d12b9d1baebdcf9b42e31ef3298d6dc590b6bc8"),
-    ],
-    "cpu": [
-        Asset(f"llama-{LLAMA_CPP_BUILD}-bin-win-cpu-x64.zip",
-              "e21d19fe2a8160a26ca5a6f0c9cf573d0202e233c735fe22439813c2776d0706"),
-    ],
-}
-
-
-@dataclass(frozen=True)
-class ModelSpec:
-    ollama_tag: str
-    repo: str                 # Hugging Face GGUF, for llama-server
-    revision: str
-    files: tuple[Asset, ...]  # split GGUFs: first file is the one to load
-    # Qwen3.5 thinks before answering unless told not to. Milo needs speed, so
-    # it always turns thinking off (Ollama "think": false; llama-server
-    # enable_thinking false).
-    thinking: bool = False
-    vision: bool = False      # Ollama can send it a screenshot (describe_screen)
-    best_for: str = ""        # one line for setup and the settings app
-
-    def url(self, filename: str) -> str:
-        return f"https://huggingface.co/{self.repo}/resolve/{self.revision}/{filename}"
-
-
-# Qwen publishes no GGUF repo of its own for Qwen3.5; Unsloth's is the usual
-# one. Ollama's tags are its own builds (with the vision part), pulled by tag.
-MODELS: dict[str, ModelSpec] = {
-    "qwen3.5-4b": ModelSpec(
-        ollama_tag="qwen3.5:4b-q4_K_M",
-        repo="unsloth/Qwen3.5-4B-GGUF",
-        revision="e87f176479d0855a907a41277aca2f8ee7a09523",
-        files=(
-            Asset("Qwen3.5-4B-Q4_K_M.gguf",
-                  "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"),
-        ),
-        thinking=True, vision=True,
-        best_for="fast and smart: 4 to 6 GB GPUs, or no GPU with 16 GB of RAM",
-    ),
-    "qwen3.5-9b": ModelSpec(
-        ollama_tag="qwen3.5:9b-q4_K_M",
-        repo="unsloth/Qwen3.5-9B-GGUF",
-        revision="3885219b6810b007914f3a7950a8d1b469d598a5",
-        files=(
-            Asset("Qwen3.5-9B-Q4_K_M.gguf",
-                  "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"),
-        ),
-        thinking=True, vision=True,
-        best_for="smartest: GPUs with 8 GB or more",
-    ),
-    "qwen3.5-2b": ModelSpec(
-        ollama_tag="qwen3.5:2b-q4_K_M",
-        repo="unsloth/Qwen3.5-2B-GGUF",
-        revision="f6d5376be1edb4d416d56da11e5397a961aca8ae",
-        files=(
-            Asset("Qwen3.5-2B-Q4_K_M.gguf",
-                  "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"),
-        ),
-        thinking=True, vision=True,
-        best_for="lightest Qwen3.5, but slow on a CPU with Ollama 0.40 (3.3 s a command)",
-    ),
-    "qwen2.5-7b-instruct-q4_k_m": ModelSpec(
-        ollama_tag="qwen2.5:7b-instruct-q4_K_M",
-        repo="Qwen/Qwen2.5-7B-Instruct-GGUF",
-        revision="bb5d59e06d9551d752d08b292a50eb208b07ab1f",
-        files=(
-            Asset("qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf",
-                  "dfce12e3862a5283ccfb88221b48480e58745165de856439950d0f22590580db"),
-            Asset("qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf",
-                  "539cf93f78e887edea1c04e2d7d8cdaca9d01dae9c9025bcb8accbe29df3d72a"),
-        ),
-        best_for="the previous default (2024), 6 GB GPUs",
-    ),
-    "qwen2.5-3b-instruct-q4_k_m": ModelSpec(
-        ollama_tag="qwen2.5:3b-instruct-q4_K_M",
-        repo="Qwen/Qwen2.5-3B-Instruct-GGUF",
-        revision="7dabda4d13d513e3e842b20f0d435c732f172cbe",
-        files=(
-            Asset("qwen2.5-3b-instruct-q4_k_m.gguf",
-                  "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d"),
-        ),
-        best_for="fastest with no GPU: 1.4 s a command on a laptop CPU (2024)",
-    ),
-}
-
-
-def _model_spec(name: str) -> ModelSpec:
-    spec = MODELS.get(name)
-    if spec is None:
-        raise LLMError(f"Unknown model {name!r}. Options: {', '.join(MODELS)}")
-    return spec
 
 
 # --- Clients -----------------------------------------------------------------
@@ -517,83 +402,6 @@ def ensure_ollama(settings: Settings) -> Path:
 
 
 OLLAMA_START_TIMEOUT = 120.0   # a cold boot's GPU discovery has taken up to 48 s
-GPU_LIBRARY_FILE = "ollama-gpu-library.txt"
-
-
-def ollama_gpu_env(library_file: Path | None = None, libs_dir: Path | None = None,
-                   which=shutil.which, environ=os.environ) -> dict[str, str]:
-    """Settings that make Ollama's start faster on this PC (docs/archive/plan-v1.md task 2.1).
-
-    Ollama 0.40 probes every GPU library it ships before it answers: Vulkan, cuda_v12 and
-    cuda_v13. Measured on an RTX 4050 laptop with 15 GB of RAM, mostly in use:
-    - The Vulkan probe of the AMD integrated GPU took 5-25 s, only for Ollama to drop it
-      ("dropping integrated GPU"). With NVIDIA's driver present, CUDA runs the model, so
-      Vulkan is turned off. A PC whose only GPU is AMD or Intel keeps Vulkan.
-    - Probing both CUDA builds (2 GB of DLLs) took about 20 s on every start; pinned to the
-      one this GPU uses (OLLAMA_LLM_LIBRARY=cuda_v13) Ollama answered in 4.6 s. Which one
-      fits depends on the driver, so it is learned from Ollama's own choice on an unpinned
-      start (`learn_gpu_library`) and pinned from then on.
-    A user's own OLLAMA_VULKAN or OLLAMA_LLM_LIBRARY wins.
-    """
-    env: dict[str, str] = {}
-    if "OLLAMA_VULKAN" not in environ and which("nvidia-smi"):
-        env["OLLAMA_VULKAN"] = "0"
-    if "OLLAMA_LLM_LIBRARY" not in environ and library_file is not None:
-        try:
-            library = library_file.read_text(encoding="utf-8").strip()
-        except OSError:
-            library = ""
-        if re.fullmatch(r"[a-z0-9_]+", library) and (libs_dir is None or (libs_dir / library).is_dir()):
-            env["OLLAMA_LLM_LIBRARY"] = library
-    return env
-
-
-def gpu_library_from_log(text: str) -> tuple[str, str] | None:
-    """(library, folder) from the last 'inference compute' line Ollama wrote, e.g.
-    ('CUDA', 'cuda_v13'), or ('cpu', '') when it found no GPU. None if there is no such line."""
-    lines = [l for l in text.splitlines() if 'msg="inference compute"' in l]
-    if not lines:
-        return None
-    line = lines[-1]
-    library = re.search(r"\blibrary=(\S+)", line)
-    dirs = re.search(r"\blibdirs=(\S+)", line)
-    folders = [d for d in (dirs.group(1).split(",") if dirs else []) if d and d != "ollama"]
-    return (library.group(1) if library else "cpu", folders[0] if folders else "")
-
-
-def learn_gpu_library(library_file: Path, log_text: str, pinned: bool) -> bool:
-    """Remember the GPU library Ollama chose, for the next start. Returns False when a pinned
-    library found no GPU (the driver changed): the pin is dropped and Ollama must start again."""
-    found = gpu_library_from_log(log_text)
-    on_gpu = found is not None and found[0].lower() != "cpu" and found[1]
-    if on_gpu:
-        try:
-            library_file.parent.mkdir(parents=True, exist_ok=True)
-            library_file.write_text(found[1], encoding="utf-8")
-        except OSError:
-            pass
-        return True
-    if pinned:
-        library_file.unlink(missing_ok=True)
-        return False
-    return True
-
-
-RUNNER_ENV = {
-    # llama-server's RAM prompt cache. It is what makes coming back to the conversation after another
-    # prompt (the memory learner, a tool) cost 0.07 s instead of 2.0 s, but at its default of 8 GiB it
-    # grew the runner from 6.4 to 8-9 GB committed over a day: about 0.35 GB per prompt kept.
-    "LLAMA_ARG_CACHE_RAM": "1024",
-    # Context checkpoints per slot (default 32): 4 is enough for the one call's append-only turns
-    # and keeps 0.25 GB less in RAM (footprint_probe.py, 2026-11-14).
-    "LLAMA_ARG_CTX_CHECKPOINTS": "4",
-}
-
-
-def runner_env(environ: dict | None = None) -> dict[str, str]:
-    """llama.cpp settings Ollama's runner reads from its environment; the user's own values win."""
-    environ = os.environ if environ is None else environ
-    return {k: v for k, v in RUNNER_ENV.items() if k not in environ}
 
 
 def start_ollama(settings: Settings) -> tuple[str, ManagedServer | None]:
@@ -721,44 +529,6 @@ class OllamaKeeper:
             server.stop()
 
 
-def manifest_path(models_dir: Path, tag: str) -> Path:
-    """Where Ollama keeps a library model's manifest under OLLAMA_MODELS (models_dir)."""
-    name, _, version = tag.partition(":")
-    return models_dir / "manifests" / "registry.ollama.ai" / "library" / name / (version or "latest")
-
-
-def text_only_tag(models_dir: Path, tag: str) -> str:
-    """The same model without its vision projector, as a second Ollama entry; `tag` if there is none.
-
-    Ollama loads a vision model's projector (`--mmproj`, 0.64 GB for qwen3.5:4b) with every load,
-    though only describe_screen sends images. Measured on 2026-11-14 (scripts/footprint_probe.py,
-    RTX 4050): without it the runner holds 0.85 GB less VRAM and commits 1.0 GB less, with the same
-    0.07 s prompt re-read and 53 tokens/s. The entry is a manifest naming the same blobs minus the
-    projector layer, written next to the original, so nothing is downloaded or copied.
-    """
-    src = manifest_path(models_dir, tag)
-    try:
-        manifest = json.loads(src.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return tag
-    layers = manifest.get("layers") or []
-    kept = [layer for layer in layers if layer.get("mediaType") != PROJECTOR]
-    if len(kept) == len(layers):
-        return tag
-    text_tag = tag + TEXT_SUFFIX
-    data = json.dumps(dict(manifest, layers=kept), separators=(",", ":"))
-    dst = manifest_path(models_dir, text_tag)
-    try:
-        if not dst.is_file() or dst.read_text(encoding="utf-8") != data:
-            tmp = dst.with_name(dst.name + ".part")
-            tmp.write_text(data, encoding="utf-8")
-            os.replace(tmp, dst)
-    except OSError as e:
-        log.warning("Couldn't write the text-only entry %s (%s); using %s", text_tag, e, tag)
-        return tag
-    return text_tag
-
-
 def use_local_tag(client: "OllamaClient", tag: str, spec: ModelSpec) -> None:
     """Chat on a local Ollama tag (RED_LLM_TAG, e.g. a fine-tune) instead of the model's own.
 
@@ -778,58 +548,6 @@ def keep_ollama_alive(settings: Settings, client, server):
     if server is None or not isinstance(client, OllamaClient):
         return server
     return OllamaKeeper(settings, client, server)
-
-
-# --- llama.cpp backend -------------------------------------------------------
-
-def detect_gpu(preference: str = "auto") -> str:
-    """Pick cuda, vulkan, or cpu for llama-server."""
-    if preference != "auto":
-        return preference
-    smi = shutil.which("nvidia-smi")
-    if smi:
-        try:
-            out = subprocess.run([smi, "-L"], capture_output=True, text=True, timeout=10)
-            if out.returncode == 0 and "GPU" in out.stdout:
-                return "cuda"
-        except (OSError, subprocess.SubprocessError):
-            pass
-    if (Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "vulkan-1.dll").exists():
-        return "vulkan"
-    return "cpu"
-
-
-def ensure_llama_server(settings: Settings, gpu: str) -> Path:
-    target = settings.bin_dir / "llama.cpp" / f"{LLAMA_CPP_BUILD}-{gpu}"
-    marker = target / ".installed"
-    if not marker.exists():
-        downloads = settings.cache_dir / "downloads"
-        zips = [download(_LLAMA_GH + a.filename, downloads / a.filename, a.sha256)
-                for a in LLAMA_SERVER_ASSETS[gpu]]
-        if target.exists():
-            shutil.rmtree(target)
-        target.mkdir(parents=True)
-        safe_extract(zips[0], target)
-        exe = _find(target, "llama-server.exe")
-        for extra in zips[1:]:  # CUDA runtime DLLs go next to the exe
-            safe_extract(extra, exe.parent)
-        marker.write_text(LLAMA_CPP_BUILD)
-        for z in zips:
-            z.unlink(missing_ok=True)
-    return _find(target, "llama-server.exe")
-
-
-def _find(target: Path, name: str) -> Path:
-    found = next(target.rglob(name), None)
-    if not found:
-        raise LLMError(f"{name} not found under {target}")
-    return found
-
-
-def ensure_gguf(settings: Settings, name: str) -> Path:
-    spec = _model_spec(name)
-    llm_dir = settings.models_dir / "llm"
-    return [download(spec.url(a.filename), llm_dir / a.filename, a.sha256) for a in spec.files][0]
 
 
 def start_llama_server(settings: Settings) -> tuple[str, str, ManagedServer]:
