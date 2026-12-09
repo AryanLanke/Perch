@@ -23,8 +23,8 @@ text below, not that one).
 | Intended audience | `End Users/Desktop` |
 | User interface | `Win32 (MS Windows)` |
 | Categories | `Desktop Environment; Speech; Assistive Technology` |
-| Website | `https://github.com/AryanLanke/Red` (there is no site yet; this is the project's home today) |
-| Code | `External`: `https://github.com/AryanLanke/Red` (do not create a second repository) |
+| Website | `https://github.com/AryanLanke/Perch` (there is no site yet; this is the project's home today) |
+| Code | `External`: `https://github.com/AryanLanke/Perch` (do not create a second repository) |
 | Project state | Public |
 
 ## Description (about 150 words)
@@ -72,4 +72,4 @@ Written on the project's **Files** tab description (and also fine as the project
 > Windows 11 Smart App Control blocks it outright. Turning Smart App Control off can't be undone, so if it
 > is on, wait for the signed build.
 >
-> Source, release notes and the same file: https://github.com/AryanLanke/Red/releases — GPL-3.0-or-later licence.
+> Source, release notes and the same file: https://github.com/AryanLanke/Perch/releases — GPL-3.0-or-later licence.

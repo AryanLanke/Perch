@@ -38,7 +38,7 @@ dictation into any app, timers and reminders, a to-do list and a memory of you, 
 in to Google, code writing and fixing, screen reading on demand, window control, and a one-click installer
 with a first-run wizard that picks the model for your PC.
 
-The full list is in [CHANGELOG.md](https://github.com/AryanLanke/Red/blob/main/CHANGELOG.md).
+The full list is in [CHANGELOG.md](https://github.com/AryanLanke/Perch/blob/main/CHANGELOG.md).
 
 ## Known issues
 
@@ -51,6 +51,6 @@ The full list is in [CHANGELOG.md](https://github.com/AryanLanke/Red/blob/main/C
 
 ## Links
 
-- Source and issues: https://github.com/AryanLanke/Red
+- Source and issues: https://github.com/AryanLanke/Perch
 - The same file on SourceForge: https://sourceforge.net/projects/perch-companion/files/
 - Licence: GPL-3.0-or-later

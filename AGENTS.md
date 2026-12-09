@@ -2,7 +2,7 @@
 
 Perch is a local companion for Windows: a friend with a personality that lives on the PC, remembers the user, and does their work (apps, files, mail, code), growing through plugins. A local LLM turns a command into one JSON tool call, and Perch validates it before anything runs. Work happens on `main`.
 
-**Names and licence:** the product is called **Perch** (user-facing text, installer `Perch-Setup.exe`, window titles). The code keeps its old names on purpose: the `red` package, `python -m red`, `RED_HOME` and the `RED_*` settings, the install folder `%LOCALAPPDATA%\Red`, the repo `AryanLanke/Red`, and the companion character named Red. Perch is GPL-3.0-or-later (`LICENSE`), because the installer bundles GPL-3.0 `piper-tts`.
+**Names and licence:** the product is called **Perch** (user-facing text, installer `Perch-Setup.exe`, window titles). The code keeps its old names on purpose: the `red` package, `python -m red`, `RED_HOME` and the `RED_*` settings, the install folder `%LOCALAPPDATA%\Red`, the folder name `red` inside the repo (on GitHub the repo is `AryanLanke/Perch`), and the companion character named Red. Perch is GPL-3.0-or-later (`LICENSE`), because the installer bundles GPL-3.0 `piper-tts`.
 
 **Where things are** (read only what the task needs; every one of these is large):
 - [plan.md](plan.md): the open tasks and the rules for working on Perch. Read it when choosing the next task, not every session.

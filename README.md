@@ -67,7 +67,7 @@ Perch started stops when Perch stops, even if Perch crashes.
 
 ## Install
 
-1. Download **`Perch-Setup.exe`** from [GitHub Releases](https://github.com/AryanLanke/Red/releases) or from
+1. Download **`Perch-Setup.exe`** from [GitHub Releases](https://github.com/AryanLanke/Perch/releases) or from
    [SourceForge](https://sourceforge.net/projects/perch-companion/files/).
 2. Check the download against the SHA-256 in the release notes (both sites publish the same hash):
 
@@ -276,7 +276,7 @@ Windows 11, PowerShell, Python 3.11 or newer and Git:
 # Optional: choose where Perch keeps its data (default is %LOCALAPPDATA%\Red)
 $env:RED_HOME = "D:\Red"
 
-git clone https://github.com/AryanLanke/Red.git "$env:RED_HOME\red"
+git clone https://github.com/AryanLanke/Perch.git "$env:RED_HOME\red"
 cd "$env:RED_HOME\red"
 python -m venv "$env:RED_HOME\.venv"
 & "$env:RED_HOME\.venv\Scripts\Activate.ps1"

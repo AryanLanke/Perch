@@ -24,9 +24,9 @@ GitHub: Settings → General → Danger Zone → Change visibility → Public.
 | Licence | GPL-3.0-or-later |
 | Platform | Windows 10 and 11, 64-bit |
 | Language | Python 3.11 (shipped inside the installer) |
-| Repository | https://github.com/AryanLanke/Red |
-| Website (once Pages is on) | https://aryanlanke.github.io/Red/ |
-| Downloads | https://github.com/AryanLanke/Red/releases |
+| Repository | https://github.com/AryanLanke/Perch |
+| Website (once Pages is on) | https://aryanlanke.github.io/Perch/ |
+| Downloads | https://github.com/AryanLanke/Perch/releases |
 | Category words | desktop companion, voice assistant, productivity, accessibility (dictation), offline AI |
 | First release | v1.0.0, 2026-12-09 |
 
@@ -68,8 +68,8 @@ apply today; until then the website shows the "More info → Run anyway" steps a
 | Question | Answer |
 |---|---|
 | Project name | Perch |
-| Repository URL | https://github.com/AryanLanke/Red |
-| Project homepage | https://aryanlanke.github.io/Red/ (or the repository until Pages is on) |
+| Repository URL | https://github.com/AryanLanke/Perch |
+| Project homepage | https://aryanlanke.github.io/Perch/ (or the repository until Pages is on) |
 | Licence | GPL-3.0-or-later (OSI-approved). No dual licensing, no paid edition |
 | Description | the one line above, then the 150-word description |
 | What will be signed | `Perch-Setup.exe`, the Inno Setup installer, built from the public sources only |
@@ -106,8 +106,8 @@ Where: https://sourceforge.net/user/registration, then **Create a Project**.
 | Intended audience | End Users/Desktop |
 | User interface | Win32 (MS Windows) |
 | Categories | Desktop Environment; Speech; Assistive Technology |
-| Website | https://aryanlanke.github.io/Red/ |
-| Code | "External": https://github.com/AryanLanke/Red (don't create a second repository) |
+| Website | https://aryanlanke.github.io/Perch/ |
+| Code | "External": https://github.com/AryanLanke/Perch (don't create a second repository) |
 
 After v1 (Day 10): **Files → Add File → Perch-Setup.exe**, the same file and SHA-256 as on GitHub; mark it as
 the default download for Windows. SourceForge's "Import from GitHub" can mirror later releases.
@@ -167,8 +167,8 @@ For the package later (`perch-companion.nuspec`, written on Day 9):
 | id | `perch-companion` |
 | title | Perch: desktop companion |
 | authors | Aryan Lanke |
-| projectUrl | https://github.com/AryanLanke/Red |
-| licenseUrl | https://github.com/AryanLanke/Red/blob/main/LICENSE |
+| projectUrl | https://github.com/AryanLanke/Perch |
+| licenseUrl | https://github.com/AryanLanke/Perch/blob/main/LICENSE |
 | tags | `desktop-companion voice-assistant ai offline foss` |
 | summary | the one line above |
 | description | the 150-word description |
