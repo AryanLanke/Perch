@@ -86,16 +86,17 @@ def _parse(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
-def _start(event: dict) -> datetime | None:
+def _start(event: dict, tz=None) -> datetime | None:
+    """The event's start in `tz` (the zone of "now"; the PC's own zone when None)."""
     when = event.get("start", {})
     if "dateTime" in when:
-        return _parse(when["dateTime"]).astimezone()
+        return _parse(when["dateTime"]).astimezone(tz)
     return None
 
 
-def describe_event(event: dict, today: date) -> str:
+def describe_event(event: dict, today: date, tz=None) -> str:
     title = " ".join(str(event.get("summary") or "Untitled").split())[:80]
-    start = _start(event)
+    start = _start(event, tz)
     if start is None:
         return f"{title}, all day"
     return f"{title} at {say_time(start)}"
@@ -129,7 +130,7 @@ class _Calendar(Tool):
         events = self._events(d)
         if time:
             hour, minute = (int(x) for x in time.split(":"))
-            events = [e for e in events if (s := _start(e)) and (s.hour, s.minute) == (hour, minute)]
+            events = [e for e in events if (s := _start(e, self._now().tzinfo)) and (s.hour, s.minute) == (hour, minute)]
         if title.strip():
             words = title.lower().split()
             events = [e for e in events if all(w in str(e.get("summary", "")).lower() for w in words)]
@@ -138,7 +139,7 @@ class _Calendar(Tool):
             at = f" at {say_time(self._at(d, time))}" if time else ""
             raise ToolError(f"I don't see anything {when}{at}.")
         if len(events) > 1:
-            names = "; ".join(describe_event(e, self._today()) for e in events[:3])
+            names = "; ".join(describe_event(e, self._today(), self._now().tzinfo) for e in events[:3])
             raise ToolError(f"There's more than one {when}: {names}. Which one?")
         if not _EVENT_ID.fullmatch(str(events[0].get("id", ""))):
             raise ToolError("Google gave that event an id I won't use.")
@@ -157,7 +158,7 @@ class CalendarEvents(_Calendar):
         when = say_day(d, self._today())
         if not events:
             return f"Nothing on your calendar {when}."
-        listed = [describe_event(e, self._today()) for e in events]
+        listed = [describe_event(e, self._today(), self._now().tzinfo) for e in events]
         self.last_details = "\n".join(listed)
         count = "one thing" if len(events) == 1 else f"{len(events)} things"
         shown = "; ".join(listed[:6]) + ("; and more" if len(listed) > 6 else "")
@@ -228,10 +229,11 @@ class CalendarMove(_Calendar):
         if not time and not title.strip():
             raise ToolError("Which event should I move?")
         event, d = self._find(day, time, title)
-        old_start = _start(event)
+        tz = self._now().tzinfo
+        old_start = _start(event, tz)
         if old_start is None:
             raise ToolError("That's an all-day event; I can only move events with a time.")
-        old_end = _parse(event["end"]["dateTime"]).astimezone()
+        old_end = _parse(event["end"]["dateTime"]).astimezone(tz)
         target = resolve_day(new_day, self._today()) if new_day else d
         start = self._at(target, new_time)
         end = start + (old_end - old_start)
@@ -240,7 +242,7 @@ class CalendarMove(_Calendar):
                                                         "end": {"dateTime": end.isoformat()}})
         except GoogleError as e:
             raise ToolError(str(e)) from e
-        title = describe_event(event, self._today()).split(" at ")[0]
+        title = describe_event(event, self._today(), self._now().tzinfo).split(" at ")[0]
         return f"Moved {title} to {say_day(target, self._today())} at {say_time(start)}."
 
 
@@ -271,7 +273,7 @@ class CalendarCancel(_Calendar):
         if found is None:
             return "Delete that event"
         event, d = found
-        return f"Deleting {describe_event(event, self._today())} {say_day(d, self._today())}. Delete"
+        return f"Deleting {describe_event(event, self._today(), self._now().tzinfo)} {say_day(d, self._today())}. Delete"
 
     def run(self, day: str = "today", time: str = "", title: str = "") -> str:
         cached = self.__dict__.pop("_found", None)
@@ -281,7 +283,7 @@ class CalendarCancel(_Calendar):
             self._api.delete(f"{EVENTS}/{event['id']}")
         except GoogleError as e:
             raise ToolError(str(e)) from e
-        return f"Deleted {describe_event(event, self._today())} {say_day(d, self._today())}."
+        return f"Deleted {describe_event(event, self._today(), self._now().tzinfo)} {say_day(d, self._today())}."
 
 
 def calendar_tools(api: GoogleApi | None = None) -> list[Tool]:
