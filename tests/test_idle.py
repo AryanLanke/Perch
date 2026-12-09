@@ -140,7 +140,7 @@ def test_hum_is_for_music_lovers(tmp_path):
 # --- temper ---------------------------------------------------------------------------------------------
 
 def test_it_grumbles_when_ignored_but_at_most_once_an_hour(tmp_path):
-    life, world = life_for(tmp_path)               # Red: medium temper, 40 minutes
+    life, world = life_for(tmp_path)               # Milo: medium temper, 40 minutes
     run(life, world, 39)
     assert world.said == []
     run(life, world, 3)
@@ -460,7 +460,7 @@ def test_media_playing_guesses_from_window_titles():
     assert media_playing(lambda: [W("spotify.exe", "Daft Punk - Get Lucky")])
     assert not media_playing(lambda: [W("spotify.exe", "Spotify Free")])
     assert media_playing(lambda: [W("chrome.exe", "Believer - YouTube")])
-    assert not media_playing(lambda: [W("code.exe", "idle.py - Red")])
+    assert not media_playing(lambda: [W("code.exe", "idle.py - Milo")])
     assert not media_playing(lambda: (_ for _ in ()).throw(OSError("no desktop")))
 
 

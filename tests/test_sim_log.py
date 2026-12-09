@@ -1,4 +1,4 @@
-"""The command log says "(chat)" for talk, not the router's stand-in line (2026-11-13: it looked like Red
+"""The command log says "(chat)" for talk, not the router's stand-in line (2026-11-13: it looked like Milo
 answered "Sorry, I lost my train of thought" when it had said something real)."""
 
 import json

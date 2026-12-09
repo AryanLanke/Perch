@@ -6,14 +6,14 @@ previous one is still being handled is ignored, so pressing the hotkey twice
 doesn't start two recordings.
 
 While a trigger is being handled, the wake word is paused automatically (its
-microphone stream is closed), so Red never hears itself. Call pause() and
+microphone stream is closed), so Milo never hears itself. Call pause() and
 resume() around anything else that records or speaks. Pauses nest.
 
-The one exception is while Red is talking: the voice loop calls
-allow_interrupt(True), the wake word listens again, and "Hey Red" or the
+The one exception is while Milo is talking: the voice loop calls
+allow_interrupt(True), the wake word listens again, and "Hey Milo" or the
 hotkey calls on_interrupt() (stop talking) instead of being ignored.
 
-The default wake phrase is "Hey Red" (red/wakeword.py: a voice activity
+The default wake phrase is "Hey Milo" (red/wakeword.py: a voice activity
 gate plus a small pinned Whisper model). Other openWakeWord ONNX phrases and
 custom .onnx models also work (tflite has no Windows wheels); they're pinned
 by SHA-256 under RED_HOME\\models\\wakeword. The keyboard hook, microphone and
@@ -55,7 +55,7 @@ WAKEWORDS: dict[str, Asset] = {
     "hey_rhasspy": Asset("hey_rhasspy_v0.1.onnx", "5a9b3ed3be2910e35780e097905aa9f35a9c10038df47914cf2b3ec4d670f6ea"),
     "alexa": Asset("alexa_v0.1.onnx", "6ff566a01d12670e8d9e3c59da32651db1575d17272a601b7f8a39283dfbae3e"),
 }
-HEY_RED = "hey_red"            # Red's own wake phrase; see red/wakeword.py
+HEY_RED = "hey_red"            # Milo's own wake phrase; see red/wakeword.py
 DEFAULT_WAKEWORD = HEY_RED
 DEFAULT_THRESHOLD = 0.5
 DEFAULT_HOTKEY = "<ctrl>+<alt>+r"
@@ -63,10 +63,12 @@ DEFAULT_MIC_HOTKEY = "<ctrl>+<alt>+m"      # microphone off / on
 WAKE_BLOCK_SECONDS = 0.08      # openWakeWord works on 80 ms frames (1280 samples)
 
 def resolve_wakeword(wakeword: str) -> str:
-    """'Hey Red' -> 'hey_red'. A path to an .onnx file is returned as is."""
+    """'Hey Milo' -> 'hey_red' (the model's folder name). A path to an .onnx file is returned as is."""
     if wakeword.lower().endswith(".onnx"):
         return wakeword
     key = "_".join(wakeword.lower().replace("-", " ").replace(",", " ").split())
+    if key == "hey_milo":                    # the shipped phrase; its model folder is still called hey_red
+        return HEY_RED
     if key != HEY_RED and key not in WAKEWORDS:
         raise ValueError(f"Unknown wake word {wakeword!r}; choose from "
                          f"{[HEY_RED] + sorted(WAKEWORDS)} or give the path to a custom .onnx model")
@@ -120,7 +122,7 @@ class WakeWordDetector:
 
 
 def make_detector(model_dir: Path, wakeword: str) -> Detector:
-    """The right detector for a wake word: "Hey Red" or an openWakeWord model."""
+    """The right detector for a wake word: "Hey Milo" or an openWakeWord model."""
     if resolve_wakeword(wakeword) == HEY_RED:
         from red.wakeword import HeyRedDetector
         download_wakeword(model_dir, wakeword)
@@ -201,14 +203,14 @@ class Listener:
         self._audio_thread: threading.Thread | None = None
         self._worker: threading.Thread | None = None
         self.last_error: Exception | None = None
-        # Called (from the wake word or hotkey thread) for "Hey Red" while Red talks.
+        # Called (from the wake word or hotkey thread) for "Hey Milo" while Milo talks.
         self.on_interrupt: Callable[[], None] | None = None
         self._interrupt_open = False
-        # Speech heard with the wake word ("Hey Red, open..."), for the trigger handler to take.
+        # Speech heard with the wake word ("Hey Milo, open..."), for the trigger handler to take.
         self.wake_audio = None
         # Which companion the last wake word called ("red", "asha"...; "" for the hotkey).
         self.wake_name = ""
-        self.wake_text = ""               # what the wake check heard ("Remy, switch to Red")
+        self.wake_text = ""               # what the wake check heard ("Remy, switch to Milo")
         # The hotkey's job when set: conversation mode on or off (VoiceApp.toggle_conversation). Called on
         # a thread of its own. None: the hotkey starts one command, as before.
         self.on_hotkey: Callable[[], None] | None = None
@@ -271,13 +273,13 @@ class Listener:
 
     @property
     def muted(self) -> bool:
-        """Microphone off: Red hears nothing, not even "Hey Red" (the hotkey does nothing either)."""
+        """Microphone off: Milo hears nothing, not even "Hey Milo" (the hotkey does nothing either)."""
         return self._muted
 
     def mute(self, on: bool | None = None) -> bool:
         """Turn the microphone off (True), on (False), or the other way round (None).
 
-        Remembered in mic.json in the cache folder, so Red stays deaf after a restart. Says so with a
+        Remembered in mic.json in the cache folder, so Milo stays deaf after a restart. Says so with a
         soft chime, not words. Returns once the wake word's microphone is closed. Returns the new state.
         """
         with self._cond:
@@ -314,16 +316,16 @@ class Listener:
 
     @property
     def wake_personal(self) -> frozenset:
-        """How Whisper hears this user's "Hey Red" (voice-setup), to strip it from a command."""
+        """How Whisper hears this user's "Hey Milo" (voice-setup), to strip it from a command."""
         return frozenset(getattr(self._detector, "personal", ()) or ())
 
     def take_wake_audio(self):
-        """The speech heard with the last wake word, once (None if it was "Hey Red" alone)."""
+        """The speech heard with the last wake word, once (None if it was "Hey Milo" alone)."""
         audio, self.wake_audio = self.wake_audio, None
         return audio
 
     def allow_interrupt(self, on: bool) -> None:
-        """While Red talks: listen for "Hey Red" again, so you can cut in."""
+        """While Milo talks: listen for "Hey Milo" again, so you can cut in."""
         with self._cond:
             if on == self._interrupt_open:
                 return
@@ -342,7 +344,7 @@ class Listener:
             self.resume()
 
     def trigger(self, source: str) -> bool:
-        """Start a turn as the hotkey would ("menu", "conversation"...). False when Red is busy, muted
+        """Start a turn as the hotkey would ("menu", "conversation"...). False when Milo is busy, muted
         or stopped (then nothing starts)."""
         if not self._running or self._muted or self._busy.is_set():
             return False
@@ -369,7 +371,7 @@ class Listener:
         if not self._running or self._muted:
             return
         if self._busy.is_set():
-            # Busy: ignored, unless Red is talking and you may cut in.
+            # Busy: ignored, unless Milo is talking and you may cut in.
             if self._interrupt_open and self.on_interrupt is not None:
                 try:
                     self.on_interrupt()
@@ -419,7 +421,7 @@ class Listener:
                         frame = mic.read()
                         if detector.score(to_int16(frame)) >= self.threshold:
                             if not self._busy.is_set():
-                                # "Hey Red, open YouTube" in one breath: the command's start.
+                                # "Hey Milo, open YouTube" in one breath: the command's start.
                                 self.wake_audio = getattr(detector, "command_audio", None)
                                 self.wake_name = getattr(detector, "last_name", "") or ""
                                 self.wake_text = getattr(detector, "last_text", "") or ""
@@ -431,7 +433,7 @@ class Listener:
                 self.last_error = e
                 wait = min(0.25 * (2 ** (failures - 1)), 5.0)
                 log.warning("Wake word microphone problem: %s. Retrying in %.1f s.", e, wait)
-            except Exception as e:  # noqa: BLE001 - a crash here would deafen Red for good
+            except Exception as e:  # noqa: BLE001 - a crash here would deafen Milo for good
                 failures += 1
                 self.last_error = e
                 wait = min(0.25 * (2 ** (failures - 1)), 5.0)

@@ -1,4 +1,4 @@
-"""Hidden background Red: start, stop and status, with fake processes."""
+"""Hidden background Milo: start, stop and status, with fake processes."""
 
 from types import SimpleNamespace
 
@@ -77,7 +77,7 @@ def test_main_messages(tmp_path, capsys, monkeypatch):
     assert "process 99" in capsys.readouterr().out
     monkeypatch.setattr(bg, "stop", lambda home: False)
     assert bg.main("stop", tmp_path) == 0
-    assert "No hidden Red" in capsys.readouterr().out
+    assert "No hidden Milo" in capsys.readouterr().out
 
 
 # --- the hotkey watcher ------------------------------------------------------------
@@ -112,7 +112,7 @@ def test_hotkey_main_routes_to_the_watcher(tmp_path, monkeypatch, capsys):
     assert "turned off" in capsys.readouterr().out
 
 
-# --- the watchdog: a crashed Red comes back (plan.md task 2.4) ----------------
+# --- the watchdog: a crashed Milo comes back (plan.md task 2.4) ----------------
 
 def crashed(tmp_path, pid=111):
     bg.pid_file(tmp_path).parent.mkdir(parents=True, exist_ok=True)
@@ -153,9 +153,9 @@ def test_at_most_three_restarts_an_hour(tmp_path, caplog):
 
 
 def test_quit_red_on_purpose_stays_stopped(tmp_path):
-    # Bug 2 (2026-11-20): "Quit Red" left red.pid, so the watchdog started Red again in 30 s.
+    # Bug 2 (2026-11-20): "Quit Milo" left red.pid, so the watchdog started Milo again in 30 s.
     crashed(tmp_path, pid=111)                                    # the launcher's number, as start() writes it
-    assert bg.release_pid(tmp_path, pid=222, parent=111) is True  # the real Red is the launcher's child
+    assert bg.release_pid(tmp_path, pid=222, parent=111) is True  # the real Milo is the launcher's child
     dog = bg.Watchdog(tmp_path, runner=Runner(), popen=Popen, python="pythonw.exe")
     assert dog.check(now=0.0) is False and Popen.instances == []
 

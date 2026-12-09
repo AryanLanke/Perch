@@ -5,7 +5,7 @@
 - Hover: it brightens up (or wakes up if it was asleep). Click: the chat window opens. Right-click: a menu.
 - Press and drag: you pick it up. The whole body shows, dangling and swinging under the cursor, and it
   says "whoa!". Let go and it drops back to the edge where you let go.
-- While Red talks, the mouth follows the voice (MouthMeter) and a speech bubble types the reply out.
+- While Milo talks, the mouth follows the voice (MouthMeter) and a speech bubble types the reply out.
 - Marks over the head (zzz, !, ?, a tear, an anger mark, a note) make the feeling readable when small.
 - Asleep after 5 minutes of nothing; hidden while a full-screen app or game is in front.
 
@@ -37,13 +37,13 @@ log = logging.getLogger(__name__)
 
 BUBBLE_SPACE = 190         # logical pixels above the head kept for the bubbles and the marks
 BUBBLE_WIDTH = 270
-BUBBLE_TEXT = 200          # characters shown in Red's bubble
+BUBBLE_TEXT = 200          # characters shown in Milo's bubble
 HEARD_TEXT = 120           # characters shown in the "you:" line
 TYPE_SPEED = 38            # characters per second (a reply with no `said` events)
 SAID_SPEED = 90            # characters per second for a piece that has just started to be spoken
 NEW_REPLY_GAP = 8.0        # a piece this long after the last one starts a new reply
-USER_INK = "#6b6f7a"       # grey: what Red heard, against what Red says
-BUBBLE_HOLD = 5.0          # seconds the bubble stays after Red goes quiet
+USER_INK = "#6b6f7a"       # grey: what Milo heard, against what Milo says
+BUBBLE_HOLD = 5.0          # seconds the bubble stays after Milo goes quiet
 DRAG_START = 6             # pixels of movement before a press becomes a pickup
 GRAVITY = 3200.0           # pixels per second squared when dropped
 HOVER_SECONDS = 1.6
@@ -51,7 +51,7 @@ NOTICE_SECONDS = 0.9
 GREETING_SECONDS = 1.6
 SLIDE_IN_SECONDS = 0.35    # called while hidden: from behind the screen's edge to all the way out
 SLIDE_OUT_SECONDS = 0.25   # another companion named: this one slides off before the other slides in
-EMOTION_HOLD = 4.0         # an emotion lingers this long after Red stops talking
+EMOTION_HOLD = 4.0         # an emotion lingers this long after Milo stops talking
 FAST, NORMAL, SLOW = 33, 100, 500      # timer intervals (ms): animating, awake, asleep
 SIDE_PAD = 24
 CORNER_SNAP = 180          # dropped this close to a side (or the top) of the screen: it goes there
@@ -179,7 +179,7 @@ def _window_class():
 
     class CompanionWindow(QWidget):
         state_changed = Signal(str, str)
-        heard_signal = Signal(str)            # events "heard", "said" and "mic" arrive on Red's voice
+        heard_signal = Signal(str)            # events "heard", "said" and "mic" arrive on Milo's voice
         said_signal = Signal(str)             # thread: these queued signals hand them to Qt
         mic_signal = Signal(bool)
         conv_signal = Signal(str, bool)       # events conversation / zipped / paused / not_for_me (kind, on)
@@ -198,7 +198,7 @@ def _window_class():
             self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
             self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
             self.setMouseTracking(True)
-            self.setWindowTitle("Red companion")
+            self.setWindowTitle("Milo companion")
             self.clock = clock
             self.meter = meter or MouthMeter()
             self.models_dir = models_dir
@@ -214,7 +214,7 @@ def _window_class():
             self.bubble_text = ""
             self.bubble_started = 0.0
             self.bubble_until = 0.0
-            self.pieces: list[tuple[str, float]] = []   # what Red has said this reply, with when each began
+            self.pieces: list[tuple[str, float]] = []   # what Milo has said this reply, with when each began
             self.pending_text = ""                       # the reply text of a "speaking" state, not yet voiced
             self.said_this_turn = False
             self.fresh = True                            # the next `said` starts a new reply
@@ -227,8 +227,8 @@ def _window_class():
             self.muted = False                           # microphone off: a crossed mic on the companion
             self.on_mic: Callable[[bool], None] | None = None     # the host mutes the listener
             # Conversation mode (the mic button, like Windows Copilot): red/conversation.py
-            self.convo = False                           # every sentence is for Red: a glowing ring
-            self.zipped = False                          # the mouth is zipped: deaf until clicked or Hey Red
+            self.convo = False                           # every sentence is for Milo: a glowing ring
+            self.zipped = False                          # the mouth is zipped: deaf until clicked or Hey Milo
             self.paused = False                          # another app has the microphone
             self.not_for_me_until = 0.0                  # not for me? in grey on the bubble
             self.not_for_me_at = (QRectF(), QPointF())   # where it was last painted, and the head (tests)
@@ -573,7 +573,7 @@ def _window_class():
             except OSError:
                 log.debug("Couldn't save the companion's spot", exc_info=True)
 
-        # --- states from Red ---------------------------------------------------
+        # --- states from Milo ---------------------------------------------------
 
         def _apply(self, state: str, text: str) -> None:
             now = self.clock()
@@ -582,7 +582,7 @@ def _window_class():
                 self.last_activity = now
                 self.cancel_idle()
                 if self.out_of_sight():
-                    self.come_out()                      # hidden or tucked ("Hey Red"): it slides out and waves
+                    self.come_out()                      # hidden or tucked ("Hey Milo"): it slides out and waves
             if previous == "sleeping" and state != "idle":
                 self.until["notice"] = now + NOTICE_SECONDS
             if state == "listening" and previous in ("idle", "sleeping"):
@@ -642,8 +642,8 @@ def _window_class():
             self.said_this_turn = False
             self.pending_text = ""
 
-        # --- the user's words, Red's words, the microphone ----------------------
-        # Handlers of red.events run on Red's voice thread: the overlay turns them into these queued
+        # --- the user's words, Milo's words, the microphone ----------------------
+        # Handlers of red.events run on Milo's voice thread: the overlay turns them into these queued
         # signals, so the slots below run on the Qt thread.
 
         def _on_heard(self, text: str) -> None:
@@ -664,7 +664,7 @@ def _window_class():
             self.tick()
 
         def _on_said(self, text: str) -> None:
-            """One piece of Red's reply, right after its audio started: reveal it now."""
+            """One piece of Milo's reply, right after its audio started: reveal it now."""
             now = self.clock()
             text = " ".join((text or "").split())
             if not text:
@@ -912,7 +912,7 @@ def _window_class():
         def _typing(self, now: float) -> bool:
             return bool(self.bubble_text) and self._typed(now) < len(self.bubble_text)
 
-        # --- changes made in the Red app (size, place, who is on duty, idle switches) -------
+        # --- changes made in the Perch app (size, place, who is on duty, idle switches) -------
 
         def _slow_checks(self) -> None:
             self._check_fullscreen()
@@ -935,7 +935,7 @@ def _window_class():
                 return 0
 
         def _check_external(self) -> None:
-            """The Red app writes cache/companion.json and companions/<id>/companion.toml: follow them."""
+            """The Perch app writes cache/companion.json and companions/<id>/companion.toml: follow them."""
             pack = self._pack_stamp()
             if pack != self._pack_seen:
                 self._pack_seen = pack
@@ -1091,7 +1091,7 @@ def _window_class():
         def _react(self, kind: str, every: float = 0.0, quiet: bool | None = None) -> bool:
             """A sound of the companion's own pack (companion.toml `sounds`, red/sounds.py) for `kind`
             (pickup, drop, hover, poke, dizzy...). False when there is none, so the caller can fall
-            back. At most one reaction a second (`sounds.MIN_GAP`), never over Red's voice, and none
+            back. At most one reaction a second (`sounds.MIN_GAP`), never over Milo's voice, and none
             in quiet mode (`quiet` overrides the window's own flag)."""
             try:
                 from .. import companions, sounds
@@ -1104,7 +1104,7 @@ def _window_class():
                 if now - last.get("*", -1e9) < sounds.MIN_GAP:
                     return True                                   # one reaction a second at most
                 if self.meter.level() != 0.0 or sounds.red_speaking():
-                    return True                                   # never over Red's own voice
+                    return True                                   # never over Milo's own voice
                 home = Path(self.state_file).parent.parent if self.state_file else None
                 path = sounds.pick(companions.load(self.companion, home=home).sounds, kind, home=home,
                                    avoid=self.__dict__.get("_react_last"))
@@ -1121,7 +1121,7 @@ def _window_class():
         def react(self, kind: str, *, quiet: bool | None = None) -> bool:
             """The one call the motion code makes for a funny reaction: "poke", "drag_fast", "dizzy",
             "pout", "sneeze", "hiccup", "climb", "zip" (or any kind in `sounds.KINDS`). True when a
-            sound played or was held back on purpose (too soon, quiet, Red is talking); False when
+            sound played or was held back on purpose (too soon, quiet, Milo is talking); False when
             this companion's pack has no sound of that kind. Never raises."""
             from .. import sounds
             if kind not in sounds.KINDS:
@@ -1132,7 +1132,7 @@ def _window_class():
             if kind and self._react(kind):
                 return
             existing = [p for p in clips if p.exists()]
-            if existing and self.meter.level() == 0.0:          # never over Red's own voice
+            if existing and self.meter.level() == 0.0:          # never over Milo's own voice
                 play_clip(random.choice(existing))
 
         # --- Qt events --------------------------------------------------------
@@ -1182,7 +1182,7 @@ def _window_class():
         def contextMenuEvent(self, event):  # noqa: N802
             self.open_menu()
 
-        MENU_GROUPS = ("Talk", "Do", "Place", "State", "Red")
+        MENU_GROUPS = ("Talk", "Do", "Place", "State", "Milo")
 
         def open_menu(self):
             """The right-click menu: grouped tiles next to the companion (dialogs.MenuCard), made from
@@ -1243,7 +1243,7 @@ def _window_class():
             menu.addAction("Settings…", self.open_settings).setEnabled(self.on_settings is not None)
             menu.addAction("Tuck away", self.tuck_away)
             menu.addAction("Hide", self.hide)
-            menu.addAction("Quit Red", self.quit_red)
+            menu.addAction("Quit Perch", self.quit_red)
             return menu
 
         # --- what the menu does ---------------------------------------------------
@@ -1323,7 +1323,7 @@ def _window_class():
         # --- coming out and handing over (plan 1b, B4) ------------------------------
 
         def come_out(self) -> None:
-            """Hidden, and called ("Hey Red", the hotkey, Red talking): it slides out from its edge
+            """Hidden, and called ("Hey Milo", the hotkey, Milo talking): it slides out from its edge
             and waves, on screen in SLIDE_IN_SECONDS."""
             now = self.clock()
             if self.hidden_for_fullscreen:
@@ -1661,7 +1661,7 @@ def _window_class():
                 p.drawPath(path)
 
         def _paint_bubbles(self, p, head: QPointF, now: float) -> None:
-            """Red's words nearest the head, and above them (below, hanging) what the user said."""
+            """Milo's words nearest the head, and above them (below, hanging) what the user said."""
             reach = 0.27 * SIZES[self.size_name]          # how far from the head the first bubble starts
             if self.bubble_text and now < self.bubble_until:
                 shown = self.bubble_text[: max(0, self._typed(now))]
@@ -1673,7 +1673,7 @@ def _window_class():
                 self._paint_heard(p, head, now, reach)
 
         def _paint_heard(self, p, head: QPointF, now: float, reach: float) -> None:
-            """"you: ..." in grey italic, in a small quiet bubble: what Red heard, not what Red says."""
+            """"you: ..." in grey italic, in a small quiet bubble: what Milo heard, not what Milo says."""
             font = QFont("Segoe UI", 9)
             font.setItalic(True)
             p.setFont(font)
@@ -1702,7 +1702,7 @@ def _window_class():
 
         def _paint_mic_badge(self, p, sprite: QRectF, unit: float) -> None:
             """The mic button, on the outer top corner of the picture. Click it to talk (conversation mode),
-            click again to zip Red's mouth. Dark with a mic when idle, a pulsing red ring while listening,
+            click again to zip Milo's mouth. Dark with a mic when idle, a pulsing red ring while listening,
             a zip line when zipped, three dots while another app has the microphone, crossed when off."""
             r = max(10.0, 15 * unit)
             spot = self._badge_spot(r)
@@ -1806,7 +1806,7 @@ def _window_class():
 
         def _paint_not_for_me(self, p, head: QPointF, reach: float) -> QRectF:
             """'not for me?' in grey, a small tag in the bubbles' place (above the head, below it when
-            hanging, never over the face), for 3 s after a sentence Red let go. Returns where it went."""
+            hanging, never over the face), for 3 s after a sentence Milo let go. Returns where it went."""
             font = QFont("Segoe UI", 9)
             font.setItalic(True)
             p.save()
@@ -1827,7 +1827,7 @@ def _window_class():
             return rect
 
         def _paint_bubble(self, p, head: QPointF, now: float, shown: str, reach: float) -> float:
-            """Red's speech bubble, `reach` away from the head. Returns its height."""
+            """Milo's speech bubble, `reach` away from the head. Returns its height."""
             font = QFont("Segoe UI", 10)
             p.setFont(font)
             metrics = QFontMetricsF(font)
@@ -1868,7 +1868,7 @@ def _window_class():
 
 
 class CompanionOverlay(Overlay):
-    """The companion as Red's overlay: `set_state()` from any thread, like GlowOverlay."""
+    """The companion as Milo's overlay: `set_state()` from any thread, like GlowOverlay."""
 
     def __init__(self, sprites: Sprites, *, size: str = "medium", models_dir: Path | None = None,
                  companion: str = "red", state_file: Path | None = None, voice: str | None = None,
@@ -1880,7 +1880,7 @@ class CompanionOverlay(Overlay):
         self.window.set_clips(self.window._clips_for(companion, voice))
         self.window.show()
         self._closed = False
-        # red.events handlers run on Red's voice thread: each one only emits a queued Qt signal.
+        # red.events handlers run on Milo's voice thread: each one only emits a queued Qt signal.
         self._unsubscribe = [events.on("heard", self._heard), events.on("said", self._said),
                              events.on("mic", self._mic),
                              events.on("conversation", lambda on=False, **_: self._conv("conversation", on)),
@@ -1954,7 +1954,7 @@ class CompanionOverlay(Overlay):
             pass
 
     def attach_speaker(self, speaker) -> None:
-        """Let the mouth follow Red's voice, and make the "whoa!" clips in this voice if missing."""
+        """Let the mouth follow Milo's voice, and make the "whoa!" clips in this voice if missing."""
         meter_speaker(speaker, self.meter)
         synthesize = kokoro_synthesizer(speaker)
         voice = self.voice or getattr(speaker, "voice_name", None)
@@ -1995,7 +1995,7 @@ class CompanionOverlay(Overlay):
 
 
 def companion_overlay(settings) -> CompanionOverlay:
-    """Red's companion from its settings. Raises if the companion's pictures aren't there."""
+    """Milo's companion from its settings. Raises if the companion's pictures aren't there."""
     models_dir = settings.models_dir
     state_file = settings.home / "cache" / "companion.json"
     companion = settings.companion

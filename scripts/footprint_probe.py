@@ -84,7 +84,7 @@ def variants() -> dict[str, list[str]]:
 
 def system_prompt() -> str:
     text = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
-    return ("You are Red, a companion on the user's PC. Reply in one or two short sentences.\n\n"
+    return ("You are Milo, a companion on the user's PC. Reply in one or two short sentences.\n\n"
             + text[:21000])
 
 

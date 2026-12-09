@@ -1,4 +1,4 @@
-"""The tier benchmark: how fast this PC really is, and which tier Red runs (plan.md 1, Tiers).
+"""The tier benchmark: how fast this PC really is, and which tier Milo runs (plan.md 1, Tiers).
 
     python -m red bench                  # about 20 s once the models are on disk; prints the tier, saves it
     python -m red bench --hide-gpu       # the same as if this PC had no GPU (Lite)
@@ -6,21 +6,21 @@
     python -m red bench --lite-run       # the full Lite run: real talk lines, GPU hidden, 4 CPU threads
 
 `red/hardware.py` reads the hardware (GPU memory, RAM) and gives a starting point. This module measures
-what that hardware does with Red's own models, because the label isn't enough: a 6 GB GPU that a game is
+what that hardware does with Milo's own models, because the label isn't enough: a 6 GB GPU that a game is
 using, or a model that didn't fit and fell back to the CPU, is slow whatever the card says.
 
 The quick benchmark (first run, Settings -> Models -> Re-test):
 1. Kokoro speaks a user's sentence (a voice that isn't the companion's), timed: Kokoro's real-time factor
    and the time to a reply's first short sentence.
 2. Whisper hears that clip, timed, on the device the tier would use.
-3. The tier's model answers two fixed lines after Red's real chat prompt (the second one from Ollama's
+3. The tier's model answers two fixed lines after Milo's real chat prompt (the second one from Ollama's
    prompt cache, as in use): tokens per second, and the time to a first sentence of about 14 tokens.
 4. First word = hearing the clip + the model's first sentence + Kokoro's first sentence. The tier is the
    one the hardware allows, stepped down to Lite when the model isn't on the GPU or the first word is
    slower than Lite's target anyway.
 
 The result goes to RED_HOME\\config\\tier.json (the app shows it; "override" in that file wins) and a copy to
-RED_HOME\\cache\\bench\\. The Ollama Red already runs is used when there is one; otherwise Red's own starts
+RED_HOME\\cache\\bench\\. The Ollama Milo already runs is used when there is one; otherwise Milo's own starts
 for the test and stops after it (never a second one next to it).
 
 | Tier | PC | Model | Voice | First word |
@@ -56,7 +56,7 @@ LITE_MIN_FREE_RAM_GB = 2.5                            # the 3B model is 1.9 GB, 
 # None until one passes (<= 1.0 s to first audio next to the 4B model, under Smart App Control).
 LIVE_ENGINE: str | None = None
 
-USER_LINE = "Hey Red, could you think of a good name for a black cat?"
+USER_LINE = "Hey Milo, could you think of a good name for a black cat?"
 USER_VOICE = "am_adam"                                # a listener's voice, not a companion's
 REPLY_FIRST = "Sure, how about Pepper?"
 REPLY_LONG = "Sure, how about Pepper? It's short, it's easy to call out, and it suits a black cat."
@@ -199,12 +199,12 @@ def has_model(base_url: str, tag: str, get: Callable = _get) -> bool:
 
 
 def chat_prompt() -> str:
-    """Red's real chat system prompt (its fixed part), so the prompt is as long as in use."""
+    """Milo's real chat system prompt (its fixed part), so the prompt is as long as in use."""
     try:
         from .chat import CHAT_SYSTEM
         return CHAT_SYSTEM
     except Exception:  # noqa: BLE001
-        return "You are Red, a friendly companion who lives on this PC. Reply in one or two short sentences."
+        return "You are Milo, a friendly companion who lives on this PC. Reply in one or two short sentences."
 
 
 def measure_llm(base_url: str, tag: str, t: Timings, *, options: dict | None = None,
@@ -306,7 +306,7 @@ def hide_gpu() -> None:
 
 
 class OllamaUse:
-    """The Ollama Red already runs, or Red's own for the length of the test (never a second one)."""
+    """The Ollama Milo already runs, or Milo's own for the length of the test (never a second one)."""
 
     def __init__(self, settings, port: int | None = None):
         self.settings, self.port, self.server = settings, port, None
@@ -350,12 +350,12 @@ def run(settings, *, hide: bool = False, port: int | None = None, say=print, m: 
     say(f"Model: {tag}...")
     try:
         with OllamaUse(settings, port) as url:
-            # A model Red doesn't use now (the Lite one on a PC with a GPU) gives its memory back after.
+            # A model Milo doesn't use now (the Lite one on a PC with a GPU) gives its memory back after.
             probe = start.model != getattr(settings, "llm_model", start.model)
             if probe and m.ram_free_gb is not None and m.ram_free_gb < LITE_MIN_FREE_RAM_GB:
                 raise RuntimeError(f"only {m.ram_free_gb:.1f} GB of RAM is free, so {tag} wasn't loaded "
-                                   "next to Red's own model")
-            # Red's own entry and options, as the hidden Red sends them: anything else reloads its model.
+                                   "next to Milo's own model")
+            # Milo's own entry and options, as the hidden Milo sends them: anything else reloads its model.
             from .llm import OWN_OLLAMA_OPTIONS, TEXT_SUFFIX
             if has_model(url, tag + TEXT_SUFFIX):
                 tag = tag + TEXT_SUFFIX
@@ -439,7 +439,7 @@ def env_values(tier: dict) -> dict[str, str]:
 def lite_run(settings, *, limit: int | None = 10, port: int | None = None, threads: int = LITE_THREADS,
              say=print, out_root: Path | None = None) -> dict:
     """Real talk lines on the Lite tier with the GPU hidden: a Kokoro voice says the user's line, Whisper
-    (base.en, CPU) hears it, the 3B model on the CPU answers through Red's real turn loop, and Kokoro makes
+    (base.en, CPU) hears it, the 3B model on the CPU answers through Milo's real turn loop, and Kokoro makes
     the first sentence. First word = hearing + the turn loop's first sentence + Kokoro's first sentence."""
     from . import replay
     from .llm import MODELS, OllamaClient
@@ -468,10 +468,10 @@ def lite_run(settings, *, limit: int | None = 10, port: int | None = None, threa
     rows = []
     with OllamaUse(settings, port) as url:
         if not has_model(url, tag):
-            raise RuntimeError(f"{tag} isn't in Red's Ollama (python -m red setup with the Lite model)")
+            raise RuntimeError(f"{tag} isn't in Perch's Ollama (python -m red setup with the Lite model)")
         llm = OllamaClient(url, tag, "2m", thinking=False, options=lite_options(threads))
         llm.warm()
-        # One line first, not counted: Red keeps its chat prompt warm, so a cold prompt isn't a first word.
+        # One line first, not counted: Milo keeps its chat prompt warm, so a cold prompt isn't a first word.
         replay.run_model([warm_line], llm, real_home=settings.home)
         try:
             for line in picked:
@@ -530,7 +530,7 @@ def render_lite(r: dict) -> str:
 
 
 def latest_lite(home: Path) -> dict | None:
-    """The newest Lite run's summary (for the Red Score's "First word, Lite tier")."""
+    """The newest Lite run's summary (for the Perch Score's "First word, Lite tier")."""
     runs = sorted((Path(home) / "cache" / "bench").glob("lite-*/lite.json"))
     for path in reversed(runs):
         try:
@@ -544,13 +544,13 @@ def latest_lite(home: Path) -> dict | None:
 
 def main(argv: list[str] | None = None, settings=None) -> int:
     import argparse
-    p = argparse.ArgumentParser(prog="python -m red bench", description="How fast this PC is, and Red's tier.")
+    p = argparse.ArgumentParser(prog="python -m red bench", description="How fast this PC is, and Milo's tier.")
     p.add_argument("--hide-gpu", action="store_true", help="measure as if there were no GPU (Lite)")
     p.add_argument("--apply", action="store_true", help="write the tier's model and Whisper into config\\.env")
     p.add_argument("--lite-run", action="store_true", help="the full Lite run on real talk lines")
     p.add_argument("--limit", type=int, default=10, help="Lite run: at most this many lines (0: all)")
     p.add_argument("--threads", type=int, default=LITE_THREADS, help="Lite run: CPU threads")
-    p.add_argument("--port", type=int, default=None, help="Red's Ollama port (found automatically)")
+    p.add_argument("--port", type=int, default=None, help="Perch's Ollama port (found automatically)")
     args = p.parse_args(argv)
     if settings is None:
         from .config import load_settings

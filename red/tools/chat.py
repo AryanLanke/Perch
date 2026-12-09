@@ -1,4 +1,4 @@
-"""'Open chat': Red's chat window (red/chat_window.py) by voice."""
+"""'Open chat': Milo's chat window (red/chat_window.py) by voice."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from .base import Tool, ToolError
 
 class OpenChat(Tool):
     name = "open_chat"
-    description = ("Open Red's own chat window, where the user types to Red: 'open chat', 'open the "
+    description = ("Open Milo's own chat window, where the user types to Milo: 'open chat', 'open the "
                    "chat window', 'show me the chat', 'let me type to you'. Only when they ask for "
                    "the window or to type; 'let's chat' or 'let's talk' is just conversation (none), "
                    "and other apps go to open_app.")
@@ -24,7 +24,7 @@ class OpenChat(Tool):
 
     def run(self) -> str:
         if self._show is None:
-            raise ToolError("The chat window needs Red's overlay running. "
-                            "Set the overlay to glow or card in the Red app.")
+            raise ToolError("The chat window needs Milo's overlay running. "
+                            "Set the overlay to glow or card in the Perch app.")
         self._show()
         return "Here you go."

@@ -1,4 +1,4 @@
-"""Voice setup (learning how Whisper hears your "Hey Red"), personal phrases, and dismissals."""
+"""Voice setup (learning how Whisper hears your "Hey Milo"), personal phrases, and dismissals."""
 
 import json
 from datetime import datetime
@@ -15,7 +15,7 @@ NOW = datetime(2026, 11, 9, 10, 0)
 # --- learning the profile ---------------------------------------------------------
 
 def test_a_consistent_mishearing_is_learned():
-    samples = [("Hey rat.", 0.8), ("Hey rat!", 0.9), ("Hey red.", 0.7), ("Hey rat", 1.0), ("Hey, Fred.", 0.8)]
+    samples = [("Hey rat.", 0.8), ("Hey rat!", 0.9), ("Hey milo.", 0.7), ("Hey rat", 1.0), ("Hey, Fred.", 0.8)]
     p = vs.learn_profile(samples, NOW)
     assert p["phrases"] == ["hey rat"]          # "hey fred" only came up once
     assert p["recognized"] == 4
@@ -24,7 +24,7 @@ def test_a_consistent_mishearing_is_learned():
 
 
 def test_already_matching_needs_no_phrases():
-    p = vs.learn_profile([("Hey Red.", 0.7)] * 5, NOW)
+    p = vs.learn_profile([("Hey Milo.", 0.7)] * 5, NOW)
     assert p["phrases"] == [] and p["recognized"] == 5
 
 
@@ -34,9 +34,9 @@ def test_risky_phrases_are_never_learned():
 
 
 def test_slow_speakers_get_a_longer_clip_limit():
-    assert vs.learn_profile([("Hey red", 1.9)] * 3, NOW)["max_clip_seconds"] == 2.3
-    assert vs.learn_profile([("Hey red", 0.6)] * 3, NOW)["max_clip_seconds"] == MAX_CLIP_SECONDS
-    assert vs.learn_profile([("Hey red", 5.0)] * 3, NOW)["max_clip_seconds"] == 2.6
+    assert vs.learn_profile([("Hey milo", 1.9)] * 3, NOW)["max_clip_seconds"] == 2.3
+    assert vs.learn_profile([("Hey milo", 0.6)] * 3, NOW)["max_clip_seconds"] == MAX_CLIP_SECONDS
+    assert vs.learn_profile([("Hey milo", 5.0)] * 3, NOW)["max_clip_seconds"] == 2.6
 
 
 # --- the guided recording -----------------------------------------------------------
@@ -58,7 +58,7 @@ def run(tmp_path, heard, sizes=None):
 
 
 def test_setup_saves_a_profile_the_detector_reads(tmp_path):
-    profile, said, lines, chimes = run(tmp_path, ["Hey rat.", "Hey rat.", "Hey red.", "Hey rat."])
+    profile, said, lines, chimes = run(tmp_path, ["Hey rat.", "Hey rat.", "Hey milo.", "Hey rat."])
     assert profile["phrases"] == ["hey rat"]
     assert len(chimes) == 4
     saved = json.loads((tmp_path / vs.PROFILE_NAME).read_text(encoding="utf-8"))
@@ -68,13 +68,13 @@ def test_setup_saves_a_profile_the_detector_reads(tmp_path):
 
 
 def test_silence_is_retried(tmp_path):
-    profile, said, lines, chimes = run(tmp_path, ["Hey red"] * 4, sizes=[0, 1.2, 1.2, 0, 1.2, 1.2])
+    profile, said, lines, chimes = run(tmp_path, ["Hey milo"] * 4, sizes=[0, 1.2, 1.2, 0, 1.2, 1.2])
     assert profile["samples"] == 4
     assert sum("didn't hear anything" in l for l in lines) == 2
 
 
 def test_too_little_speech_saves_nothing(tmp_path):
-    profile, said, lines, chimes = run(tmp_path, ["Hey red"], sizes=[1.2, 0, 0, 0, 0, 0])
+    profile, said, lines, chimes = run(tmp_path, ["Hey milo"], sizes=[1.2, 0, 0, 0, 0, 0])
     assert profile is None
     assert not (tmp_path / vs.PROFILE_NAME).exists()
     assert "microphone" in said[-1]

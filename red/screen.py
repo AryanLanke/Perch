@@ -1,6 +1,6 @@
 """Reading the screen, only when you ask ("what's on my screen?").
 
-What Red looks at:
+What Milo looks at:
 - the window you're using: its title and the program's name,
 - the text on the screen, read with the OCR engine built into Windows.
 

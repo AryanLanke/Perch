@@ -96,8 +96,8 @@ class Executor:
             log.exception("destructive_for() failed for %s", route.tool)
             risky = True
         if route.destructive or tool.destructive or risky:
-            # A tool can check its arguments first (a mail to someone Red has no
-            # address for), so Red doesn't ask "Send?" for something it can't do.
+            # A tool can check its arguments first (a mail to someone Milo has no
+            # address for), so Milo doesn't ask "Send?" for something it can't do.
             prepare = getattr(tool, "prepare", None)
             if callable(prepare):
                 set_command = getattr(tool, "set_command", None)

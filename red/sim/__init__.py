@@ -1,4 +1,4 @@
-"""A simulated user that talks to Red by itself (plan.md night 2, lane "testing").
+"""A simulated user that talks to Perch by itself (plan.md night 2, lane "testing").
 
     python -m red.sim run --port 59678                 # every scenario, text mode
     python -m red.sim run --port 59678 --only user-real --limit 10

@@ -35,7 +35,7 @@ def test_a_low_word_with_no_other_reading_is_not_asked_about():
 
 def test_case_punctuation_digits_contractions_and_fillers_are_no_competitor():
     for best, other, low in [
-        ("Hey Red, Open YouTube", "Hey Red, open YouTube.", {"Open": 0.36}),
+        ("Hey Milo, Open YouTube", "Hey Milo, open YouTube.", {"Open": 0.36}),
         ("Open Chrome, No Wait, Open Edge", "Open Chrome, no wait, open Edge.", {"No": 0.19}),
         ("I just wanna know what time it is.", "I just want to know what time it is.", {"wanna": 0.14}),
         ("Set a timer for 5 minutes", "Set a timer for five minutes.", {"5": 0.3}),
@@ -75,7 +75,7 @@ def test_without_word_probabilities_the_scores_alone_decide():
 def test_names_whisper_was_told_to_expect_and_wake_words_are_never_asked_about():
     h = heard("Hey Remy, what's up?", {"Remy,": 0.07}, [("Hey Ramai, what's up?", -0.28)])
     assert doubt(h, names={"Remy", "Asha"}) is None
-    h = heard("Hey Red, open YouTube", {"Red,": 0.15}, [("Hey Rid, open YouTube", -0.21)])
+    h = heard("Hey Milo, open YouTube", {"Milo,": 0.15}, [("Hey Rid, open YouTube", -0.21)])
     assert doubt(h) is None
 
 
@@ -87,7 +87,7 @@ def test_two_spellings_of_one_name_are_not_a_question():
 def test_long_sentences_and_words_no_longer_in_the_sentence_are_not_asked_about():
     long = "So I was thinking that maybe later today we could go and find a date for the meeting"
     assert doubt(heard(long, {"date": 0.2}, [(long.replace("date", "time"), -0.21)])) is None
-    h = heard("Hey Red, date you", {"date": 0.2}, [("Hey Red, tell you", -0.21)])
+    h = heard("Hey Milo, date you", {"date": 0.2}, [("Hey Milo, tell you", -0.21)])
     assert doubt(h, text="open YouTube") is None
     assert doubt(h, text="date you").word == "date"
 

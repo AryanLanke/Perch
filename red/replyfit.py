@@ -15,7 +15,7 @@ Ghibli was only in her own taste notes. Each of those is a check here, with no m
 - `short_remark(said)`: 8 words or fewer and not a request for something long: a short reply fits.
 
 `red/chat.py` drops a sentence that fails one of the first four before it is spoken (copied only
-against the examples, so a true line about what Red can do isn't lost); `red/sim/rules.py` and the
+against the examples, so a true line about what Milo can do isn't lost); `red/sim/rules.py` and the
 replay grade every reply with all of them.
 """
 

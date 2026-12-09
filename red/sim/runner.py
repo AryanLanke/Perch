@@ -80,7 +80,7 @@ def run_pair(sc: Scenario, companion: str, llm, *, judge: Judge | None = None, s
                                    history=list(history), prompt=world.chat.system())
             row = turn.to_dict()
             # Speed is reported (median, p90, "slow" warnings) but doesn't fail a conversation unless
-            # strict: five sessions and the user share one GPU, so a single slow turn is often not Red's fault.
+            # strict: five sessions and the user share one GPU, so a single slow turn is often not Milo's fault.
             slow = [f for f in failures if f.code == "slow"]
             row["failures"] = [str(f) for f in failures if f not in slow or strict_speed]
             row["warnings"] = [str(f) for f in slow if not strict_speed]
@@ -102,7 +102,7 @@ def run_pair(sc: Scenario, companion: str, llm, *, judge: Judge | None = None, s
             n = rng.randint(sc.turns_min, sc.turns_max)
             play(sc.opener, None, {})
             for _ in range(n - 1):
-                comp_name = names.get(world.active(), "Red")
+                comp_name = names.get(world.active(), "Milo")
                 line = user.next_line(history, comp_name)
                 if not line:
                     break

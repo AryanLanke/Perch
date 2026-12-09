@@ -1,8 +1,8 @@
 """Learning the user's own mid-sentence pauses (A2g, plan.md A2g step 3).
 
 People pause in the middle of a thought ("I don't know what solution there can be for it, ... but
-then"). Red waits a fixed quiet spell before deciding a sentence is finished, and a fixed spell is
-wrong for everyone: too short for a slow thinker, too long for a quick one. So Red keeps the lengths
+then"). Milo waits a fixed quiet spell before deciding a sentence is finished, and a fixed spell is
+wrong for everyone: too short for a slow thinker, too long for a quick one. So Milo keeps the lengths
 of the user's own mid-sentence pauses (numbers only, on this PC, in RED_HOME\\cache\\pauses.json, never
 audio) and waits a little longer than their typical pause before cutting in.
 

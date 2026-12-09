@@ -50,7 +50,7 @@ def test_what_whisper_wrote_and_what_was_meant(heard, meant):
     "I mean business.",
     "Wait for me.",
     "Open YouTube and play lo-fi beats.",
-    "Hey Red, open YouTube.",
+    "Hey Milo, open YouTube.",
     "mm-hmm",
 ])
 def test_ordinary_talk_is_left_alone(said):

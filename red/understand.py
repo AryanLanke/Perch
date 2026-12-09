@@ -2,7 +2,7 @@
 
 Before, a sentence that might be a command went to the router (one model call with its own
 4,100-token prompt), and when that said "none", to the chat (a second call, another prompt).
-On 2026-11-14 the route call alone took 1.2 to 1.9 s before Red said a word.
+On 2026-11-14 the route call alone took 1.2 to 1.9 s before Milo said a word.
 
 Here the companion's chat rules, the tools and who it is are one fixed system prompt, and the
 conversation goes to the model as real turns that are only ever added to. The model writes
@@ -45,7 +45,7 @@ CONVERSATION_TOKENS = 1_500    # the conversation's share of the context, beyond
 PROMPT_ALLOWANCE = 2_500       # characters for the persona, the user's tuning and the profile (1,550 here)
 # With the short tool lines (A2c3) that makes 6,144 tokens here (8,192 before; the router's own prompt,
 # 4,150 tokens, fits too). red/sim/ollama.py and every session send context_size(): any other size
-# makes Ollama load the model again (13 s), for the user's Red too.
+# makes Ollama load the model again (13 s), for the user's Milo too.
 CONTEXT_STEP = 2_048
 TOOL_TEMPERATURE = 0.2         # it may be a command: a steadier pick than talk's 0.75
 # The per-turn notes are short, and NOTES_PART (in the cached system prompt) says what each means: the
@@ -156,7 +156,7 @@ def handles(text: str, chat) -> bool:
 
 @dataclass
 class Understood:
-    """What the one call made of a sentence: a tool call to run, or what Red said (already spoken
+    """What the one call made of a sentence: a tool call to run, or what Milo said (already spoken
     when there was a stream)."""
     route: Route | None = None
     text: str = ""
@@ -412,7 +412,7 @@ def _hint(said: str) -> str:
 
 
 def _untagged(value):
-    """A feeling tag ("[happy] ") belongs to what Red says, never to a tool's argument."""
+    """A feeling tag ("[happy] ") belongs to what Milo says, never to a tool's argument."""
     return _TAG.sub("", value) if isinstance(value, str) else value
 
 

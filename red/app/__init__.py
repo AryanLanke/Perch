@@ -1,8 +1,8 @@
-"""The Red app: a PySide6 window for setup and settings.
+"""The Perch app: a PySide6 window for setup and settings.
 
     python -m red app
 
-It reads the same RED_HOME\\config\\.env as Red and saves your changes there,
+It reads the same RED_HOME\\config\\.env as Perch and saves your changes there,
 leaving comments and keys it doesn't manage alone.
 """
 
@@ -19,7 +19,7 @@ def main(settings=None, *, run: Callable | None = None) -> int:
 
         from .main_window import MainWindow
     except ImportError as e:
-        print(f"The Red app needs PySide6 ({e}). Install it with: "
+        print(f"The Perch app needs PySide6 ({e}). Install it with: "
               f"pip install PySide6-Essentials==6.11.3", file=sys.stderr)
         return 1
     if settings is None:
@@ -32,7 +32,7 @@ def main(settings=None, *, run: Callable | None = None) -> int:
     opened: list = []
     single = SingleInstance(settings.home, lambda: opened and show_window(opened[0]))
     if not single.claim():                         # one is open already: it was told to come to the front
-        print("Red's settings are already open; brought them to the front.")
+        print("Perch's settings are already open; brought them to the front.")
         return 0
     window = MainWindow(settings)
     opened.append(window)

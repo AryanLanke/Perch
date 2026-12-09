@@ -177,7 +177,7 @@ def test_the_browser_argument_is_checked():
     ("open YouTube", "chrome", None),                       # the model added it: ignored
     ("open YouTube from Chrome", None, "chrome"),           # the model missed it: added
     ("Can you open YouTube for me from Google Chrome?", "chrome", "chrome"),
-    ("Red you just open chrome. I told you to open YouTube", None, "chrome"),
+    ("Milo you just open chrome. I told you to open YouTube", None, "chrome"),
     ("search lofi in Edge", "edge", "edge"),
     ("search lofi in microsoft edge", None, "edge"),
     ("play the edge of tomorrow trailer", "edge", None),    # not a browser here

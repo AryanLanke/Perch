@@ -1,4 +1,4 @@
-"""The chat window (plan.md A4): type to Red, and see code, drafts and tool results.
+"""The chat window (plan.md A4): type to Milo, and see code, drafts and tool results.
 
 Open it with Ctrl+Alt+Space (RED_CHAT_HOTKEY) or by saying "open chat". It
 holds one conversation with the voice loop: what you say aloud and what you
@@ -8,9 +8,9 @@ type land in the same `Chat`, so "what did I just ask?" works either way.
   ones (`typed_turn`), on a worker thread; the reply shows up as text and
   isn't spoken.
 - Spoken turns appear too: the voice loop's own lines ("You said: ...",
-  "Red: ...") are mirrored in (`ChatUI.feed`), so nothing in the listener changes.
+  "Milo: ...") are mirrored in (`ChatUI.feed`), so nothing in the listener changes.
 - Code in a reply (``` fences) gets Copy and Save buttons. Save opens a dialog
-  in Documents\\Red Code that asks before replacing a file. Red never runs it.
+  in Documents\\Red Code that asks before replacing a file. Milo never runs it.
 - A mail draft gets a Send button; sending still goes through the tool's
   read-back (the Executor asks once).
 
@@ -105,7 +105,7 @@ def red_code_folder() -> Path:
         documents = known_folder("documents")
     except Exception:  # noqa: BLE001
         documents = None
-    return (documents or Path.home() / "Documents") / "Red Code"
+    return (documents or Path.home() / "Documents") / "Milo Code"
 
 
 @dataclass
@@ -119,7 +119,7 @@ class Line:
 
 
 _YOU = re.compile(r"^You said: (.*)$", re.S)
-_RED = re.compile(r"^(?:  )?Red(?: \((?:reminder|hello)\))?(?: asks)?: (.*)$", re.S)
+_RED = re.compile(r"^(?:  )?Milo(?: \((?:reminder|hello)\))?(?: asks)?: (.*)$", re.S)
 _DETAIL = re.compile(r"^ {5}(\S.*)$", re.S)
 
 
@@ -330,7 +330,7 @@ def make_window_class():
             self._clipboard = clipboard
             self._open_file = open_file if open_file is not open_in_vscode or vscode_exe() else None
             self.saved: list[Path] = []
-            self.setWindowTitle("Red")
+            self.setWindowTitle("Milo")
             self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Tool
                                 | Qt.WindowType.WindowStaysOnTopHint)
             self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
@@ -343,7 +343,7 @@ def make_window_class():
             outer.setSpacing(10)
 
             head = QtWidgets.QHBoxLayout()
-            title = QtWidgets.QLabel("Red")
+            title = QtWidgets.QLabel("Milo")
             title.setStyleSheet(f"color: {INK}; font-size: 17px; font-weight: 700;")
             head.addWidget(title)
             self.status = QtWidgets.QLabel("")
@@ -374,7 +374,7 @@ def make_window_class():
             outer.addWidget(self.scroll, 1)
 
             self.input = Input()
-            self.input.setPlaceholderText("Type to Red. Enter sends, Shift+Enter for a new line.")
+            self.input.setPlaceholderText("Type to Milo. Enter sends, Shift+Enter for a new line.")
             self.input.setFixedHeight(64)
             self.input.setStyleSheet(f"QPlainTextEdit {{ background: rgba(255,255,255,0.78); "
                                      f"border: none; color: {INK}; padding: 6px; font-size: 13px; }}")
@@ -740,7 +740,7 @@ def _attach_chat_window(app):
             return None
         ui = ChatUI(lambda text: typed_turn(app, text),
                     lambda tool, args, said: run_action(app, tool, args, said))
-    except Exception:  # noqa: BLE001 - Red works without the window
+    except Exception:  # noqa: BLE001 - Milo works without the window
         log.exception("Couldn't set up the chat window")
         return None
     out = app.out

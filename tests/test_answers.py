@@ -36,7 +36,7 @@ def test_wants_detail(said, detail):
 
 
 PUNISHER_TALK = ("User: Do you know Punisher web series?\n"
-                 "Red: Yes, it's the Marvel Netflix series about Frank Castle, the Punisher.")
+                 "Milo: Yes, it's the Marvel Netflix series about Frank Castle, the Punisher.")
 
 
 def test_answer_uses_the_conversation_and_the_users_own_words():
@@ -90,7 +90,7 @@ def test_chat_history_is_the_last_lines():
     chat = Chat(None)
     chat.remember("Do you know Punisher web series?", "Yes, Frank Castle.")
     chat.remember("open edge", "Opening Edge.")
-    assert chat.history(2) == "User: open edge\nRed: Opening Edge."
+    assert chat.history(2) == "User: open edge\nMilo: Opening Edge."
     assert chat.history().startswith("User: Do you know Punisher")
 
 

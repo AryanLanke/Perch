@@ -4,7 +4,7 @@ battery, screenshots, sleep and emptying the Recycle Bin.
 Volume, media and screenshots use the same global keys as a keyboard
 (Windows handles them, whichever window is in front). Every side effect is
 passed in through the constructor; tests use fakes. Sleep and emptying the
-Recycle Bin are destructive, so Red asks first.
+Recycle Bin are destructive, so Milo asks first.
 """
 
 from __future__ import annotations

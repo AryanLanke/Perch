@@ -30,7 +30,7 @@ def test_what_the_field_tells_the_user():
     assert assistant_check("") == ("", "Optional. Pick a name and “Hey <name>” wakes whoever is on duty, with no switch.")
     name, line = assistant_check("  nova ")
     assert name == "Nova" and "“Hey Nova”" in line and "restarts" in line
-    for bad in ("Red", "hey", "two words", "x", "N0va", "a" * 17):
+    for bad in ("Milo", "hey", "two words", "x", "N0va", "a" * 17):
         name, line = assistant_check(bad)
         assert name == "" and line.startswith("That won't work as a name")
     assert assistant_check("Remy")[0] == ""                       # a companion's own name

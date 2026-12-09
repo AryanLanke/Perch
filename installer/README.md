@@ -1,6 +1,6 @@
 # Red's installer
 
-`Red-Setup.exe`: one file, per-user (no admin), installs Red to `%LOCALAPPDATA%\Red` with its own Python. No
+`Perch-Setup.exe`: one file, per-user (no admin), installs Red to `%LOCALAPPDATA%\Red` with its own Python. No
 Python, git or command line needed. The models (about 3.5 to 6 GB) are not in it; the first-run wizard downloads
 them, checked against their checksums.
 
@@ -12,7 +12,7 @@ powershell -ExecutionPolicy Bypass -File installer\build.ps1
 powershell -File installer\build.ps1 -Python D:\RED\.venv\Scripts\python.exe -Work D:\RED\cache\installer-work
 ```
 
-Output: `installer\out\Red-Setup.exe` and its `.sha256`. What the build does:
+Output: `installer\out\Perch-Setup.exe` and its `.sha256`. What the build does:
 
 1. Downloads the embeddable Python 3.11 and checks its SHA-256 against `pins.json`.
 2. Downloads every wheel from `requirements-lock.txt` with `--require-hashes` and installs them into the embedded
@@ -42,7 +42,7 @@ Nothing outside the work and output folders is touched.
 ## The automatic install test
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File installer\sandbox_test.ps1 -Mode auto -Setup <out>\Red-Setup.exe -Stage <work>\stage -Results <folder>
+powershell -ExecutionPolicy Bypass -File installer\sandbox_test.ps1 -Mode auto -Setup <out>\Perch-Setup.exe -Stage <work>\stage -Results <folder>
 ```
 
 Silent install, the files and shortcuts, `red doctor`, uninstall keeping memory, install again, uninstall
@@ -55,7 +55,7 @@ every night.
 ## Test it by hand
 
 ```powershell
-Red-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /DIR="C:\Temp\RedTest" /LOG="C:\Temp\red-install.log"
+Perch-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /DIR="C:\Temp\RedTest" /LOG="C:\Temp\red-install.log"
 C:\Temp\RedTest\python\python.exe -m red --home C:\Temp\RedTest doctor
 C:\Temp\RedTest\unins000.exe /VERYSILENT /DELETEDATA=1
 ```

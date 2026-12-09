@@ -1,10 +1,10 @@
-"""Light on the PC (plan.md 1g, A2c and A2c2): what Red does while it runs so the PC stays fast.
+"""Light on the PC (plan.md 1g, A2c and A2c2): what Milo does while it runs so the PC stays fast.
 
 Two things, on one Watch thread: the model runner's copy of the model file goes back to Windows after
 a load (`RunnerTrim`), and the model itself leaves memory when nobody needs it and comes back on the
 wake (`ModelHold`, the unload rules, further down).
 
-Red's own Ollama loads the weights memory-mapped (`use_mmap`, red/llm.py OWN_OLLAMA_OPTIONS), so
+Perch's own Ollama loads the weights memory-mapped (`use_mmap`, red/llm.py OWN_OLLAMA_OPTIONS), so
 they are no longer copied into 0.5 GB of pinned memory that nothing else can use. But reading them
 onto the GPU leaves the whole 2.5 GB file in the runner's working set, though it never touches those
 pages again: the GPU has the weights. `RunnerTrim` empties the runner's working set once its load is
@@ -51,10 +51,10 @@ class RunnerMemory:
 
 @dataclass
 class RunnerTrim:
-    """Trims each model runner under Red's Ollama once its load is done (see the module docstring).
+    """Trims each model runner under Perch's Ollama once its load is done (see the module docstring).
 
     Everything that touches Windows is injected, so tests need no processes:
-    `ollama_pid()` is Red's Ollama now (None while it restarts), `children(pid)` gives
+    `ollama_pid()` is Perch's Ollama now (None while it restarts), `children(pid)` gives
     [(pid, exe)] of a process's children, `memory(pid)` a RunnerMemory or None, `vram()` the
     dedicated GPU memory by pid, and `trim(pid)` empties a working set (True if it did).
     """
@@ -118,17 +118,17 @@ class RunnerTrim:
 # ---- the unload rules (A2c2) ----------------------------------------------------------------------
 #
 # A loaded model holds 2.9 GB of VRAM (and as much commit) all day, so games and other GPU apps get
-# what's left. Red gives it back (`ModelHold`, ticked on the Watch thread every TICK_SECONDS):
+# what's left. Milo gives it back (`ModelHold`, ticked on the Watch thread every TICK_SECONDS):
 #   - after the user's RED_KEEP_LOADED time with no words (always, 15m, 5m, talking);
 #   - whatever that setting, when a game or a full-screen app is in front, or another program holds
 #     OTHER_GPU_MIN of VRAM, once BUSY_GRACE_SECONDS have passed since the last words;
 #   - never during a turn (a conversation, a follow-up, a typed message).
 # While it's unloaded nothing loads it in the background (keep-warm and the prompt priming ask
-# `wanted()`), and the wake ("Hey Red", a name, the hotkey, a typed message) loads it again while the
+# `wanted()`), and the wake ("Hey Milo", a name, the hotkey, a typed message) loads it again while the
 # user is still talking (`wake()`).
 #
 # Coming back (A2c3): a load takes about 6 s here (Ollama starts the runner in 4.5-4.8 s, then reads
-# the prompt), longer than most sentences, so after an unload for idle time Red loads it again as soon
+# the prompt), longer than most sentences, so after an unload for idle time Milo loads it again as soon
 # as the user is back at the PC: the first keyboard or mouse input after AWAY_SECONDS with none
 # (`input_idle()`, GetLastInputInfo). Never with a game or full screen in front, never after an unload
 # for a game or another program on the graphics card, and not with "only while talking" (it would be
@@ -186,7 +186,7 @@ class ModelHold:
     gpu_by_pid: Callable[[], dict[int, int]] = dict
     own_pids: Callable[[], list[int]] = list
     exe_of: Callable[[int], str] = lambda pid: ""
-    red_pids: Callable[[], list[int]] = lambda: [os.getpid()]      # Red's own processes (its Whisper)
+    red_pids: Callable[[], list[int]] = lambda: [os.getpid()]      # Milo's own processes (its Whisper)
     requests: Callable[[], int | None] = lambda: None
     busy: Callable[[], bool] = lambda: False
     input_idle: Callable[[], float | None] = lambda: None
@@ -213,11 +213,11 @@ class ModelHold:
         return self.loaded
 
     def used(self) -> None:
-        """The user is talking to Red: the idle time starts again."""
+        """The user is talking to Milo: the idle time starts again."""
         self.last_used = self.clock()
 
     def wake(self) -> threading.Thread | None:
-        """The user called Red: load the model again (in the background) if it was given back."""
+        """The user called Milo: load the model again (in the background) if it was given back."""
         with self._lock:
             self.last_used = self.clock()
             if self.loaded:
@@ -322,7 +322,7 @@ class ModelHold:
         own = set(self.own_pids())
         if own_on_gpu and sum(vram.get(p, 0) for p in own) < GPU_MIN:   # the model isn't on the GPU (Lite)
             return None
-        # Red itself is never "another program": a Whisper on the GPU (1.15 GB) lives in Red's process,
+        # Milo itself is never "another program": a Whisper on the GPU (1.15 GB) lives in Milo's process,
         # and counting it gave everything back 2 s after every sentence (2026-11-15, red.log 03:08:36).
         mine = own | set(self.red_pids())
         big = [(pid, b) for pid, b in vram.items() if pid not in mine and b >= OTHER_GPU_MIN]
@@ -339,7 +339,7 @@ def _minutes(seconds: float) -> str:
 
 
 def make_hold(settings, client, trim: RunnerTrim | None = None) -> ModelHold:
-    """The ModelHold for Red's own Ollama (`client` an OllamaClient), from RED_KEEP_LOADED."""
+    """The ModelHold for Perch's own Ollama (`client` an OllamaClient), from RED_KEEP_LOADED."""
     choice = getattr(settings, "keep_loaded", "") or ""
     keep = keep_seconds(choice, gpu=_has_gpu(settings) if not choice else True)
 
@@ -397,7 +397,7 @@ class Watch:
                 continue
             try:
                 part.tick()
-            except Exception:  # noqa: BLE001 - never worth stopping Red over
+            except Exception:  # noqa: BLE001 - never worth stopping Milo over
                 log.exception("Light-on-the-PC check failed")
 
     def stop(self) -> None:
@@ -405,7 +405,7 @@ class Watch:
 
 
 def watch(keeper) -> Watch | None:
-    """Start the watcher for Red's own Ollama (an OllamaKeeper); None off Windows."""
+    """Start the watcher for Perch's own Ollama (an OllamaKeeper); None off Windows."""
     if sys.platform != "win32":
         return None
 

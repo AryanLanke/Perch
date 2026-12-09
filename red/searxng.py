@@ -1,25 +1,25 @@
-"""Red's own SearXNG: installed by setup, started and stopped by Red.
+"""Perch's own SearXNG: installed by setup, started and stopped by Milo.
 
 look_up checks web pages through a SearXNG on this PC (red/tools/sources.py).
 So that users install nothing themselves, `python -m red setup` puts one in
-RED_HOME\\searxng, and Red starts it hidden while it runs:
+RED_HOME\\searxng, and Milo starts it hidden while it runs:
 
 - A pinned SearXNG commit, checked against its SHA-256 like every other download.
   Only what it needs to run is unpacked (the `searx` package and
   requirements.txt); the rest has file names Windows can't create.
 - A small fix so it runs on Windows (`pwd` exists only on Linux and macOS).
-- Its own venv, so its packages never mix with Red's.
+- Its own venv, so its packages never mix with Milo's.
 - Settings that listen on 127.0.0.1 only, answer in JSON, and have a random
   secret made on this PC.
-- Red starts it on a free port, as a ManagedServer: it dies with Red, even
-  after a crash. It starts in the background so Red's start isn't slower.
-  If it can't start, Red carries on with Wikipedia only and logs why.
+- Milo starts it on a free port, as a ManagedServer: it dies with Milo, even
+  after a crash. It starts in the background so Milo's start isn't slower.
+  If it can't start, Milo carries on with Wikipedia only and logs why.
 
 RED_WEB_SEARCH=off turns it off. If RED_SEARCH_URL is set, that SearXNG is
-used and Red starts none of its own.
+used and Milo starts none of its own.
 
 SearXNG is AGPL-3.0 licensed (its LICENSE file is kept in the install folder);
-Red talks to it only over HTTP.
+Milo talks to it only over HTTP.
 """
 
 from __future__ import annotations
@@ -50,10 +50,10 @@ WARM_TIMEOUT = 10.0
 WANTED = ("searx/", "requirements.txt", "LICENSE")
 
 # The Windows fix: `pwd` is only used for an error message about a cache server
-# Red doesn't use.
+# Milo doesn't use.
 _PWD_IMPORT = "import os\nimport pwd\nimport logging\n"
 _PWD_IMPORT_FIXED = ("import os\nimport logging\n\ntry:\n    import pwd  # Linux and macOS only\n"
-                     "except ImportError:  # Windows (patched by Red)\n    pwd = None\n")
+                     "except ImportError:  # Windows (patched by Milo)\n    pwd = None\n")
 _PWD_USE = ("        _pw = pwd.getpwuid(os.getuid())\n"
             "        logger.exception(\"[%s (%s)] can't connect valkey DB ...\", _pw.pw_name, _pw.pw_uid)\n")
 _PWD_USE_FIXED = ("        if pwd is not None:\n"
@@ -62,8 +62,8 @@ _PWD_USE_FIXED = ("        if pwd is not None:\n"
                   "        else:\n"
                   "            logger.exception(\"can't connect valkey DB ...\")\n")
 
-SETTINGS_YML = """# Red's SearXNG: listens on this PC only, answers look_up in JSON.
-# Written by Red each time it starts SearXNG (red/searxng.py); edits are overwritten.
+SETTINGS_YML = """# Milo's SearXNG: listens on this PC only, answers look_up in JSON.
+# Written by Milo each time it starts SearXNG (red/searxng.py); edits are overwritten.
 #
 # Only Google and Brave: measured on 2026-11-09, together they answer in about
 # 0.3-0.7 s, where all the default engines took 2 s (SearXNG waits for the
@@ -79,7 +79,7 @@ outgoing:
   request_timeout: 2.0        # an engine slower than this is left out of the answer
 
 general:
-  instance_name: "Red search"
+  instance_name: "Milo search"
 
 server:
   bind_address: "127.0.0.1"
@@ -193,12 +193,12 @@ def install(settings: Settings, *, fetch: Callable = download, run: Callable = s
         env=child_env(PIP_CACHE_DIR=str(settings.cache_dir / "pip")))
     write_settings(_settings_file(settings))
     _marker(settings).write_text(COMMIT, encoding="utf-8")
-    say("Web search is installed. Red starts it when Red starts (RED_WEB_SEARCH=off turns it off).")
+    say("Web search is installed. Milo starts it when Milo starts (RED_WEB_SEARCH=off turns it off).")
 
 
 def start(settings: Settings, *, server_factory: Callable = ManagedServer,
           port: Callable[[], int] = free_port) -> tuple[str, ManagedServer]:
-    """Start Red's SearXNG on a free port; return its address and the server."""
+    """Start Perch's SearXNG on a free port; return its address and the server."""
     write_settings(_settings_file(settings))     # always this version's engines and timeouts
     chosen = port()
     env = child_env(SEARXNG_SETTINGS_PATH=str(_settings_file(settings)),
@@ -212,7 +212,7 @@ def start(settings: Settings, *, server_factory: Callable = ManagedServer,
 
 
 class WebSearch:
-    """Red's SearXNG for this run: started in the background, stopped with Red."""
+    """Milo's SearXNG for this run: started in the background, stopped with Milo."""
 
     def __init__(self, settings: Settings, starter: Callable | None = None,
                  environ: dict | None = None, opener: Callable | None = None):
@@ -247,12 +247,12 @@ class WebSearch:
         try:
             # Looked up now, not at import, so tests can replace it (tests/conftest.py).
             url, server = (self._starter or start)(self._settings)
-        except Exception as e:  # noqa: BLE001 - Red must keep working without it
+        except Exception as e:  # noqa: BLE001 - Milo must keep working without it
             self.status = f"failed: {e}"
             log.warning("Web search didn't start, so answers use Wikipedia only: %s", e)
             return
         with self._lock:
-            if self._stopped:            # Red quit while it was starting
+            if self._stopped:            # Milo quit while it was starting
                 server.stop()
                 return
             self._server = server

@@ -97,7 +97,7 @@ def test_a_pick_is_one_of_its_songs_with_a_reason_and_never_whatever(cid, tmp_pa
     assert pick.song in c.songs
     assert pick.query == f"{pick.song.title} {pick.song.artist}" and "whatever" not in pick.query.lower()
     assert pick.song.title in pick.line and pick.song.artist in pick.line and pick.song.why in pick.line
-    assert "\n" not in pick.line and not pick.line.rstrip().endswith("?"), "one line, not a question (Red would wait)"
+    assert "\n" not in pick.line and not pick.line.rstrip().endswith("?"), "one line, not a question (Milo would wait)"
 
 
 def test_a_different_song_each_time_even_after_a_restart(tmp_path):
@@ -241,7 +241,7 @@ def test_make_chat_follows_red_chattiness_only_when_it_is_set(tmp_path, monkeypa
     monkeypatch.delenv("RED_CHATTINESS", raising=False)
     monkeypatch.delenv("RED_COMPANION", raising=False)
     chat = chatmod.make_chat(None, SimpleNamespace(home=tmp_path, chattiness="friendly"), learn=False)
-    assert chat.level() == "companion"          # Red's own pack
+    assert chat.level() == "companion"          # Milo's own pack
     monkeypatch.setenv("RED_CHATTINESS", "quiet")
     chat = chatmod.make_chat(None, SimpleNamespace(home=tmp_path, chattiness="quiet"), learn=False)
     assert chat.level() == "quiet"

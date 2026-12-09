@@ -1,6 +1,6 @@
 """A Model Context Protocol server over stdio: `python -m red mcp` (plan.md W8 step 1).
 
-Another app (an MCP client such as Claude Desktop) starts Red as a child
+Another app (an MCP client such as Claude Desktop) starts Milo as a child
 process and speaks JSON-RPC 2.0 with it: one JSON message per line on stdin,
 one reply per line on stdout. Nothing else may be written to stdout, so all
 logging goes to RED_HOME\\logs\\mcp.log.
@@ -13,8 +13,8 @@ here, and neither is `forget`.
 No model, no Ollama, no microphone and no Qt start with it, with one exception:
 a specific question for what_you_know ("what's my sister's name?") starts the
 local model the first time one is asked, and not before. The file stores are
-the ones a running Red uses (data\\reminders.json, memory\\todo.json), so a
-reminder set here is a reminder Red speaks.
+the ones a running Milo uses (data\\reminders.json, memory\\todo.json), so a
+reminder set here is a reminder Milo speaks.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ log = logging.getLogger(__name__)
 
 DEFAULT_PROTOCOL = "2025-06-18"
 
-# The only tools another app may call. Everything else in Red's registry is left out on purpose:
+# The only tools another app may call. Everything else in Milo's registry is left out on purpose:
 # opening apps, typing, pressing keys, mail, the window and shutdown tools.
 ALLOWED = (
     "set_timer",
@@ -194,7 +194,7 @@ class Server:
             return _result(request_id, _text(str(e), is_error=True))
         except Exception:  # noqa: BLE001 - the client gets a short line; the traceback goes to the log
             log.exception("MCP tool %s failed", name)
-            return _result(request_id, _text(f"{name} failed. The details are in Red's log.",
+            return _result(request_id, _text(f"{name} failed. The details are in Milo's log.",
                                              is_error=True))
         return _result(request_id, _text(str(text)))
 

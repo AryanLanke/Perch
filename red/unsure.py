@@ -1,7 +1,7 @@
 """Ask when unsure (plan.md 4b step 6, part A2e): never silently wrong.
 
 Whisper gives each word a probability (`Transcriber.hear`). When a word that changes the meaning is
-unsure, Red asks "Did you say 'date'?" instead of answering the wrong sentence. The answer settles it:
+unsure, Milo asks "Did you say 'date'?" instead of answering the wrong sentence. The answer settles it:
 "yes" keeps the sentence, "no, tell" (or just "tell") puts the right word in, anything longer is
 taken as the sentence said again, and a plain "no" asks for it once more. Each settled question is
 a training label (heard, meant) for the ears (plan.md 4b), kept on this PC only.
@@ -20,7 +20,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-# Words whose loss or swap doesn't change what Red does. Negations are not here on purpose.
+# Words whose loss or swap doesn't change what Milo does. Negations are not here on purpose.
 FUNCTION_WORDS = frozenset("""
 a an the and or but so if then than that this these those to of in on at by for with from as into onto
 about over up down out off is am are was were be been being it its it's i i'm i've i'll i'd me my mine
@@ -31,12 +31,12 @@ oh uh um uh-huh hmm mm ah er like well okay ok yeah hey hi please
 NEGATIONS = frozenset("no not don't doesn't didn't can't cannot won't wouldn't isn't aren't wasn't never nothing nobody".split())
 # The wake stage already checked these; a wake word unsure is "Herod" again, not a question for the user.
 # Not "read": "I don't know" came out as "I will read" (2026-11-15), and that's worth a question.
-WAKE_WORDS = frozenset("hey red remy asha raid redd".split())
+WAKE_WORDS = frozenset("hey milo remy asha mylo melo".split())
 
 # With a number, a word must also have a word probability below it to be asked about (word_timestamps).
 # None (measured, A2e): the hypotheses' scores alone decide; as good, and free on the CPU.
 UNSURE_BELOW: float | None = None
-# Only short sentences: in a long one, one unsure word rarely changes what Red does, and a question
+# Only short sentences: in a long one, one unsure word rarely changes what Milo does, and a question
 # about word 23 is annoying. A short one ("I don't want to tell you") turns on every word.
 MAX_WORDS = 12
 
@@ -79,8 +79,8 @@ def matters(word: str) -> bool:
 
 @dataclass(frozen=True)
 class Doubt:
-    """The word Red isn't sure of, in the sentence as heard, and what else it may have been."""
-    text: str           # the whole sentence Red would act on
+    """The word Milo isn't sure of, in the sentence as heard, and what else it may have been."""
+    text: str           # the whole sentence Milo would act on
     word: str           # the unsure word (or words) as heard ("date")
     probability: float
     alternative: str = ""   # the beam's other reading of it ("tell")
@@ -153,7 +153,7 @@ def doubt(heard, text: str | None = None, *, names: frozenset[str] | set[str] = 
     the heard one (half, by default), has a different word that matters in its place. With `below`,
     the word must also have a word probability under it (word_timestamps; measured no better, A2e).
 
-    `heard` is a red.stt.Heard; `text` the sentence Red will act on (cleaned up, "Hey Red" taken off):
+    `heard` is a red.stt.Heard; `text` the sentence Milo will act on (cleaned up, "Hey Milo" taken off):
     an unsure word no longer in it isn't asked about. `names` (the companions', the user's vocabulary)
     are never asked about: Whisper was told to expect them. But when the other reading is one of them
     ("Remind" / "Remy"), it's asked, and two spellings of one name are not."""

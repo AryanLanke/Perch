@@ -88,7 +88,7 @@ _UPSET = re.compile(r"\b(?:i'?m|i am|feeling|feel|so|really|very|been) (?:\w+ )?
                     r"lonely|miserable|awful|terrible|crying|scared|hurt|exhausted|overwhelmed)\b|"
                     r"\b(?:rough|bad|terrible|awful|hard) (?:day|week|night|time)\b|\bi (?:hate|can'?t) (?:my|this|it)\b|"
                     r"\bleave me alone\b|\bgo away\b|\bshut up\b", re.IGNORECASE)
-_STOP = re.compile(r"^(?:hey red[, ]*)?(?:(?:okay|ok|please|no)[, ]+)*(?:stop|stop (?:it|that|this|the (?:song|music))|"
+_STOP = re.compile(r"^(?:hey milo[, ]*)?(?:(?:okay|ok|please|no)[, ]+)*(?:stop|stop (?:it|that|this|the (?:song|music))|"
                    r"turn (?:it|that|the music) off|enough|that'?s enough|cut it out)(?: please)?[.!]?$",
                    re.IGNORECASE)
 
@@ -328,7 +328,7 @@ class IdleLife:
         while not self._stop.is_set():
             try:
                 self.tick()
-            except Exception:  # noqa: BLE001 - never stop Red over a bit of life
+            except Exception:  # noqa: BLE001 - never stop Milo over a bit of life
                 log.exception("Idle life failed")
             self._stop.wait(POLL)
 
@@ -427,7 +427,7 @@ def media_playing(windows=None) -> bool:
 
 
 def attach_idle(app) -> IdleLife | None:
-    """Start idle life for a running VoiceApp (red.__main__). None if it fails: Red works fine without."""
+    """Start idle life for a running VoiceApp (red.__main__). None if it fails: Milo works fine without."""
     try:
         from . import companions
         settings = app.settings

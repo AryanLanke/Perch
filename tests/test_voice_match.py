@@ -1,4 +1,4 @@
-"""Voice match: only the owner's "Hey Red" wakes Red. Saved audio fixtures, never the microphone."""
+"""Voice match: only the owner's "Hey Milo" wakes Milo. Saved audio fixtures, never the microphone."""
 
 import json
 import wave
@@ -143,9 +143,9 @@ def say_once(det):
 
 def test_the_detector_ignores_hey_red_in_another_voice():
     asked = []
-    assert say_once(detector("Hey Red", lambda clip: asked.append(clip.size) or False)) == 0.0
+    assert say_once(detector("Hey Milo", lambda clip: asked.append(clip.size) or False)) == 0.0
     assert len(asked) == 1
-    assert say_once(detector("Hey Red", lambda clip: True)) == 1.0
+    assert say_once(detector("Hey Milo", lambda clip: True)) == 1.0
 
 
 def test_other_words_never_run_the_voice_check():
@@ -164,7 +164,7 @@ class Audio:
 def test_voice_setup_saves_the_voice(tmp_path):
     vectors = [owner_like(i) for i in range(10)]
     out = []
-    profile = run_setup(tmp_path, record=lambda **kw: Audio(), transcribe=lambda a: "Hey Red",
+    profile = run_setup(tmp_path, record=lambda **kw: Audio(), transcribe=lambda a: "Hey Milo",
                         say=lambda t: None, chime=lambda: None, out=out.append,
                         embed=lambda audio: vectors.pop(0))
     assert profile is not None and profile["samples"] == 10
@@ -173,7 +173,7 @@ def test_voice_setup_saves_the_voice(tmp_path):
 
 
 def test_voice_setup_without_the_voice_model_still_learns_the_words(tmp_path):
-    profile = run_setup(tmp_path, record=lambda **kw: Audio(), transcribe=lambda a: "Hey Red",
+    profile = run_setup(tmp_path, record=lambda **kw: Audio(), transcribe=lambda a: "Hey Milo",
                         say=lambda t: None, chime=lambda: None, out=lambda t: None)
     assert profile is not None and not (tmp_path / vm.PROFILE_NAME).exists()
 

@@ -1,10 +1,10 @@
 """Telling the user when their microphone is too quiet (A2e2, plan.md A2e step 7).
 
-On this PC the user's words reach Red at a peak of about 0.05-0.09 (red.log), and the wake check's
+On this PC the user's words reach Milo at a peak of about 0.05-0.09 (red.log), and the wake check's
 VAD skips speech it finds too faint (505 skips in three days, a third of them at 0.04-0.08, where the
 user's own quiet words are). A gain in front of Whisper doesn't help (scripts/hearing_gain.py: within a
 sentence either way on large-v3-turbo and small.en), so the fix is the microphone's own level in
-Windows, and Red says so: once a week at most, after a reply, when the user's last commands were quiet.
+Windows, and Milo says so: once a week at most, after a reply, when the user's last commands were quiet.
 
 Only numbers are kept (the peak of each command, in RED_HOME\\cache\\mic-level.json), never audio.
 """

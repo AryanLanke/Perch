@@ -35,7 +35,7 @@ def test_pause_between_words_shorter_than_silence_does_not_stop():
 
 
 def test_a_prefix_said_with_the_wake_word_ends_at_the_next_pause():
-    # "Hey Red, open YouTube" already heard in one breath; the user has stopped talking.
+    # "Hey Milo, open YouTube" already heard in one breath; the user has stopped talking.
     prefix = tone(1.5, amp=0.3)
     mic = FakeMic(noise(3.0))
     out = record_command(silence_seconds=0.8, start_timeout=0.5, mic=mic, prefix=prefix)
@@ -174,7 +174,7 @@ def test_the_microphone_chime_plays_on_its_own_stream_and_is_quiet(monkeypatch):
         def write(self, data):
             written.append(data)
 
-    fake = types.SimpleNamespace(OutputStream=Stream, play=lambda *a, **k: pytest.fail("sd.play would cut Red's voice"))
+    fake = types.SimpleNamespace(OutputStream=Stream, play=lambda *a, **k: pytest.fail("sd.play would cut Milo's voice"))
     monkeypatch.setitem(sys.modules, "sounddevice", fake)
     audio.soft_chime(True)
     audio.soft_chime(False)
@@ -216,8 +216,8 @@ def test_a_new_thought_after_the_take_back_window_is_left_alone():
 
 
 def test_reds_own_voice_is_not_a_take_back():
-    # While Red speaks, a sound at Red's own level must not count; the same sound in
-    # silence (Red quiet) does.
+    # While Milo speaks, a sound at Milo's own level must not count; the same sound in
+    # silence (Milo quiet) does.
     mic = FakeMic(noise(0.3), tone(0.8, amp=0.015), noise(2.0))
     watch = ResumeWatch(tone(1.0), mic=mic, speaking=lambda: True, hold=1.5).start()
     assert watch.wait(timeout=5.0)

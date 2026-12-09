@@ -1,4 +1,4 @@
-"""Light on the PC (plan.md A2c step 2): the text-only entry, Red's own Ollama options and runner settings."""
+"""Light on the PC (plan.md A2c step 2): the text-only entry, Perch's own Ollama options and runner settings."""
 
 from __future__ import annotations
 
@@ -225,7 +225,7 @@ def test_the_users_own_blas_threads_win():
 
 
 def test_the_hotkey_watcher_loads_no_numpy_or_audio():
-    # It runs all day next to Red; with numpy it committed 0.5 GB (plan.md A2c step 5).
+    # It runs all day next to Milo; with numpy it committed 0.5 GB (plan.md A2c step 5).
     import subprocess
     import sys
     code = ("import sys, red.__main__, red.background, red.hotkeys; "

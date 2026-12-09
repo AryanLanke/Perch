@@ -2,12 +2,12 @@
 
 - check_mail: "any new mail?" -- how many unread, and who the newest few are from
 - read_mail: "read my mail from Rahul" -- the newest one, summarised by the local model
-- reply_mail: "reply saying I'll come tomorrow" -- to the mail Red just read
+- reply_mail: "reply saying I'll come tomorrow" -- to the mail Milo just read
 - send_mail: "mail Mom that I'll be late"
 
 Sending a mail or a reply reads it back once first ("Sending to Mom: I'll be
 late. Send?"), as the user chose; reading never asks. A recipient must be one
-of your Google Contacts, a name in contacts.toml, or a valid address; Red never
+of your Google Contacts, a name in contacts.toml, or a valid address; Milo never
 guesses one. Only the mail text goes to your own Google account; the summary is
 made by the local model on this PC.
 """
@@ -31,7 +31,7 @@ NEWEST = 3                 # senders read out for "any new mail?"
 MAX_RECIPIENTS = 5
 MAX_MAIL_TEXT = 4000       # of one mail, for the summary
 
-MAIL_SYSTEM = """You are Red, a voice assistant. Using only the email below, tell the user in 2 or 3 short spoken sentences who it's from, what it says, and anything it asks them to do or reply to. No lists, markdown or links, and don't add anything that isn't in the email.
+MAIL_SYSTEM = """You are Milo, a voice assistant. Using only the email below, tell the user in 2 or 3 short spoken sentences who it's from, what it says, and anything it asks them to do or reply to. No lists, markdown or links, and don't add anything that isn't in the email.
 Reply with JSON only: {"answer": "<what you say>"}"""
 
 
@@ -165,7 +165,7 @@ class CheckMail(_Gmail):
 
 
 class LastMail:
-    """The mail Red read most recently, so "reply saying ..." knows which one."""
+    """The mail Milo read most recently, so "reply saying ..." knows which one."""
 
     def __init__(self):
         self.message: dict | None = None
@@ -228,8 +228,8 @@ def _plain(text: str, limit: int) -> str:
 
 class ReplyMail(_Gmail):
     name = "reply_mail"
-    description = ("Reply to the email Red just read, with the user's words ('reply saying I'll "
-                   "come tomorrow'). Red reads the reply back before sending.")
+    description = ("Reply to the email Milo just read, with the user's words ('reply saying I'll "
+                   "come tomorrow'). Milo reads the reply back before sending.")
     destructive = True       # it sends a mail: read back once first
     args_schema = {
         "type": "object",
@@ -280,7 +280,7 @@ class SendMail(_Gmail):
     name = "send_mail"
     description = ("Send an email from the user's Gmail ('mail Mom that I'll be late', 'email "
                    "Rahul about lunch'). Write a short subject and the message from the user's "
-                   "words. Red reads it back before sending. If the user says draft, use "
+                   "words. Milo reads it back before sending. If the user says draft, use "
                    "compose_mail instead.")
     destructive = True       # it sends a mail: read back once first
     args_schema = {

@@ -5,10 +5,10 @@ Numbers come from a [phones] table in contacts.toml:
     [phones]
     rahul = "+919876543210"
 
-Red opens whatsapp://send?phone=..&text=.. (both URL-quoted), reads the message
+Milo opens whatsapp://send?phone=..&text=.. (both URL-quoted), reads the message
 back (the Executor asks once), and presses Enter only on a yes and only while
 WhatsApp's window is in front. No reading messages: WhatsApp has no API for
-personal accounts and Red doesn't scrape apps.
+personal accounts and Milo doesn't scrape apps.
 """
 
 from __future__ import annotations

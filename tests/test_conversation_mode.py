@@ -11,7 +11,7 @@ from red import events
 VSCODE = "conversation.py - n2-conversation - visual studio code code.exe"
 DESKTOP = "program manager explorer.exe"
 
-# What the user said to Claude while Red heard it (red.log, 2026-11-13 21:19-21:20 and 22:49-22:51).
+# What the user said to Claude while Milo heard it (red.log, 2026-11-13 21:19-21:20 and 22:49-22:51).
 # Only the start of each was transcribed (the wake stage hears 1.3 s); the full lines are longer.
 DICTATED = [
     "Start the next task and commit it when the tests pass",
@@ -32,7 +32,7 @@ DICTATED = [
     "and now I want you to install the installer",
     "You don't need to take my permission for the small edits",
 ]
-# What the user said to Red with VS Code in front (commands.jsonl): these must still be answered.
+# What the user said to Milo with VS Code in front (commands.jsonl): these must still be answered.
 FOR_RED = ["How are you?", "What's going on your mind right now?", "You're crazy!", "Open YouTube.",
            "Play some music.", "What time is it?", "Tell me a joke.", "You so mean", "Don't sleep, OK?",
            "Should I tell you what did you do?", "Open my downloads.", "Can you read what's on my screen right now?",
@@ -57,9 +57,9 @@ def collect(*names):
 # --- the phrases -------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("said, kind", [
-    ("Zip it.", "zip"), ("Not now.", "zip"), ("I'm not talking to you.", "zip"), ("Not now, Red.", "zip"),
+    ("Zip it.", "zip"), ("Not now.", "zip"), ("I'm not talking to you.", "zip"), ("Not now, Milo.", "zip"),
     ("I wasn't talking to you", "zip"), ("That's all.", "end"), ("Stop listening.", "end"), ("Bye!", "end"),
-    ("Not you.", "end"), ("Okay, that's all, thanks.", "end"), ("Bye Red.", "end"),
+    ("Not you.", "end"), ("Okay, that's all, thanks.", "end"), ("Bye Milo.", "end"),
     ("Not now, but remind me at five.", None), ("Say bye to Tom.", None), ("Open YouTube.", None),
     ("No.", None), ("", None),
 ])
@@ -74,7 +74,7 @@ def test_end_phrases(said, kind):
     ("Copilot, summarise this page.", "copilot"), ("Hey Siri, set a timer.", "siri"),
     ("Alexa, turn the lights off.", "alexa"), ("OK Google, what's the weather?", "google"),
     ("Cloud, write the tests first.", "claude"), ("Mom, dinner's ready?", "mom"),
-    ("Hey Red, open YouTube.", None), ("Red, ask Claude later.", None), ("Open Claude.", None),
+    ("Hey Milo, open YouTube.", None), ("Milo, ask Claude later.", None), ("Open Claude.", None),
     ("Hey, Copilot, open the file.", "copilot"), ("Chat GPT, explain this.", "chatgpt"),
     ("Tell Claude I'm busy.", None), ("What's the cloud made of?", None), ("How are you?", None),
 ])
@@ -98,9 +98,9 @@ def test_dictation_rule_needs_an_editor_or_chat_in_front():
 
 
 def test_saying_red_overrides_the_dictation_rule():
-    line = "Red, make the button blue and commit it when the tests pass"
-    assert not conv.dictation_like(line, VSCODE, own_names=["red"])
-    assert conv.dictation_like(line.replace("Red, ", ""), VSCODE, own_names=["red"])
+    line = "Milo, make the button blue and commit it when the tests pass"
+    assert not conv.dictation_like(line, VSCODE, own_names=["milo"])
+    assert conv.dictation_like(line.replace("Milo, ", ""), VSCODE, own_names=["milo"])
 
 
 # --- the echo guard -----------------------------------------------------------------------------

@@ -7,19 +7,19 @@ from voice_fakes import noise, tone
 
 
 @pytest.mark.parametrize("text, expected", [
-    ("Hey Red", 1.0),
-    ("Hey, Red!", 1.0),
-    ("hey red.", 1.0),
-    ("Hay Red", 1.0),
-    ("Heyred", 0.9),
-    ("Hey Red, stop.", 1.0),           # a comma after "Hey Red": a command follows
-    ("Hey Red. Open YouTube.", 1.0),
-    ("Hey Red Light", 0.45),           # no comma: maybe a misheard "a red light", below 0.5
-    ("Hey red one two", 0.45),
-    ("Hi Red", 0.7),
-    ("Ey Red", 0.7),
-    ("Heyy Red", 0.7),
-    ("Hey, read.", 0.6),
+    ("Hey Milo", 1.0),
+    ("Hey, Milo!", 1.0),
+    ("hey milo.", 1.0),
+    ("Hay Milo", 1.0),
+    ("Heymilo", 0.9),
+    ("Hey Milo, stop.", 1.0),           # a comma after "Hey Milo": a command follows
+    ("Hey Milo. Open YouTube.", 1.0),
+    ("Hey Milo Light", 0.45),           # no comma: maybe a misheard "a red light", below 0.5
+    ("Hey milo one two", 0.45),
+    ("Hi Milo", 0.7),
+    ("Ey Milo", 0.7),
+    ("Heyy Milo", 0.7),
+    ("Hey, mylo.", 0.6),
 ])
 def test_wake_phrase_variants(text, expected):
     assert match_score(text) == pytest.approx(expected)
@@ -28,7 +28,7 @@ def test_wake_phrase_variants(text, expected):
 @pytest.mark.parametrize("text", [
     "", "Read.", "Hey", "Hey there", "Hey, Fred.", "Hey, ready to go?", "I read the red book.",
     "He read it yesterday.", "They said red.", "The red car is fast.", "A red car",
-    "Hey computer", "Hey red one two three four",
+    "Hey computer", "Hey milo one two three four",
 ])
 def test_ordinary_speech_does_not_match(text):
     assert match_score(text) < 0.5
@@ -51,7 +51,7 @@ class LoudnessVAD:
 
 
 class FakeWhisper:
-    def __init__(self, text="Hey Red."):
+    def __init__(self, text="Hey Milo."):
         self.text = text
         self.clips = []
 
@@ -65,7 +65,7 @@ def run(det, *pieces, frame=1280):
     return [det.score(audio[i:i + frame]) for i in range(0, audio.size, frame)]
 
 
-def make(text="Hey Red."):
+def make(text="Hey Milo."):
     vad, whisper = LoudnessVAD(), FakeWhisper(text)
     return HeyRedDetector(vad, whisper), vad, whisper
 
@@ -99,21 +99,21 @@ def test_long_speech_only_has_its_start_checked_once():
 
 
 def test_hey_red_said_in_one_breath_with_a_command_wakes():
-    # "Hey Red, open YouTube": 3 s of speech after a pause.
-    det, _, whisper = make("Hey Red, open")
+    # "Hey Milo, open YouTube": 3 s of speech after a pause.
+    det, _, whisper = make("Hey Milo, open")
     scores = run(det, noise(1.0), tone(3.0), noise(1.0))
     assert max(scores) == 1.0 and len(whisper.clips) == 1
 
 
 def test_a_long_sentence_that_does_not_start_with_hey_red_stays_asleep():
-    det, _, _ = make("I saw a red car, hey red light")
+    det, _, _ = make("I saw a red car, hey milo light")
     assert max(run(det, noise(1.0), tone(3.0), noise(1.0))) == 0.0
 
 
-# What Whisper really wrote in the 2026-11-09 voice test (red.log) when the user said "Hey Red".
+# What Whisper really wrote in the 2026-11-09 voice test (red.log) when the user said "Hey Milo".
 @pytest.mark.parametrize("heard", [
-    "Hey Red Red Red Red Red Red Red", "Hey Red, hey Red, hey Red", "Hey Red, hey Red",
-    "Hey Red Red", "hey red hey red hey red hey red",
+    "Hey Milo Milo Milo Milo Milo Milo Milo", "Hey Milo, hey Milo, hey Milo", "Hey Milo, hey Milo",
+    "Hey Milo Milo", "hey milo hey milo hey milo hey milo",
 ])
 def test_repeated_phrases_still_wake(heard):
     assert match_score(heard) == 1.0
@@ -125,9 +125,9 @@ def test_the_other_things_heard_in_that_test_stay_asleep(heard):
     assert match_score(heard) < 0.5
 
 
-# A bare "Red" in red.log (2026-11-13) was always the user's quiet "Hey Red" with the "Hey" lost (6 of 6,
-# each right before a "Hey Red" that woke): the name said on its own now wakes, a little below "Hey Red".
-@pytest.mark.parametrize("heard", ["Red", "Red.", "Red?", "Red red red", "Here Red", "Remy!", "Asha."])
+# A bare "Milo" in red.log (2026-11-13) was always the user's quiet "Hey Milo" with the "Hey" lost (6 of 6,
+# each right before a "Hey Milo" that woke): the name said on its own now wakes, a little below "Hey Milo".
+@pytest.mark.parametrize("heard", ["Milo", "Milo.", "Milo?", "Milo milo milo", "Here Milo", "Remy!", "Asha."])
 def test_a_name_on_its_own_wakes(heard):
     assert 0.5 <= match_score(heard) < 1.0
 
@@ -137,8 +137,8 @@ def test_a_name_on_its_own_wakes(heard):
 @pytest.mark.parametrize("heard, who", [
     ("Hey Asha", "asha"), ("Hey, Asha!", "asha"), ("Hey Usha", "asha"), ("Hey Asia.", "asha"),
     ("Hey Remy", "remy"), ("Hey Rémy", "remy"), ("Hey Rennel", "remy"), ("Hey Remi.", "remy"),
-    ("Heyasha", "asha"), ("Hey Red", "red"), ("Hey Bruno", "bruno"), ("Hey Winston", "winston"),
-    ("Red, open YouTube.", "red"), ("Asha, what's up?", "asha"), ("Remy, play something.", "remy"),
+    ("Heyasha", "asha"), ("Hey Milo", "red"), ("Hey Bruno", "bruno"), ("Hey Winston", "winston"),
+    ("Milo, open YouTube.", "red"), ("Asha, what's up?", "asha"), ("Remy, play something.", "remy"),
 ])
 def test_companion_names_wake_and_say_who(heard, who):
     from red.wakeword import match_wake
@@ -147,7 +147,7 @@ def test_companion_names_wake_and_say_who(heard, who):
 
 
 @pytest.mark.parametrize("heard", [
-    "Asia is big.", "Usha", "I read the red book.", "Red is my favourite colour", "Remy said hi to me",
+    "Asia is big.", "Usha", "I read the red book.", "Milo is my favourite colour", "Remy said hi to me",
     "The Asia trip was fun", "Rainy day.", "Hi Asia",
 ])
 def test_names_in_ordinary_speech_do_not_wake(heard):
@@ -155,15 +155,15 @@ def test_names_in_ordinary_speech_do_not_wake(heard):
 
 
 @pytest.mark.parametrize("heard, rest", [
-    ("Red, open YouTube.", "open YouTube."), ("Asha, what's the time?", "what's the time?"),
-    ("Hey Remy, play some jazz.", "play some jazz."), ("Hey Red, open YouTube.", "open YouTube."),
+    ("Milo, open YouTube.", "open YouTube."), ("Asha, what's the time?", "what's the time?"),
+    ("Hey Remy, play some jazz.", "play some jazz."), ("Hey Milo, open YouTube.", "open YouTube."),
 ])
 def test_name_first_is_stripped_from_the_command(heard, rest):
     assert strip_wake_phrase(heard) == rest
 
 
 def test_name_first_with_a_command_keeps_the_command_audio():
-    det, _, _ = make("Red, open YouTube.")
+    det, _, _ = make("Milo, open YouTube.")
     assert max(run(det, noise(1.0), tone(1.0), noise(1.0))) == pytest.approx(0.75)
     assert det.command_audio is not None and det.last_name == "red"
 
@@ -180,17 +180,17 @@ def test_add_names_takes_a_new_companion():
 
 
 def test_head_mode_looks_only_at_the_first_two_words():
-    assert match_score("Hey Red, open YouTube and search", head=True) == 1.0
-    assert match_score("I said hey red", head=True) == 0.0
-    assert match_score("Hey Red open YouTube and search") < 0.5
+    assert match_score("Hey Milo, open YouTube and search", head=True) == 1.0
+    assert match_score("I said hey milo", head=True) == 0.0
+    assert match_score("Hey Milo open YouTube and search") < 0.5
 
 
-# Short "Hey Red, <words>" clips from red.log that scored 0.45 or 0.32 and so never woke Red.
+# Short "Hey Milo, <words>" clips from red.log that scored 0.45 or 0.32 and so never woke Milo.
 @pytest.mark.parametrize("heard, expected", [
-    ("Hey Red, don't know", 1.0),
-    ("Hey Red, don't walk", 1.0),
-    ("Hi Red, what's up?", 0.7),
-    ("Hey Red, what's the weather like today?", 1.0),
+    ("Hey Milo, don't know", 1.0),
+    ("Hey Milo, don't walk", 1.0),
+    ("Hi Milo, what's up?", 0.7),
+    ("Hey Milo, what's the weather like today?", 1.0),
 ])
 def test_hey_red_with_a_command_in_one_breath_wakes(heard, expected):
     assert match_score(heard) == pytest.approx(expected)
@@ -248,7 +248,7 @@ def test_counts_whisper_time():
     run(det, noise(1.0), tone(0.7), noise(1.0), tone(0.7), noise(1.0))
     assert det.evaluations == 2
     assert det.busy_seconds == pytest.approx(0.55)
-    assert det.last_text == "Hey Red."
+    assert det.last_text == "Hey Milo."
 
 
 # Every burst that never reaches Whisper says why in red.log (plan.md task 1.2).
@@ -266,10 +266,10 @@ def test_a_too_short_burst_logs_why(caplog):
 
 def test_a_phrase_run_into_earlier_speech_is_one_burst_whose_start_is_checked(caplog):
     # A burst only ends after PAUSE_AFTER (0.3 s) of quiet, which is already more than
-    # PAUSE_BEFORE (0.25 s): a "Hey Red" with a shorter gap before it merges into the earlier
+    # PAUSE_BEFORE (0.25 s): a "Hey Milo" with a shorter gap before it merges into the earlier
     # speech, and only the start of that merged burst (the earlier speech) is checked.
     caplog.set_level("INFO", logger="red.wakeword")
-    det, _, whisper = make("Something else, hey red")
+    det, _, whisper = make("Something else, hey milo")
     assert max(run(det, noise(0.5), tone(0.8), noise(0.1), tone(0.9), noise(1.0))) == 0.0
     assert len(whisper.clips) == 1
     assert any("start of a longer phrase" in r.getMessage() for r in caplog.records)
@@ -293,21 +293,21 @@ def test_speech_too_faint_to_start_a_clip_logs_why(caplog):
 
 def test_a_quiet_clip_is_made_louder_before_whisper():
     heard = []
-    det = HeyRedDetector(LoudnessVAD(), lambda clip: heard.append(float(abs(clip).max())) or "Hey Red.")
+    det = HeyRedDetector(LoudnessVAD(), lambda clip: heard.append(float(abs(clip).max())) or "Hey Milo.")
     run(det, noise(1.0), tone(0.7, amp=0.05), noise(1.0))
     assert heard and heard[0] >= 0.29                       # TARGET_PEAK 0.3, from 0.05
 
 
-# "Hey Red, open YouTube" in one breath: the command is kept (plan.md task 1.3).
+# "Hey Milo, open YouTube" in one breath: the command is kept (plan.md task 1.3).
 
 @pytest.mark.parametrize("heard, command", [
-    ("Hey Red, open YouTube.", "open YouTube."),
-    ("Hey, Red. What's the weather?", "What's the weather?"),
-    ("Hey Red open Edge", "open Edge"),
-    ("Heyred, pause the music", "pause the music"),
-    ("Hey Red, hey Red, open Downloads", "open Downloads"),
-    ("Hi Red, what's up?", "what's up?"),
-    ("Hey Red.", ""),
+    ("Hey Milo, open YouTube.", "open YouTube."),
+    ("Hey, Milo. What's the weather?", "What's the weather?"),
+    ("Hey Milo open Edge", "open Edge"),
+    ("Heymilo, pause the music", "pause the music"),
+    ("Hey Milo, hey Milo, open Downloads", "open Downloads"),
+    ("Hi Milo, what's up?", "what's up?"),
+    ("Hey Milo.", ""),
     ("Open YouTube", "Open YouTube"),               # no wake phrase: unchanged
     ("They said red", "They said red"),
 ])
@@ -315,7 +315,7 @@ def test_strip_wake_phrase(heard, command):
     assert strip_wake_phrase(heard) == command
 
 
-# The user's real recordings (2026-11-13): Whisper wrote their "Hey Red" as "Headed" most often, and
+# The user's real recordings (2026-11-13): Whisper wrote their "Hey Milo" as "Headed" most often, and
 # as "Headered" or "Head in" now and then. --learn added "headed" and "here at".
 LEARNED = frozenset({"headed", "here at"})
 
@@ -337,9 +337,9 @@ def test_close_matching_stays_narrow(heard):
 
 
 def test_a_plain_hey_red_keeps_its_full_score_with_learned_phrases():
-    # Live, 2026-11-13 06:03: "Hey Red" scored 0.70 because "heyred" is also close to "headed".
-    assert match_score("Hey Red", LEARNED) == 1.0
-    assert match_score("Hey Red, open YouTube", LEARNED) == 1.0
+    # Live, 2026-11-13 06:03: "Hey Milo" scored 0.70 because "heyred" is also close to "headed".
+    assert match_score("Hey Milo", LEARNED) == 1.0
+    assert match_score("Hey Milo, open YouTube", LEARNED) == 1.0
 
 
 def test_close_matching_needs_a_learned_phrase():
@@ -352,20 +352,20 @@ def test_strip_wake_phrase_knows_your_own_spelling():
 
 
 def test_one_breath_wake_keeps_the_burst_as_the_command():
-    det, _, _ = make("Hey Red, open")
+    det, _, _ = make("Hey Milo, open")
     scores = run(det, noise(1.0), tone(3.0), noise(1.0))
     assert max(scores) == 1.0
     assert det.command_audio is not None and det.command_audio.size / SAMPLE_RATE > 1.6
 
 
 def test_hey_red_alone_keeps_no_command():
-    det, _, _ = make("Hey Red.")
+    det, _, _ = make("Hey Milo.")
     assert max(run(det, noise(1.0), tone(0.7), noise(1.0))) == 1.0
     assert det.command_audio is None
 
 
 def test_a_short_hey_red_with_words_keeps_them():
-    det, _, _ = make("Hey Red, stop.")
+    det, _, _ = make("Hey Milo, stop.")
     assert max(run(det, noise(1.0), tone(1.0), noise(1.0))) == 1.0
     assert det.command_audio is not None
 
@@ -381,9 +381,9 @@ def test_a_checked_phrase_logs_no_skip(caplog):
 # red.log 09:45: "Remy switched" and "Asa switch to ring" scored 0 and nothing woke.
 
 @pytest.mark.parametrize("heard, who", [
-    ("Remy switched", "remy"), ("Asa switch to ring", "asha"), ("Remy switch to Red", "remy"),
-    ("Asha what's the time", "asha"), ("Red open YouTube", "red"), ("Red can you hear me", "red"),
-    ("Raid, open YouTube", "red"), ("Raid", "red"), ("Rami", "remy"), ("Remi play something", "remy"),
+    ("Remy switched", "remy"), ("Asa switch to ring", "asha"), ("Remy switch to Milo", "remy"),
+    ("Asha what's the time", "asha"), ("Milo open YouTube", "red"), ("Milo can you hear me", "red"),
+    ("Mylo, open YouTube", "red"), ("Mylo", "red"), ("Rami", "remy"), ("Remi play something", "remy"),
     ("Asha, switch to Remy.", "asha"),
 ])
 def test_a_name_first_with_a_word_said_to_someone_wakes(heard, who):
@@ -393,8 +393,8 @@ def test_a_name_first_with_a_word_said_to_someone_wakes(heard, who):
 
 
 @pytest.mark.parametrize("heard", [
-    "Red is my favourite colour", "Red and blue", "Remy said hi to me", "Asha was here", "Read open",
-    "Rad, what a game", "Usha", "Usha what's up", "Red wine please", "Raid the fridge",
+    "Milo is my favourite colour", "Milo and blue", "Remy said hi to me", "Asha was here", "Read open",
+    "Rad, what a game", "Usha", "Usha what's up", "Milo wine please", "Mylo the fridge",
     "Asia switch", "read what you wrote",
 ])
 def test_talk_about_a_name_or_a_common_word_still_does_not_wake(heard):
@@ -402,5 +402,5 @@ def test_talk_about_a_name_or_a_common_word_still_does_not_wake(heard):
 
 
 def test_a_bare_name_with_a_command_is_stripped_to_the_command():
-    assert strip_wake_phrase("Remy switch to Red.") == "switch to Red."
+    assert strip_wake_phrase("Remy switch to Milo.") == "switch to Milo."
     assert strip_wake_phrase("Asa switch to ring") == "switch to ring"

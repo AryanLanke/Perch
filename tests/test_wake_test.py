@@ -41,11 +41,11 @@ def run(tmp_path, lines, frames):
 
 
 def test_it_prints_each_check_with_a_verdict(tmp_path):
-    text = run(tmp_path, ["Wake check: heard 'Hey Red' (score 1.00, short phrase, peak 0.40)",
+    text = run(tmp_path, ["Wake check: heard 'Hey Milo' (score 1.00, short phrase, peak 0.40)",
                           "Wake check: heard 'Thank you' (score 0.00, short phrase, peak 0.30)"], 5)
-    assert "heard 'Hey Red' (score 1.00, short phrase, peak 0.40)  ->  WAKES RED" in text
+    assert "heard 'Hey Milo' (score 1.00, short phrase, peak 0.40)  ->  WAKES RED" in text
     assert "'Thank you' (score 0.00, short phrase, peak 0.30)  ->  ignored" in text
-    assert "2 phrases checked, 1 would wake Red" in text
+    assert "2 phrases checked, 1 would wake Milo" in text
 
 
 def test_a_quiet_microphone_is_called_out(tmp_path):

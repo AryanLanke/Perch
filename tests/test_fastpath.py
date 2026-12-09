@@ -26,7 +26,7 @@ def call(tool, **args):
     ("Open YouTube.", call("open_url", url="https://www.youtube.com")),
     ("Can you open YouTube for me from Chrome?", call("open_url", url="https://www.youtube.com", browser="chrome")),
     ("open youtube in microsoft edge", call("open_url", url="https://www.youtube.com", browser="edge")),
-    ("Hey Red, open GitHub please", call("open_url", url="https://github.com")),
+    ("Hey Milo, open GitHub please", call("open_url", url="https://github.com")),
     ("go to github.com", call("open_url", url="https://github.com")),
     ("open Edge", call("open_app", app="Edge")),
     ("Open Chrome.", call("open_app", app="Chrome")),
@@ -86,7 +86,7 @@ def call(tool, **args):
     ("What's on my screen right now", call("describe_screen", question="What's on my screen?")),
     ("Can you see what's on my screen?", call("describe_screen", question="What's on my screen?")),
     ("Do you see my screen?", call("describe_screen", question="What's on my screen?")),
-    ("Hey Red, read my screen", call("describe_screen", question="What's on my screen?")),
+    ("Hey Milo, read my screen", call("describe_screen", question="What's on my screen?")),
     ("what is on the screen", call("describe_screen", question="What's on my screen?")),
     ("search the web for cheap flights to Goa", call("web_search", query="cheap flights to Goa")),
 ])
@@ -98,7 +98,7 @@ def test_clear_commands_skip_the_model(said, expected):
     "open it", "open the second one",                       # need find_file's results
     "open my resume", "open bluetooth settings",            # not a known app, folder or site
     "open YouTube in Edge and search lofi",                 # two things (task 9)
-    "Red you just open chrome. I told you to open YouTube",
+    "Milo you just open chrome. I told you to open YouTube",
     "search online for the mars rover and tell me about it",   # look_up
     "search for my resume file", "search for what is hugging face",
     "play the next one please and then pause",
@@ -119,7 +119,7 @@ def test_anything_unclear_goes_to_the_model(said):
     ("what is Hugging Face", "Hugging Face"),
     ("What's the latest iPhone?", "latest iPhone"),
     ("What's Punisher about?", "Punisher"),                  # from the 2026-11-09 log
-    ("Hey Red, tell me about the James Webb telescope", "James Webb telescope"),
+    ("Hey Milo, tell me about the James Webb telescope", "James Webb telescope"),
     ("who invented the telephone", "telephone"),
     ("what are black holes", "black holes"),
     ("when was the light bulb invented", "light bulb invented"),
@@ -154,7 +154,7 @@ def test_mid_conversation_a_fact_question_goes_to_the_model():
                     fast=lambda c: fp.match(c, apps=lambda n: False, folders=lambda n: False))
     router.route("who is the lead actor")
     assert model.calls == 0                                          # no conversation: fast
-    router.route("who is the lead actor", context="User: tell me about Punisher\nRed: ...")
+    router.route("who is the lead actor", context="User: tell me about Punisher\nMilo: ...")
     assert model.calls == 1                                          # "the" one just named
 
 

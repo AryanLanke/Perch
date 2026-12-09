@@ -2,7 +2,7 @@
 
 The draft opens in whatever mail app Windows uses for mailto: links (Outlook,
 the Mail app, or a browser's Gmail handler), with the recipient, subject and
-body filled in. Red has no access to any mail account; you review the draft
+body filled in. Milo has no access to any mail account; you review the draft
 and press Send yourself.
 
 A spoken name ("mail mom") becomes an address only through

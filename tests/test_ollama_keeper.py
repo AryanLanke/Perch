@@ -1,4 +1,4 @@
-"""A stuck Ollama of Red's own is started again (red.llm.OllamaKeeper)."""
+"""A stuck Ollama of Milo's own is started again (red.llm.OllamaKeeper)."""
 
 import socket
 import threading

@@ -103,11 +103,11 @@ def test_user_toml_overrides_only_the_fields_it_names(tmp_path):
     assert c.humour == "cheeky"
     assert c.voice_id == "am_onyx" and c.voice["speed"] == 1.0 and c.voice["engine"] == "kokoro"
     assert c.allows("music") is False and c.allows("sleep") is True
-    assert c.name == "Red" and c.temper == "medium" and c.avatar == "red"
+    assert c.name == "Milo" and c.temper == "medium" and c.avatar == "red"
 
 
 def test_user_persona_replaces_the_shipped_one(tmp_path):
-    write(tmp_path / "companions" / "red" / "persona.md", "# Red\nYou are Red, and you only speak in haiku.")
+    write(tmp_path / "companions" / "red" / "persona.md", "# Milo\nYou are Milo, and you only speak in haiku.")
     c = companions.load("red", tmp_path)
     assert "haiku" in c.persona and "bassline" not in c.persona
     write(tmp_path / "companions" / "red" / "persona.md", "   \n")
@@ -176,8 +176,8 @@ def test_set_active_rejects_nonsense(tmp_path):
 # --- "switch to Remy" -----------------------------------------------------------------------
 
 @pytest.mark.parametrize("said, who", [
-    ("Switch to Remy", "remy"), ("switch to Remy.", "remy"), ("Hey Red, switch to Asha please", "asha"),
-    ("let me talk to Bruno", "bruno"), ("go back to Red", "red"), ("talk to Winston", "winston"),
+    ("Switch to Remy", "remy"), ("switch to Remy.", "remy"), ("Hey Milo, switch to Asha please", "asha"),
+    ("let me talk to Bruno", "bruno"), ("go back to Milo", "red"), ("talk to Winston", "winston"),
     ("change to remy", "remy"), ("can you switch to Asha", "asha"), ("switch companion to Remy", "remy"),
 ])
 def test_switch_phrases(said, who, tmp_path):
@@ -225,8 +225,8 @@ def test_history_lines_carry_the_companions_name(tmp_path):
     chat = chatmod.Chat(None, persona=lambda: companions.load("remy", tmp_path))
     chat.remember("hi", "Hey you.")
     prompt = chat.prompt("what's up")
-    assert "Remy: Hey you." in prompt and "Red: Hey you." not in prompt
-    assert "Red: Hey you." in chat.history(), "the router's context keeps the stored role"
+    assert "Remy: Hey you." in prompt and "Milo: Hey you." not in prompt
+    assert "Milo: Hey you." in chat.history(), "the router's context keeps the stored role"
 
 
 def test_switching_changes_the_next_prompt(tmp_path):
@@ -251,6 +251,6 @@ def test_make_chat_follows_the_active_companion(tmp_path):
     from red.config import load_settings
     settings = load_settings(tmp_path)
     chat = chatmod.make_chat(None, settings, learn=False)
-    assert chat.my_name() == "Red"
+    assert chat.my_name() == "Milo"
     companions.set_active("bruno", tmp_path)
     assert chat.my_name() == "Bruno"

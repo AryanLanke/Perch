@@ -1,6 +1,6 @@
 """Text to speech with Kokoro: a more natural voice than Piper, still on this PC.
 
-Kokoro-82M (Apache-2.0) runs on the CPU through the onnxruntime Red already has.
+Kokoro-82M (Apache-2.0) runs on the CPU through the onnxruntime Milo already has.
 Its text goes through the espeak-ng that piper-tts already bundles, so no new
 native code is installed (the kokoro-onnx package would add its own unsigned
 espeak-ng DLL). Checked on 2026-11-09: the same phonemes as kokoro-onnx, and
@@ -11,7 +11,7 @@ Speed on this PC's CPU (int8 model): a short phrase in 0.3-0.4 s, a sentence in
 this model: one of its layers isn't supported there.
 
 If Kokoro's files are missing or it fails to load, it speaks with Piper instead
-(`fallback`), so Red is never silent. Files are pinned by SHA-256 and kept in
+(`fallback`), so Milo is never silent. Files are pinned by SHA-256 and kept in
 RED_HOME\\models\\kokoro; `python -m red setup` downloads them.
 """
 
@@ -225,7 +225,7 @@ class KokoroSpeaker(Speaker):
                     raise FileNotFoundError("Kokoro's files aren't downloaded (python -m red setup)")
                 self._voice = self._engine_loader(self.model_path, self.voices_path)
                 return
-            except Exception as e:  # noqa: BLE001 - Red must still speak
+            except Exception as e:  # noqa: BLE001 - Milo must still speak
                 if self.fallback is None:
                     raise
                 log.warning("Kokoro voice unavailable, speaking with Piper instead: %s", e)
@@ -265,7 +265,7 @@ class KokoroSpeaker(Speaker):
 def companion_voice(settings, companion_id: str | None = None) -> tuple[str, float]:
     """(Kokoro voice, speed) to speak with: the user's own RED_VOICE / RED_VOICE_SPEED if they set
     them, else the active companion's voice (companions/<id>/companion.toml, plus the user's edits).
-    Red is a man (am_michael), Remy and Asha women."""
+    Milo is a man (am_michael), Remy and Asha women."""
     explicit_voice = (os.environ.get("RED_VOICE") or "").strip()
     explicit_speed = bool((os.environ.get("RED_VOICE_SPEED") or "").strip())
     voice, speed = settings.voice, settings.voice_speed
@@ -276,13 +276,13 @@ def companion_voice(settings, companion_id: str | None = None) -> tuple[str, flo
             voice = who.voice_id if not explicit_voice else voice
             if not explicit_speed:
                 speed = float(who.voice.get("speed", 1.0))
-    except Exception:  # noqa: BLE001 - a broken companion file must not silence Red
+    except Exception:  # noqa: BLE001 - a broken companion file must not silence Milo
         log.warning("Couldn't read the companion's voice; using %s", voice, exc_info=True)
     return voice, speed
 
 
 def make_speaker(settings, *, follow_companion: bool = True) -> Speaker:
-    """Red's speaker from its settings: Kokoro with Piper behind it, or Piper alone.
+    """Milo's speaker from its settings: Kokoro with Piper behind it, or Piper alone.
 
     Kokoro speaks with the active companion's voice, and switches voice when the companion does
     (the `companion` event, red/companions.py), unless the user pinned one with RED_VOICE.

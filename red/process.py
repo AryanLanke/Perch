@@ -1,6 +1,6 @@
-"""Child processes that can't outlive Red.
+"""Child processes that can't outlive Milo.
 
-On Windows, each server runs inside a Job Object with "kill on close". If Red
+On Windows, each server runs inside a Job Object with "kill on close". If Milo
 exits or crashes, Windows ends the server and anything it started (such as
 Ollama's model runner), so nothing is left holding GPU memory.
 """
@@ -96,7 +96,7 @@ class _KillOnCloseJob:
 
 
 class ManagedServer:
-    """Start a local server, wait until it answers, and stop it with Red."""
+    """Start a local server, wait until it answers, and stop it with Milo."""
 
     def __init__(self, name: str, cmd: list[str], health_url: str, log_path: Path,
                  env: dict[str, str] | None = None):

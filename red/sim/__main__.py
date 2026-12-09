@@ -113,7 +113,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
 
     def model_args(sp):
-        sp.add_argument("--port", type=int, default=None, help="Red's Ollama port (found automatically)")
+        sp.add_argument("--port", type=int, default=None, help="Perch's Ollama port (found automatically)")
         sp.add_argument("--model", default="qwen3.5:4b-q4_K_M")
         sp.add_argument("--num-ctx", type=int, default=None, help="default: what the model is loaded with now")
 

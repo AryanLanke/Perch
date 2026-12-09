@@ -262,7 +262,7 @@ class ModelPicker(QWidget):
         self.busy_key = card.key
         self.bar.setRange(0, 0)
         self.bar.setVisible(True)
-        self.status.setText(f"Downloading {card.name} ({card.size_text}). You can keep using Red; this can resume if it stops.")
+        self.status.setText(f"Downloading {card.name} ({card.size_text}). You can keep using Perch; this can resume if it stops.")
         self._paint_states()
         self._download(card, lambda ok, text="": self._download_done(card, ok, text))
 

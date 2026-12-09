@@ -36,7 +36,7 @@ def _no_real_song_picks(monkeypatch, tmp_path):
 
 @pytest.fixture(autouse=True)
 def _no_real_searxng(monkeypatch):
-    """No test starts Red's SearXNG, even with RED_HOME pointing at a real install."""
+    """No test starts Milo's SearXNG, even with RED_HOME pointing at a real install."""
     import red.searxng
 
     def refuse(settings, **kwargs):
@@ -52,7 +52,7 @@ def _no_real_searxng(monkeypatch):
 @pytest.fixture(autouse=True)
 def _two_calls_unless_asked(monkeypatch):
     """The test fakes answer the router's and the chat's prompts, so tests run the two-call path
-    (RED_ONE_CALL=off, still Red's fallback). tests/test_understand.py turns the one call on."""
+    (RED_ONE_CALL=off, still Milo's fallback). tests/test_understand.py turns the one call on."""
     monkeypatch.setenv("RED_ONE_CALL", "off")
 
 

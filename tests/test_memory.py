@@ -88,10 +88,10 @@ def test_ordinary_facts_are_not_secret(text):
 
 def test_relevant_is_word_overlap(memory):
     memory.add("My sister is Priya.")
-    memory.add("I'm building Red, a companion app.")
+    memory.add("I'm building Milo, a companion app.")
     memory.add("I hate mornings.")
     assert [f.text for f in memory.relevant("what's my sister's name?")] == ["My sister is Priya."]
-    assert memory.relevant("how's the companion going") [0].text.startswith("I'm building Red")
+    assert memory.relevant("how's the companion going") [0].text.startswith("I'm building Milo")
     assert memory.relevant("hi") == []
 
 
@@ -138,12 +138,12 @@ def test_to_you():
 
 @pytest.mark.parametrize("said, answering, name", [
     ("call me Ari", False, "Ari"),
-    ("Hey Red, call me Ari please", False, "Ari"),
+    ("Hey Milo, call me Ari please", False, "Ari"),
     ("my name is Aryan", False, "Aryan"),
     ("you can call me aryan", False, "Aryan"),
     ("call me back later", False, None),
     ("call me when it's done", False, None),
-    ("Aryan", False, None),                       # a bare word only when Red asked
+    ("Aryan", False, None),                       # a bare word only when Milo asked
     ("Aryan.", True, "Aryan"),
     ("aryan", True, "Aryan"),
     ("Aryan Lanke", True, "Aryan Lanke"),
@@ -265,7 +265,7 @@ def test_the_learner_runs_only_when_idle(memory):
     thread = threading.Thread(target=learner._run, daemon=True)
     thread.start()
     threading.Event().wait(0.1)
-    assert llm.calls == []                                     # Red was busy: nothing asked
+    assert llm.calls == []                                     # Milo was busy: nothing asked
     quiet[0] = 25.0
     for _ in range(100):
         if memory.facts():
@@ -445,13 +445,13 @@ def test_hello_uses_the_name():
     from red.smalltalk import quick_reply
     morning, night = datetime(2026, 11, 13, 9), datetime(2026, 11, 13, 23)
     assert quick_reply("hi", morning, name="Aryan") == "Morning, Aryan! What's up?"
-    assert quick_reply("hey red", night, name="Aryan") == "Hey Aryan, still up? What's going on?"
+    assert quick_reply("hey milo", night, name="Aryan") == "Hey Aryan, still up? What's going on?"
     assert quick_reply("good evening", morning, name="Aryan") == "Good evening, Aryan! What's up?"
     assert quick_reply("thanks", morning, name="Aryan") == "Anytime!"       # not every line
     assert quick_reply("hi", morning) == "Morning! What's up?"
 
 
-# --- the Memory page in the Red app ---------------------------------------------------
+# --- the Memory page in the Perch app ---------------------------------------------------
 
 @pytest.fixture
 def window(tmp_path, monkeypatch, memory):
@@ -489,7 +489,7 @@ def test_the_memory_page_adds_edits_and_deletes(window, memory):
     page.add_fact()
     assert "never keeps" in page.status.text() and len(memory.facts()) == 3
     page.facts.item(1).setText("I hate early mornings.")
-    page.profile.setPlainText("Name: Ari\nProjects: Red")
+    page.profile.setPlainText("Name: Ari\nProjects: Milo")
     assert window.save()
     assert memory.name() == "Ari" and memory.facts()[1].text == "I hate early mornings."
     page.facts.item(0).setSelected(True)

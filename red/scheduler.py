@@ -2,13 +2,13 @@
 
 The app sets `default_scheduler().on_due` to a function that says or prints
 the text. A daemon thread calls it when a reminder is due. Reminders are kept
-in RED_HOME\\data\\reminders.json, so they're still there after Red restarts.
-One that came due while Red was closed is announced as missed when Red starts
+in RED_HOME\\data\\reminders.json, so they're still there after Milo restarts.
+One that came due while Milo was closed is announced as missed when Milo starts
 again (if it's less than a day late).
 
 Another process can write the same file: `python -m red mcp` sets a reminder
-there while Red runs. The file's modification time is checked on every poll,
-and a change is read in, so Red picks the reminder up without a restart.
+there while Milo runs. The file's modification time is checked on every poll,
+and a change is read in, so Milo picks the reminder up without a restart.
 """
 
 from __future__ import annotations

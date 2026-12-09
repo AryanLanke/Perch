@@ -1,13 +1,13 @@
-"""Red at the desk with your coding tools (plan.md B3.1).
+"""Milo at the desk with your coding tools (plan.md B3.1).
 
-- open_in_coding_tool: "open Red in Qoder", "open Freebuff", "open plan.md in
+- open_in_coding_tool: "open Milo in Qoder", "open Freebuff", "open plan.md in
   VS Code at line 40". Project names come from repos.toml and files must
   exist inside them; only those paths reach the tool's command line (a list
   of arguments, never a shell), never model text.
-- tell_coding_agent: "tell Qoder to fix the failing tests in Red". Red reads
+- tell_coding_agent: "tell Qoder to fix the failing tests in Milo". Milo reads
   the task back once (the Executor asks), opens the project, brings the tool
   to the front and puts the task on the clipboard. Where the tool has a known
-  chat shortcut (VS Code's Ctrl+Alt+I, or one you set), Red opens the chat,
+  chat shortcut (VS Code's Ctrl+Alt+I, or one you set), Milo opens the chat,
   pastes and presses Enter, but only if that tool's window is still in front.
   Otherwise it tells you to paste. The task is your own words, typed into the
   app as text, never run.
@@ -223,7 +223,7 @@ class _CodingTool(Tool):
 class OpenInCodingTool(_CodingTool):
     name = "open_in_coding_tool"
     description = ("Open a coding tool, optionally with one of the user's projects or a file at a "
-                   "line: 'open Qoder', 'open Freebuff', 'open Antigravity', 'open Red in Qoder', "
+                   "line: 'open Qoder', 'open Freebuff', 'open Antigravity', 'open Milo in Qoder', "
                    "'open plan.md in VS Code at line 40'. Always this, not open_app, for Qoder, "
                    "Freebuff and Antigravity, and for VS Code with a project or file.")
     args_schema = {
@@ -267,7 +267,7 @@ class OpenInCodingTool(_CodingTool):
 class TellCodingAgent(_CodingTool):
     name = "tell_coding_agent"
     description = ("Hand a task to a coding agent in a coding tool, in the user's words: 'tell Qoder "
-                   "to fix the failing tests in Red', 'ask Antigravity to add a dark mode to my "
+                   "to fix the failing tests in Milo', 'ask Antigravity to add a dark mode to my "
                    "website', 'have VS Code's chat explain this repo'. Reads the task back first.")
     destructive = True
     args_schema = {
@@ -284,7 +284,7 @@ class TellCodingAgent(_CodingTool):
     max_reply = 400
 
     def project_in(self, task: str) -> str:
-        """'fix the failing tests in Red' -> 'red', when the router left the project out."""
+        """'fix the failing tests in Milo' -> 'red', when the router left the project out."""
         m = re.search(r"\b(?:in|for|on)\s+(?:the\s+|my\s+)?([\w .-]{1,40}?)(?:\s+(?:project|repo))?[.!?]?$",
                       task, re.I)
         if m and _norm(m.group(1)) in {_norm(k) for k in self.repos()}:
@@ -378,7 +378,7 @@ class WhatDidItChange(_CodingTool):
     name = "what_did_it_change"
     description = ("Say what changed in one of the user's projects since a coding agent was given a "
                    "task (or in the last few hours): 'what did it change?', 'what did Qoder do in "
-                   "Red?', 'what changed in my website?'. Read-only.")
+                   "Milo?', 'what changed in my website?'. Read-only.")
     args_schema = {
         "type": "object",
         "properties": {"project": {"type": "string", "maxLength": 60}},
@@ -396,7 +396,7 @@ class WhatDidItChange(_CodingTool):
         if not project:
             project = handoffs.get("_last", "")
             if not project:
-                raise ToolError("Which project? Say \"what changed in Red\", for example.")
+                raise ToolError("Which project? Say \"what changed in Milo\", for example.")
         name, folder = self.project(project)
         since = handoffs.get(name, {})
         head = since.get("head", "")

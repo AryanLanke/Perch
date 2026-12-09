@@ -68,7 +68,7 @@ def test_routes(router, command, tool, args):
     ("open YouTube from Chrome", "chrome"),
     ("Can you open YouTube for me from Chrome?", "chrome"),
     ("open YouTube in Edge", "edge"),
-    ("Red you just open chrome. I told you to open YouTube", ...),   # either is fine
+    ("Milo you just open chrome. I told you to open YouTube", ...),   # either is fine
 ])
 def test_open_youtube_and_the_browser(router, command, browser):
     route = router.route(command)

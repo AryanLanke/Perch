@@ -212,7 +212,7 @@ def _said(text: str) -> None:
     from . import events
     events.emit("said", text=text)
 
-# A human beat after each piece, from its punctuation, so Red doesn't sound robotic.
+# A human beat after each piece, from its punctuation, so Milo doesn't sound robotic.
 COMMA_PAUSE = 0.15
 SENTENCE_PAUSE = 0.3
 LONG_PAUSE = 0.5               # "..." or a dash: a trailing-off beat
@@ -267,7 +267,7 @@ def speech_pieces(sentence: str, long_sentence: int = LONG_SENTENCE, first: bool
     sentence = " ".join(sentence.split())
     pieces = []
     if first and len(sentence) >= FIRST_LONG:
-        # The first piece decides when Red starts talking, and Kokoro's time grows with its length:
+        # The first piece decides when Milo starts talking, and Kokoro's time grows with its length:
         # start with the first clause, say the rest while it plays.
         for m in _COMMA_CUT.finditer(sentence):
             head, rest = sentence[:m.end()].strip(), sentence[m.end():].strip()
@@ -282,7 +282,7 @@ class SpeechStream:
     """Sentences in, speech out: Piper makes the next one while the last one plays.
 
     `say()` returns at once; `finish()` waits until everything is spoken;
-    `cancel()` stops at once (Hey Red while Red is talking). With a speaker
+    `cancel()` stops at once (Hey Milo while Milo is talking). With a speaker
     that only has say() (tests), each sentence is said in turn.
     """
 

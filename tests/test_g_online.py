@@ -117,7 +117,7 @@ def test_fetch_uses_a_time_limit_and_user_agent():
     fetch("https://example.org/x", "test", opener)
     _, timeout, headers = opener.requests[0]
     assert 0 < timeout <= 10
-    assert headers["User-agent"].startswith("Red/")
+    assert headers["User-agent"].startswith("Milo/")
 
 
 def test_fetch_refuses_plain_http_and_huge_replies():

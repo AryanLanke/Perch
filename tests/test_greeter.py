@@ -12,7 +12,7 @@ BRIEFING_WORDS = ("meeting", "mail", "email", "inbox", "to-do", "todo", "calenda
 
 
 class World:
-    """The fake PC: a clock, idle time, a busy flag, and what Red said."""
+    """The fake PC: a clock, idle time, a busy flag, and what Milo said."""
 
     def __init__(self, start=datetime(2026, 11, 13, 9, 0)):
         self.now = start
@@ -51,7 +51,7 @@ def test_only_one_hello_a_day_even_across_restarts(tmp_path):
     w = World()
     w.greeter(tmp_path).tick()
     w.advance(60)
-    again = w.greeter(tmp_path)                 # Red restarted (session 1, the watchdog...)
+    again = w.greeter(tmp_path)                 # Milo restarted (session 1, the watchdog...)
     assert again.tick() is None
     w.advance(3600)
     assert again.tick() is None and len(w.said) == 1

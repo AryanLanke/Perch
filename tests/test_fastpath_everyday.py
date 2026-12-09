@@ -28,7 +28,7 @@ CASES = [
     ("Can you close the app?", w("close")),
     ("Close VS Code.", w("close", "VS Code")),
     ("quit Spotify", w("close", "Spotify")),
-    ("Red, close Chrome for me.", w("close", "Chrome")),
+    ("Milo, close Chrome for me.", w("close", "Chrome")),
     ("Minimize.", w("minimize")),
     ("minimise this window", w("minimize")),
     ("Minimize Chrome.", w("minimize", "Chrome")),
@@ -76,7 +76,7 @@ def test_everyday_commands_need_no_model(text, call):
 
 
 STAY_WITH_THE_MODEL = [
-    "close the door",                       # not an app Red knows
+    "close the door",                       # not an app Milo knows
     "shut it down",                         # maybe the PC: the model decides
     "shut this down",
     "I'm going to close my eyes",

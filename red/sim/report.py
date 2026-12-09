@@ -96,7 +96,7 @@ def render(results: list[dict], title: str = "Simulation report", notes: list[st
         f"**{s['passed']} of {s['conversations']} conversations passed ({pct(s['passed'], s['conversations'])}); "
         f"{s['turns_failed']} of {s['turns']} turns had a failure.**",
         "",
-        f"Speed (transcript to Red's first word): median **{s['first_word_median']:.2f} s**, "
+        f"Speed (transcript to Milo's first word): median **{s['first_word_median']:.2f} s**, "
         f"90th percentile **{s['first_word_p90']:.2f} s**; {s['slow_turns']} turns over their budget.",
         "",
     ]

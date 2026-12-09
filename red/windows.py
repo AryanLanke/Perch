@@ -1,15 +1,15 @@
-"""Bring the window Red just opened to the front.
+"""Bring the window Milo just opened to the front.
 
-Red usually runs hidden, and Windows doesn't let a background process push
+Milo usually runs hidden, and Windows doesn't let a background process push
 a window in front of what you're using (the "foreground lock"): a new Edge
 window would only flash in the taskbar. So after open_app, open_folder,
-open_url or play_online starts something, Red waits up to about 5 seconds
+open_url or play_online starts something, Milo waits up to about 5 seconds
 for its top-level window and brings it to the front:
 
 1. Snapshot the visible top-level windows before launching.
 2. After launching, look for a new window from the same process, program or
    with the expected title. Browsers often open a tab in a window that's
-   already there, so for a browser Red fronts the window whose title shows
+   already there, so for a browser Milo fronts the window whose title shows
    the page (it has the site's name, like "YouTube"), or else one whose title
    changed after the launch. A browser window whose title never changed
    isn't showing the page, so it's never fronted.
@@ -141,7 +141,7 @@ def _activate(ops: FrontOps, hwnd: int) -> bool:
     if ops.foreground() == hwnd:
         return True
     # Share input with the window that has the foreground now: then
-    # Windows treats Red's request like one from that window.
+    # Windows treats Milo's request like one from that window.
     me = ops.current_thread()
     foreground = ops.foreground()
     other = ops.thread_of(foreground) if foreground else 0
@@ -178,7 +178,7 @@ def folder_target(name: str) -> Target:
 def browser_target(exe: str | None = None, page: tuple[str, ...] | str = ()) -> Target:
     """A browser window showing a page.
 
-    exe is the browser Red started ("chrome.exe"); None means the Windows
+    exe is the browser Milo started ("chrome.exe"); None means the Windows
     default (or any browser, if Windows doesn't say which). page is the words
     the page's title should have: the site's name ("youtube") or the search.
     """
@@ -215,7 +215,7 @@ def default_browser_exe(assoc: Callable[[], str | None] | None = None,
     Otherwise the registry: newer Windows 11 builds keep the choice in
     UserChoiceLatest\\ProgId and leave the old UserChoice key stale. On the
     developer's PC UserChoice still said Edge while links opened in Chrome,
-    so Red fronted an idle Edge window over the YouTube it had opened.
+    so Milo fronted an idle Edge window over the YouTube it had opened.
     """
     if sys.platform != "win32" and assoc is None and prog_ids is None:
         return None
@@ -512,7 +512,7 @@ class Win32Desktop:
             u.GetWindowTextW(hwnd, buf, length + 1)
             pid = self._wt.DWORD(0)
             u.GetWindowThreadProcessId(hwnd, self._ct.byref(pid))
-            if pid.value != self._own_pid:          # never Red's own glow
+            if pid.value != self._own_pid:          # never Milo's own glow
                 found.append(self._window(hwnd, buf.value, pid.value))
             return True
 
@@ -520,7 +520,7 @@ class Win32Desktop:
         return found
 
     def foreground(self) -> Window | None:
-        """The window in front (with its frame), or None. Red's own windows count as nothing."""
+        """The window in front (with its frame), or None. Milo's own windows count as nothing."""
         u = self.user32
         hwnd = u.GetForegroundWindow()
         if not hwnd:
@@ -613,10 +613,10 @@ BROWSER_MAIL = ("gmail", "outlook", "proton mail", "yahoo mail")
 
 @dataclass(frozen=True)
 class ForegroundApp:
-    """The window in front, sorted into what Red needs to know."""
+    """The window in front, sorted into what Milo needs to know."""
 
     kind: str                # call, mail_compose, game, editor, terminal, full_screen, browser, desktop,
-                             # other, or none (nothing, or Red's own window)
+                             # other, or none (nothing, or Milo's own window)
     exe: str = ""            # lower case, e.g. "code.exe"
     title: str = ""
     full_screen: bool = False   # it covers its whole monitor (any kind can be, an editor's F11 too)

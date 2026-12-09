@@ -15,7 +15,7 @@
 
 [Setup]
 AppId={{8F3C2B1E-6A41-4D0C-9C55-52E0D4A7B3A1}
-AppName=Red
+AppName=Perch
 AppVersion={#AppVersion}
 AppPublisher=Red
 AppPublisherURL=https://github.com/AryanLanke/Red
@@ -28,7 +28,7 @@ PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutDir}
-OutputBaseFilename=Red-Setup
+OutputBaseFilename=Perch-Setup
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern

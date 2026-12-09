@@ -65,7 +65,7 @@ def test_destructive_tool_asks_and_a_no_cancels(home):
     model = ScriptedModel(routes={"shut": {"tool": "shutdown", "args": {"minutes": 5}}})
     with world(model, home, confirm="no") as w:
         turn = w.say("Shut down in five minutes")
-    assert turn.asked, "Red must ask before shutting down"
+    assert turn.asked, "Milo must ask before shutting down"
     assert not turn.calls, "a no must not run the tool"
     assert rules.grade(turn, {"tool": "shutdown", "confirm": True}) == []
 
@@ -108,9 +108,9 @@ def test_text_rules_catch_the_user_complaints():
 
 
 def test_wrong_companion_name_is_caught():
-    names = {"red": "Red", "remy": "Remy"}
+    names = {"red": "Milo", "remy": "Remy"}
     assert rules.wrong_companion("Hey, I'm Remy.", "red", names)
-    assert rules.wrong_companion("Hey, I'm Red.", "red", names) is None
+    assert rules.wrong_companion("Hey, I'm Milo.", "red", names) is None
 
 
 def test_slow_first_word_is_a_failure():

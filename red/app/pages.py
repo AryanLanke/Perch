@@ -1,4 +1,4 @@
-"""The pages of the Red app: hardware, models, audio, voice, general and memory."""
+"""The pages of the Perch app: hardware, models, audio, voice, general and memory."""
 
 from __future__ import annotations
 
@@ -55,16 +55,16 @@ def pretty_hotkey(hotkey: str | None) -> str:
 
 
 def assistant_check(text: str) -> tuple[str, str]:
-    """(the name Red will use or "", what to tell the user) for what was typed in the assistant-name field.
-    Nothing typed is fine (the field is optional); a name Red can't use says why, in plain words."""
+    """(the name Perch will use or "", what to tell the user) for what was typed in the assistant-name field.
+    Nothing typed is fine (the field is optional); a name Perch can't use says why, in plain words."""
     from red.config import assistant_name
     typed = " ".join((text or "").split())
     if not typed:
         return "", "Optional. Pick a name and “Hey <name>” wakes whoever is on duty, with no switch."
     name = assistant_name(typed)
     if name:
-        return name, f"Say “Hey {name}”, or just “{name}”. Red hears a new name after it restarts."
-    return "", ("That won't work as a name: use one word of letters, and not Red, a companion's name "
+        return name, f"Say “Hey {name}”, or just “{name}”. Perch hears a new name after it restarts."
+    return "", ("That won't work as a name: use one word of letters, and not Perch, a companion's name "
                 "or a word that comes up all the time.")
 
 
@@ -152,16 +152,16 @@ class LevelMeter(QWidget):
 # --- pages ---------------------------------------------------------------------------
 
 class HardwareCheckPage(QWidget):
-    """What this PC has, and the model Red would pick for it."""
+    """What this PC has, and the model Perch would pick for it."""
 
-    NAMES = ("CPU", "GPU", "VRAM", "RAM", "Red's pick", "Tier")
+    NAMES = ("CPU", "GPU", "VRAM", "RAM", "Perch's pick", "Tier")
 
     def __init__(self, *, hardware=None, home=None, parent=None):
         super().__init__(parent)
         self._rows = hardware or (lambda: status.hardware_rows(home=home))
         layout = QVBoxLayout(self)
         layout.addWidget(_title("Hardware Check"))
-        layout.addWidget(_hint("Red only looks here. Nothing is installed or changed."))
+        layout.addWidget(_hint("Perch only looks here. Nothing is installed or changed."))
         grid = QGridLayout()
         grid.setHorizontalSpacing(16)
         grid.setVerticalSpacing(10)
@@ -281,7 +281,7 @@ class AudioSetupPage(QWidget):
 
         layout = QVBoxLayout(self)
         layout.addWidget(_title("Audio Setup"))
-        layout.addWidget(_hint("Talk at your mic: if the bar wakes up, Red can hear you."))
+        layout.addWidget(_hint("Talk at your mic: if the bar wakes up, Perch can hear you."))
 
         row = QHBoxLayout()
         row.addWidget(QLabel("Microphone"))
@@ -384,7 +384,7 @@ class VoiceSettingsPage(QWidget):
 
         layout = QVBoxLayout(self)
         layout.addWidget(_title("Voice Settings"))
-        layout.addWidget(_hint("Kokoro is Red's default voice. Piper is the lightweight fallback."))
+        layout.addWidget(_hint("Kokoro is Perch's default voice. Piper is the lightweight fallback."))
         grid = QGridLayout()
         grid.setHorizontalSpacing(16)
         grid.setVerticalSpacing(12)
@@ -466,13 +466,13 @@ class VoiceSettingsPage(QWidget):
 
 
 class GeneralSettingsPage(QWidget):
-    """The hotkey and how Red shows what it's doing."""
+    """The hotkey and how Perch shows what it's doing."""
 
     def __init__(self, settings: Settings, parent=None):
         super().__init__(parent)
         layout = QVBoxLayout(self)
         layout.addWidget(_title("General Settings"))
-        layout.addWidget(_hint("Changes are picked up the next time Red starts."))
+        layout.addWidget(_hint("Changes are picked up the next time Perch starts."))
         grid = QGridLayout()
         grid.setHorizontalSpacing(16)
         grid.setVerticalSpacing(12)
@@ -481,11 +481,11 @@ class GeneralSettingsPage(QWidget):
         self.hotkey = QLineEdit(pretty_hotkey(settings.hotkey))
         self.hotkey.setMinimumWidth(240)
         grid.addWidget(self.hotkey, 0, 1)
-        grid.addWidget(_hint("For example Ctrl+Alt+R. Type off to wake Red by voice only."), 1, 1)
+        grid.addWidget(_hint("For example Ctrl+Alt+R. Type off to wake Perch by voice only."), 1, 1)
 
         grid.addWidget(QLabel("Listening"), 2, 0)
         self.mic_mode = QComboBox()
-        self.mic_mode.addItem("By name: say \"Hey Red\" (default)", "name")
+        self.mic_mode.addItem("By name: say \"Hey Milo\" (default)", "name")
         self.mic_mode.addItem("Always listening", "always")
         self.mic_mode.addItem("Only when you click: tap to start, tap to end", "button")
         index = self.mic_mode.findData(getattr(settings, "mic_mode", "name"))
@@ -519,11 +519,11 @@ class GeneralSettingsPage(QWidget):
         grid.addWidget(QLabel("Personality"), 7, 0, Qt.AlignmentFlag.AlignTop)
         self.personality = QPlainTextEdit(read_personality(settings.home))
         self.personality.setPlaceholderText(
-            "Optional. Tune how Red talks, in your own words: \"Fewer jokes\", "
+            "Optional. Tune how Perch talks, in your own words: \"Fewer jokes\", "
             "\"Roast my code\", \"Talk like a calm coach\".")
         self.personality.setMaximumHeight(110)
         grid.addWidget(self.personality, 7, 1)
-        grid.addWidget(_hint(f"Added to Red's own character. Up to {MAX_PERSONALITY} characters."), 8, 1)
+        grid.addWidget(_hint(f"Added to Perch's own character. Up to {MAX_PERSONALITY} characters."), 8, 1)
 
         grid.addWidget(QLabel("Assistant's name"), 9, 0)
         self._saved_assistant = getattr(settings, "assistant_name", "") or ""
@@ -572,9 +572,9 @@ class PluginsPage(QWidget):
         self._discover = discover or (lambda: plugins_mod.discover(settings.home))
         layout = QVBoxLayout(self)
         layout.addWidget(_title("Plugins"))
-        layout.addWidget(_hint("Red grows through plugins: a folder with plugin.toml and tools.py in "
+        layout.addWidget(_hint("Perch grows through plugins: a folder with plugin.toml and tools.py in "
                                f"{plugins_mod.user_plugins_dir(settings.home)}. Changes apply when "
-                               "Red starts again."))
+                               "Perch starts again."))
         self.list_layout = QVBoxLayout()
         self.list_layout.setSpacing(8)
         layout.addLayout(self.list_layout)
@@ -632,7 +632,7 @@ class PluginsPage(QWidget):
 
 
 class MemoryPage(QWidget):
-    """Everything Red remembers about you: see it, edit it, delete it (plan.md A2)."""
+    """Everything Perch remembers about you: see it, edit it, delete it (plan.md A2)."""
 
     def __init__(self, settings: Settings, *, memory=None, parent=None):
         super().__init__(parent)
@@ -640,7 +640,7 @@ class MemoryPage(QWidget):
         self.memory = memory or Memory(settings.home)
         layout = QVBoxLayout(self)
         layout.addWidget(_title("Memory"))
-        layout.addWidget(_hint("What Red knows about you. It stays on this PC, in "
+        layout.addWidget(_hint("What Perch knows about you. It stays on this PC, in "
                                f"{self.memory.dir}. Double-click a fact to edit it."))
 
         layout.addWidget(QLabel("About you"))
@@ -648,7 +648,7 @@ class MemoryPage(QWidget):
         self.profile.setMaximumHeight(130)
         layout.addWidget(self.profile)
 
-        layout.addWidget(QLabel("Things Red remembers"))
+        layout.addWidget(QLabel("Things Perch remembers"))
         self.facts = QListWidget()
         self.facts.setWordWrap(True)
         self.facts.setSpacing(3)
@@ -691,8 +691,8 @@ class MemoryPage(QWidget):
         except OSError as e:
             self.status.setText(f"Couldn't save it: {e}")
             return
-        self.status.setText("" if fact else "Red already knows that, or it looks like a password "
-                                              "or a code, which Red never keeps.")
+        self.status.setText("" if fact else "Perch already knows that, or it looks like a password "
+                                              "or a code, which Perch never keeps.")
         self.new_fact.clear()
         self.refresh()
 

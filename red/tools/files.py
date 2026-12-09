@@ -4,7 +4,7 @@
 Downloads, Pictures, Music, Videos) and the folders in allowlist.toml, never
 the whole disk. It only reads folder listings, stops after a time limit, and
 keeps the best few matches. `open_found_file` opens one of those matches;
-programs and scripts are never run, Red opens their folder instead.
+programs and scripts are never run, Milo opens their folder instead.
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ SKIP_DIRS = frozenset({
     "dist", "obj", ".next", "target",
 })
 
-# Opening these would run code, so Red opens the containing folder instead.
+# Opening these would run code, so Milo opens the containing folder instead.
 RUNNABLE = frozenset({
     ".exe", ".com", ".bat", ".cmd", ".ps1", ".psm1", ".vbs", ".vbe", ".js", ".jse",
     ".wsf", ".wsh", ".msi", ".msp", ".scr", ".pif", ".cpl", ".hta", ".jar", ".lnk",

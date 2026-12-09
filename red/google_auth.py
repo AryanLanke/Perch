@@ -7,9 +7,9 @@ refresh token goes in RED_HOME\\config\\google-token.json, which is outside
 the repo and never committed. `python -m red google-logout` revokes it and
 deletes the file.
 
-Red needs your own OAuth client (Google Cloud Console > APIs & Services >
+Milo needs your own OAuth client (Google Cloud Console > APIs & Services >
 Credentials > Create OAuth client ID > Desktop app), downloaded as
-RED_HOME\\config\\google-client.json. Red ships no shared client.
+RED_HOME\\config\\google-client.json. Milo ships no shared client.
 
 Only the standard library (urllib): no Google packages to install, so
 nothing for Smart App Control to block. Every request goes to a fixed
@@ -18,7 +18,7 @@ a JSON value, never part of the address.
 
 Scopes, the smallest that do the job:
 - gmail.readonly: count, list and read your mail
-- gmail.send: send a new mail or a reply (Red reads it back first)
+- gmail.send: send a new mail or a reply (Milo reads it back first)
 - calendar.events: read, add, move and delete events
 - contacts.readonly: your contacts' names and addresses
 """
@@ -137,7 +137,7 @@ def _wait_for_code(server: http.server.HTTPServer, state: str, timeout: float) -
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.end_headers()
-            done = "Red is signed in. You can close this tab." if result["code"] else \
+            done = "Milo is signed in. You can close this tab." if result["code"] else \
                 "Sign-in was cancelled. You can close this tab."
             self.wfile.write(f"<html><body style='font-family:sans-serif'><h2>{done}</h2></body></html>".encode())
 
@@ -175,7 +175,7 @@ def login(home: Path | None = None, *, open_browser: Callable[[str], object] = w
                                    "client_secret": client["client_secret"], "redirect_uri": redirect,
                                    "grant_type": "authorization_code", "code_verifier": verifier}, opener)
     if not token.get("refresh_token"):
-        raise GoogleError("Google didn't give Red a refresh token. Try google-login again.")
+        raise GoogleError("Google didn't give Milo a refresh token. Try google-login again.")
     return save_token(token, home)
 
 
@@ -190,7 +190,7 @@ def save_token(token: dict, home: Path | None = None) -> Path:
 
 
 def logout(home: Path | None = None, opener: Callable = urllib.request.urlopen) -> bool:
-    """Revoke the token at Google and delete the file. False if Red wasn't signed in."""
+    """Revoke the token at Google and delete the file. False if Milo wasn't signed in."""
     path = token_path(home)
     if not path.is_file():
         return False
@@ -222,7 +222,7 @@ class GoogleApi:
                 try:
                     self._token = json.loads(token_path(self._home).read_text(encoding="utf-8"))
                 except (OSError, ValueError) as e:
-                    raise GoogleError("Red isn't signed in to Google. Run python -m red google-login.") from e
+                    raise GoogleError("Milo isn't signed in to Google. Run python -m red google-login.") from e
             if self._token.get("access_token") and self._token.get("expires_at", 0) > self._clock():
                 return self._token["access_token"]
             client = load_client(self._home)

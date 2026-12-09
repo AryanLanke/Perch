@@ -1,4 +1,4 @@
-"""scripts/export_chats.py: Red's logs to chat JSONL. No real logs, no network."""
+"""scripts/export_chats.py: Milo's logs to chat JSONL. No real logs, no network."""
 
 import importlib.util
 import json
@@ -52,12 +52,12 @@ def test_main_writes_one_jsonl_line_per_unique_turn(tmp_path, monkeypatch):
         _line(command="What's up?", result="not much. you?") + "\n",
         encoding="utf-8")
     out = tmp_path / "data" / "chats.jsonl"
-    monkeypatch.setattr(export_chats, "system_prompt", lambda companion: "you are Red")
+    monkeypatch.setattr(export_chats, "system_prompt", lambda companion: "you are Milo")
     assert export_chats.main(["--home", str(home), "--out", str(out)]) == 0
     lines = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
     assert len(lines) == 1
     assert [m["role"] for m in lines[0]["messages"]] == ["system", "user", "assistant"]
-    assert lines[0]["messages"][0]["content"] == "you are Red"
+    assert lines[0]["messages"][0]["content"] == "you are Milo"
 
 
 def test_main_refuses_a_home_with_nothing_to_learn_from(tmp_path, monkeypatch, capsys):

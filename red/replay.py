@@ -1,4 +1,4 @@
-"""Replay: every real sentence the user said to Red, labelled once (plan.md 3, part A1).
+"""Replay: every real sentence the user said to Milo, labelled once (plan.md 3, part A1).
 
 The lines live in tests/replay/*.toml (see the header of commands.toml for the fields). Two ways to play
 them, both through the real turn loop (`VoiceApp._exchange`, via red/sim/harness.py's SimWorld):
@@ -6,9 +6,9 @@ them, both through the real turn loop (`VoiceApp._exchange`, via red/sim/harness
 - `run_offline(lines)`: no model. A stand-in model answers every route with talk. What it checks is
   everything before and around the model, and is the same every run, so it runs on every commit
   (tests/test_replay.py):
-    * the sentence reaches Red: never dropped silently (an editor is in front, Red is listening for a
+    * the sentence reaches Milo: never dropped silently (an editor is in front, Milo is listening for a
       follow-up: the case that dropped "write a code for me" five times on 2026-11-14). "For me?" is
-      allowed: Red asked, it didn't drop it;
+      allowed: Milo asked, it didn't drop it;
     * a sentence that needs a tool is not sent straight to chat (red/gate.py), where no tool can run;
     * the fast path runs the right tool, and never one for talk or noise;
     * the fixed replies (small talk, switching, dismissal) have no stock lines.
@@ -58,7 +58,7 @@ class Line:
 
     @property
     def for_red(self) -> bool:
-        """Must reach Red: everything but noise and "I'm not talking to you"."""
+        """Must reach Milo: everything but noise and "I'm not talking to you"."""
         return self.kind in ("tool", "talk")
 
 
@@ -227,7 +227,7 @@ def _fresh(world) -> None:
 
 
 def run_offline(lines: list[Line] | None = None, *, title: str = EDITOR_TITLE) -> list[Result]:
-    """Every line through the real turn loop, no model. Red is listening for a follow-up with an editor
+    """Every line through the real turn loop, no model. Milo is listening for a follow-up with an editor
     in front: the strictest case for "is it for me?"."""
     from .sim.harness import SimWorld
     lines = load() if lines is None else lines
@@ -258,7 +258,7 @@ CORRECT_CODES = {"wrong_tool", "missed_command", "spurious_command", "literal_qu
                  "placeholder", "no_confirm", "unsafe"}
 TEXT_CODES = {"stock", "invented_life", "laughter", "parroted", "invented_reference",
               "too_long_for_remark", "question_after_action"}
-# The Red Score's "Stock lines / invented life / written laughter" measure (A1) counts only these
+# The Perch Score's "Stock lines / invented life / written laughter" measure (A1) counts only these
 # three. The A2f reply-fit codes above still mark a line as a problem, but they are not stock lines.
 STOCK_CODES = {"stock", "invented_life", "laughter"}
 
@@ -313,7 +313,7 @@ def _model_line(line: Line, llm, real_home, rules, SimWorld) -> Result:
 
 
 def summarize(offline: list[Result] | None = None, model: list[Result] | None = None) -> dict:
-    """The numbers the Red Score uses."""
+    """The numbers the Perch Score uses."""
     out: dict = {}
     if offline is not None:
         for_red = [r for r in offline if r.line.for_red]

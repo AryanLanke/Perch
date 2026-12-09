@@ -1,4 +1,4 @@
-"""How Red feels while it talks: a tag in the reply, or a cheap guess, as an `emotion` event.
+"""How Milo feels while it talks: a tag in the reply, or a cheap guess, as an `emotion` event.
 
 The chat prompt asks for one feeling at the start of a reply: `[happy] Nice one.` The tag is cut out
 before the sentence is spoken (a tag is never read aloud, whichever bracket the model puts it in).

@@ -1,4 +1,4 @@
-"""Red's character (plan.md A1): the prompts, the user's own tuning, and the Red app box."""
+"""Milo's character (plan.md A1): the prompts, the user's own tuning, and the Perch app box."""
 
 import json
 import os
@@ -31,7 +31,7 @@ def test_the_character_is_a_friend_not_a_help_desk():
     # Examples are other people's chats, so the model doesn't take them for this user's history.
     # The shared prompt keeps two that show the rules; each companion's voice is in its persona.
     assert CHAT_SYSTEM.count("\nA: ") >= 2 and CHAT_SYSTEM.count("\nB: ") >= 2
-    assert "You are Red" not in CHAT_SYSTEM, "the shared rules belong to every companion"
+    assert "You are Milo" not in CHAT_SYSTEM, "the shared rules belong to every companion"
     assert "\nUser: " not in CHAT_SYSTEM and "None of this happened with this user" in CHAT_SYSTEM
     assert "Don't bring up their meetings, mail or to-dos" in CHAT_SYSTEM
     assert "Jarvis" not in CHAT_SYSTEM + DEBATE_SYSTEM + ANSWER_SYSTEM
@@ -94,7 +94,7 @@ def test_make_chat_reads_the_file_each_time(tmp_path):
     chat.reply("hey")
     write_personality(tmp_path, "Be calm.")
     chat.reply("hey again")
-    assert llm.calls[0][0].startswith(CHAT_SYSTEM) and llm.calls[1][0].endswith("Be calm.")   # Red's persona follows the rules
+    assert llm.calls[0][0].startswith(CHAT_SYSTEM) and llm.calls[1][0].endswith("Be calm.")   # Milo's persona follows the rules
 
 
 def test_the_general_page_edits_the_personality(tmp_path, monkeypatch):

@@ -393,7 +393,7 @@ def _keep_loaded() -> str:
 # Words that can't be a wake name: they're said all the time, or they're already one.
 _NOT_A_NAME = frozenset({
     "hey", "hi", "hello", "ok", "okay", "yes", "yeah", "no", "the", "you", "me", "my", "and", "but", "stop",
-    "play", "open", "close", "computer", "assistant", "red", "remy", "asha", "bruno", "winston",
+    "play", "open", "close", "computer", "assistant", "milo", "remy", "asha", "bruno", "winston",
 })
 
 

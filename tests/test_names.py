@@ -12,7 +12,7 @@ from red import companions
     ("Aisha", "asha"), ("Aasha", "asha"), ("Esha", "asha"), ("okay, Asha please", "asha"),
     ("Bruno", "bruno"), ("Bruna", "bruno"), ("Brunno", "bruno"), ("Burno", "bruno"),
     ("Winston", "winston"), ("Winsten", "winston"), ("Winstone", "winston"), ("win ston", "winston"),
-    ("Red", "red"), ("Redd", "red"), ("hey red", "red"),
+    ("Milo", "red"), ("Redd", "red"), ("hey milo", "red"),
 ])
 def test_names_heard_wrong_still_match(heard, who, tmp_path):
     assert companions.match_name(heard, tmp_path) == who
@@ -50,7 +50,7 @@ def test_a_users_alias_is_used(tmp_path):
     ("Switch to Rennel", "remy"),                 # red.log 2026-11-13 22:47
     ("talk to Usha", "asha"), ("let me talk to Aysha", "asha"), ("bring Remmy", "remy"),
     ("bring Remy back", "remy"), ("bring in Bruno", "bruno"), ("switch to Winsten please", "winston"),
-    ("go back to Red", "red"), ("put on Asha", "asha"),
+    ("go back to Milo", "red"), ("put on Asha", "asha"),
 ])
 def test_switching_hears_names_by_sound(said, who, tmp_path):
     assert companions.switch_target(said, tmp_path) == who
@@ -67,4 +67,4 @@ def test_switching_never_takes_other_things_for_a_name(said, tmp_path):
 def test_name_similarity_is_symmetric_enough_and_bounded():
     assert companions.name_similarity("Remmy", "Remy") == 1.0
     assert 0.0 <= companions.name_similarity("Rennel", "Remy") < companions.MIN_SIMILARITY
-    assert companions.name_similarity("Fred", "Red") == 0.0
+    assert companions.name_similarity("Fred", "Milo") == 0.0

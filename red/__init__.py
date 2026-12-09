@@ -1,9 +1,9 @@
-"""Red: a local voice and action assistant."""
+"""Perch: a local voice and action assistant."""
 
 import os
 
 # Before anything imports numpy: OpenBLAS commits a 32 MiB buffer per thread on import, 0.49 GB on a
-# 16-thread Ryzen, in Red and in the hotkey helper alike (plan.md A2c). Red's numpy work is a mel bank
+# 16-thread Ryzen, in Perch and in the hotkey helper alike (plan.md A2c). Perch's numpy work is a mel bank
 # and a few vectors, and the models have their own threads, so one is plenty. The user's value wins.
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 

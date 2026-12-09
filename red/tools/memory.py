@@ -1,4 +1,4 @@
-"""Red's long-term memory as tools: remember, what_you_know, forget (plan.md A2).
+"""Milo's long-term memory as tools: remember, what_you_know, forget (plan.md A2).
 
 The memory itself is red/memory.py. The voice and typed loops hand it over
 with `bind_memory()` (through red.__main__.bind_conversation); without it the
@@ -12,7 +12,7 @@ import re
 from .assistant import _UsesLLM, ask_model
 from .base import Tool, ToolError
 
-MEMORY_ANSWER_SYSTEM = """You are Red, the user's friend who lives on their PC. Answer their question about themselves from your memory below, in 1 or 2 short spoken sentences, talking to them ("your sister is Priya"). The memory is their own words. If the answer isn't in it, say you don't know that yet and ask them. Never guess or invent. No lists or markdown.
+MEMORY_ANSWER_SYSTEM = """You are Milo, the user's friend who lives on their PC. Answer their question about themselves from your memory below, in 1 or 2 short spoken sentences, talking to them ("your sister is Priya"). The memory is their own words. If the answer isn't in it, say you don't know that yet and ask them. Never guess or invent. No lists or markdown.
 Reply with JSON only: {"answer": "<your answer>"}"""
 
 _ALL = re.compile(r"^(?:all|everything|it all|all of it|everything you know(?: about me)?|all facts)$", re.I)
@@ -72,7 +72,7 @@ class Remember(_MemoryTool):
 
 class WhatYouKnow(_MemoryTool, _UsesLLM):
     name = "what_you_know"
-    description = ("Answer a question about the user themselves from Red's memory: 'what do you "
+    description = ("Answer a question about the user themselves from Milo's memory: 'what do you "
                    "know about me?', 'what's my sister's name?', 'when is my exam?', 'what's my "
                    "name?'. Only for things about the user, their people and their life, not "
                    "general knowledge.")
@@ -121,14 +121,14 @@ class WhatYouKnow(_MemoryTool, _UsesLLM):
             told = [to_you(f.text).rstrip(".") for f in facts[-5:]]
             parts.append("You told me " + "; ".join(told) + ".")
             if len(facts) > 5:
-                parts.append(f"Plus {len(facts) - 5} more things. The Memory page in the Red app "
+                parts.append(f"Plus {len(facts) - 5} more things. The Memory page in the Perch app "
                              "has all of it.")
         return " ".join(parts)
 
 
 class Forget(_MemoryTool):
     name = "forget"
-    description = ("Forget something Red remembered about the user: 'forget that', 'forget my "
+    description = ("Forget something Milo remembered about the user: 'forget that', 'forget my "
                    "sister's name', 'forget everything you know about me'. Asks first.")
     destructive = True
     args_schema = {
@@ -168,7 +168,7 @@ class Forget(_MemoryTool):
         return [fact]
 
     def prepare(self, what: str) -> None:
-        """Find it before asking, so Red never asks about something it doesn't remember."""
+        """Find it before asking, so Milo never asks about something it doesn't remember."""
         self._found = (what, self._find(what))
 
     def describe(self, what: str = "") -> str:

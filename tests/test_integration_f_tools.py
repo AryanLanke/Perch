@@ -122,7 +122,7 @@ CASES = [
 
 
 # "open it" always follows a find_file in a real conversation.
-AFTER_FIND = ("User: find my resume\nRed: I found 3 files. 1: resume.pdf in Documents, "
+AFTER_FIND = ("User: find my resume\nMilo: I found 3 files. 1: resume.pdf in Documents, "
               "2: resume_old.docx in Downloads, 3: resume_2024.pdf in Desktop.")
 
 

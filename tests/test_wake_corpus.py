@@ -23,7 +23,7 @@ class FakeMic:
         return np.full(1280, 0.2, np.float32)
 
 
-PROMPTS = (("hey-red", "Hey Red", 3, 0.5), ("hey-red-cmd", "Hey Red, open YouTube", 2, 0.5))
+PROMPTS = (("hey-red", "Hey Milo", 3, 0.5), ("hey-red-cmd", "Hey Milo, open YouTube", 2, 0.5))
 
 
 def test_record_saves_one_wav_per_take_and_the_talk(tmp_path):
@@ -37,7 +37,7 @@ def test_record_saves_one_wav_per_take_and_the_talk(tmp_path):
     audio = wake_corpus.read_wav(folder / "hey-red-01.wav")
     assert audio.size == int(0.5 * SAMPLE_RATE)
     assert abs(float(audio.max()) - 0.2) < 0.01
-    assert "[3/3] Say \"Hey Red\" now" in "\n".join(out)
+    assert "[3/3] Say \"Hey Milo\" now" in "\n".join(out)
 
 
 def test_record_replaces_an_old_corpus(tmp_path):
@@ -63,7 +63,7 @@ class LoudDetector:
         wake = loud and self.was_quiet
         self.was_quiet = not loud
         if wake:
-            logging.getLogger("red.wakeword").info("Wake check: heard 'Hey Red' (score 1.00, short phrase, peak 0.90)")
+            logging.getLogger("red.wakeword").info("Wake check: heard 'Hey Milo' (score 1.00, short phrase, peak 0.90)")
             return 1.0
         return 0.0
 
@@ -92,7 +92,7 @@ def test_replay_counts_hits_misses_and_false_wakes(tmp_path):
     assert summary["hey-red"] == [3, 4]
     assert summary["hey-red-cmd"] == [1, 1]
     assert summary["false_wakes"] == 2
-    assert "\"Hey Red\": 3/4 woke Red (75%)" in text
+    assert "\"Hey Milo\": 3/4 woke Milo (75%)" in text
     assert "missed hey-red-04: never checked (the microphone heard no speech)" in text
     assert "Normal talk: 2 false wakes" in text
     logged = json.loads((settings.logs_dir / wake_corpus.REPLAY_LOG).read_text().splitlines()[-1])
@@ -127,7 +127,7 @@ def test_learn_adds_how_you_say_it_but_not_what_you_say_anyway(tmp_path):
     # "headed": twice in the takes, never in the talk. "here at": also started a sentence in the talk.
     assert profile["phrases"] == ["headed"]
     text = "\n".join(out)
-    assert 'Red will now also wake on: "headed"' in text
+    assert 'Milo will now also wake on: "headed"' in text
     assert 'Left out, because you also said them in normal talk: "here at"' in text
     from red.wakeword import load_profile
     assert load_profile(settings.models_dir / "wakeword")["phrases"] == ["headed"]

@@ -1,16 +1,16 @@
-"""What Red remembers about you, for longer than one conversation (plan.md A2).
+"""What Milo remembers about you, for longer than one conversation (plan.md A2).
 
 Two files under RED_HOME\\memory, never in git:
 
-- profile.md: a short profile you can edit by hand or in the Red app (your
+- profile.md: a short profile you can edit by hand or in the Perch app (your
   name, your people, your projects, what you like). "Name: ..." is the line
-  Red reads your name from.
+  Milo reads your name from.
 - facts.jsonl: one fact per line, in your own voice ("My sister is Priya."),
   with when it was saved and the sentence it came from.
 
 Facts come from three places: you ask ("remember my sister is Priya"), the
-Red app's Memory page, and a background `Learner` that asks the local model
-for lasting facts after a chat, only once Red has been quiet for a while, so
+Perch app's Memory page, and a background `Learner` that asks the local model
+for lasting facts after a chat, only once Milo has been quiet for a while, so
 it never slows a reply. Anything that looks like a password, a code or a card
 is never kept; an address, an email or a phone number is kept only when you
 ask for it yourself.
@@ -44,7 +44,7 @@ MAX_PENDING = 20               # sentences waiting to be learned from
 
 PROFILE_TEMPLATE = """# About you
 
-Red reads this file to know who you are. Edit it freely.
+Milo reads this file to know who you are. Edit it freely.
 
 Name:
 People:
@@ -92,7 +92,7 @@ _STOP = set("""a an the and or but so to of in on at for with from by about as i
 being am i i'm im me my mine myself you your yours we our they their them he she it its this that these
 those what who whom which when where why how do does did done have has had having not no yes can could
 will would should shall may might must just really very too also than then there here some any all
-much many more most own same such only up down out over again once tell know remember please red hey
+much many more most own same such only up down out over again once tell know remember please red milo hey
 like get got thing things something""".split())
 
 
@@ -172,7 +172,7 @@ def first_person(fact: str, name: str | None = None) -> str:
 def clean_fact(text: str) -> str:
     """'remember that my sister is Priya' -> 'My sister is Priya.'"""
     text = " ".join(str(text).split()).strip(" -•*\"'")
-    text = re.sub(r"^(?:please\s+)?(?:(?:hey\s+)?red,?\s+)?(?:please\s+)?"
+    text = re.sub(r"^(?:please\s+)?(?:(?:hey\s+)?milo,?\s+)?(?:please\s+)?"
                   r"(?:(?:can|could|will) you\s+)?(?:remember|note|keep in mind|don't forget)"
                   r"(?:\s+(?:that|this))?[:,]?\s+", "", text, flags=re.I)
     text = re.sub(r"^that\s+(?=(?:i|my|i'm|i've|we|our)\b)", "", text, flags=re.I)   # "that I hate mornings"
@@ -196,7 +196,7 @@ _TAIL = rf"(?:\s+{_TAIL_WORDS})?[.!]?$"
 _FULL_NAME = rf"{_NAME_WORD}(?:\s+(?!{_TAIL_WORDS}\b){_NAME_WORD})?"
 # Clear on their own, at any time: "call me Ari", "my name is Aryan".
 _CALL_ME = re.compile(
-    rf"^(?:(?:hey\s+)?red[, ]+)?(?:(?:you can|please|just|from now on,?|actually,?)\s+)*"
+    rf"^(?:(?:hey\s+)?milo[, ]+)?(?:(?:you can|please|just|from now on,?|actually,?)\s+)*"
     rf"(?:call me|my name is|my name's|name's|i go by)\s+({_FULL_NAME}){_TAIL}", re.I)
 # Answers to "what should I call you?": "it's Aryan", "just Ari".
 _ITS = re.compile(rf"^(?:it's|it is|just)\s+({_FULL_NAME}){_TAIL}", re.I)
@@ -214,7 +214,7 @@ def _name_from(words_: str) -> str | None:
 
 
 def name_said(text: str, answering: bool = False) -> str | None:
-    """'call me Ari' -> 'Ari'. With `answering` (Red just asked), also 'Aryan' or 'it's Aryan'."""
+    """'call me Ari' -> 'Ari'. With `answering` (Milo just asked), also 'Aryan' or 'it's Aryan'."""
     said = " ".join(text.split()).strip()
     m = _CALL_ME.match(said)
     if m:
@@ -282,7 +282,7 @@ class Memory:
         lines = []
         for line in self.profile().splitlines():
             line = line.strip()
-            if not line or line.startswith("#") or line.startswith("Red reads this file"):
+            if not line or line.startswith("#") or line.startswith("Milo reads this file"):
                 continue
             if re.fullmatch(r"[A-Za-z ]{1,20}:", line):        # an empty field
                 continue
@@ -439,10 +439,10 @@ EXTRACT_SCHEMA = {
 
 
 class Learner:
-    """Picks up lasting facts from chats, only while Red is idle.
+    """Picks up lasting facts from chats, only while Milo is idle.
 
     `note(said)` queues a sentence (kept on disk, so a restart doesn't lose it);
-    the worker thread waits until `quiet()` says Red has had IDLE_SECONDS of
+    the worker thread waits until `quiet()` says Milo has had IDLE_SECONDS of
     quiet, then asks the model once for the whole batch.
     """
 

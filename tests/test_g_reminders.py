@@ -143,7 +143,7 @@ def test_background_thread_delivers(tmp_path, monkeypatch):
 
 
 def test_a_reminder_another_process_wrote_is_read_in(tmp_path, clock):
-    # python -m red mcp writes the same file while Red runs.
+    # python -m red mcp writes the same file while Milo runs.
     path = tmp_path / "reminders.json"
     sched = Scheduler(path, now=clock, start=False)
     assert sched.pending() == []
@@ -163,7 +163,7 @@ def test_our_own_write_is_not_read_back(sched, clock):
 
 
 def test_two_processes_adding_keep_each_others_reminders(tmp_path, clock):
-    # Red and python -m red mcp each hold a Scheduler; neither may drop the other's.
+    # Milo and python -m red mcp each hold a Scheduler; neither may drop the other's.
     path = tmp_path / "reminders.json"
     red = Scheduler(path, now=clock, start=False)
     mcp = Scheduler(path, now=clock, start=False)

@@ -320,7 +320,7 @@ def test_login_with_pkce_and_a_one_time_local_address(tmp_path):
         assert query["code_challenge_method"] == "S256" and query["access_type"] == "offline"
         assert query["scope"].split() == list(ga.SCOPES)
         assert query["redirect_uri"].startswith("http://127.0.0.1:")
-        # Google sends the browser back to Red with the code:
+        # Google sends the browser back to Milo with the code:
         back = f"{query['redirect_uri']}?state={query['state']}&code=c0de"
         threading.Thread(target=lambda: urllib.request.urlopen(back, timeout=5).read(), daemon=True).start()
     path = ga.login(tmp_path, open_browser=browser, opener=token, timeout=10)

@@ -1,10 +1,10 @@
 """Local LLM backends and clients.
 
-Backends, in the order Red tries them (RED_LLM_BACKEND=auto):
+Backends, in the order Milo tries them (RED_LLM_BACKEND=auto):
 
 1. RED_LLM_URL, if set: any OpenAI-compatible server you run yourself.
-2. Ollama. If one is already running on 127.0.0.1:11434, Red uses it.
-   Otherwise Red starts its own pinned, code-signed Ollama build from
+2. Ollama. If one is already running on 127.0.0.1:11434, Milo uses it.
+   Otherwise Milo starts its own pinned, code-signed Ollama build from
    RED_HOME\\bin, keeps models in RED_HOME\\models\\ollama, and stops it on exit.
 3. Bundled llama.cpp llama-server. Unsigned, so Windows Smart App Control
    blocks it on PCs where that's turned on.
@@ -42,7 +42,7 @@ WARM_TIMEOUT_SECONDS = 90.0       # a model load takes 6-25 s on this PC; longer
 UNLOAD_TIMEOUT_SECONDS = 30.0     # an unload answers at once; the runner ends behind it
 RESTART_GAP_SECONDS = 180.0       # OllamaKeeper starts Ollama again at most this often
 VISION_KEEP_ALIVE = "1m"          # how long the full (vision) model stays after describe_screen
-# Sent with every request to Red's own Ollama. num_batch 512 (Ollama's -b/-ub 1024): 0.5 GB less committed
+# Sent with every request to Perch's own Ollama. num_batch 512 (Ollama's -b/-ub 1024): 0.5 GB less committed
 # and 0.08 GB less VRAM, the same 0.07 s re-read and 53 tokens/s (footprint_probe.py, 2026-11-14).
 # use_mmap: Ollama then leaves out `--load-mode none`, so the weights are mapped from the file instead
 # of copied into 0.5 GB of pinned RAM (the runner commits 0.4 GB less, 0.48 GB less locked RAM);
@@ -94,7 +94,7 @@ class ModelSpec:
     repo: str                 # Hugging Face GGUF, for llama-server
     revision: str
     files: tuple[Asset, ...]  # split GGUFs: first file is the one to load
-    # Qwen3.5 thinks before answering unless told not to. Red needs speed, so
+    # Qwen3.5 thinks before answering unless told not to. Milo needs speed, so
     # it always turns thinking off (Ollama "think": false; llama-server
     # enable_thinking false).
     thinking: bool = False
@@ -187,7 +187,7 @@ class LLM(Protocol):
         of base64 pictures that go with the user's message.
 
         Routing uses temperature 0 (the same command, the same tool); chat
-        uses a little more, so Red doesn't sound like a form letter.
+        uses a little more, so Milo doesn't sound like a form letter.
         max_tokens (default DEFAULT_MAX_TOKENS) is raised for long answers.
         """
         ...
@@ -597,7 +597,7 @@ def runner_env(environ: dict | None = None) -> dict[str, str]:
 
 
 def start_ollama(settings: Settings) -> tuple[str, ManagedServer | None]:
-    """Use a running Ollama, or start Red's own. Returns (base_url, server or None)."""
+    """Use a running Ollama, or start Milo's own. Returns (base_url, server or None)."""
     if http_ok(f"{OLLAMA_DEFAULT_URL}/api/version"):
         log.info("Using the Ollama already running at %s", OLLAMA_DEFAULT_URL)
         return OLLAMA_DEFAULT_URL, None
@@ -644,18 +644,18 @@ def start_ollama(settings: Settings) -> tuple[str, ManagedServer | None]:
 
 
 class OllamaKeeper:
-    """Starts Red's own Ollama again when it stops answering.
+    """Starts Perch's own Ollama again when it stops answering.
 
-    On 2026-11-14 Red's Ollama hung at 03:04: it still answered /api/tags, but no
+    On 2026-11-14 Perch's Ollama hung at 03:04: it still answered /api/tags, but no
     chat request reached the model again. Every warm-up waited 300 s and every
-    reply 120 s ("Sorry, I lost my train of thought") for five hours, until Red was
+    reply 120 s ("Sorry, I lost my train of thought") for five hours, until Milo was
     quit. Now the first timed-out request (a reply, a route or the keep-warm ping)
     calls `stalled()`: the old server is stopped (its Job Object ends the runner
     too), a fresh one starts, the client points at it and the model loads again,
     all on a background thread, at most once every RESTART_GAP_SECONDS.
 
-    Only for the Ollama Red started. Someone else's Ollama is never restarted.
-    It has a `stop()`, so it stands in for the server wherever Red stops that.
+    Only for the Ollama Milo started. Someone else's Ollama is never restarted.
+    It has a `stop()`, so it stands in for the server wherever Milo stops that.
     """
 
     def __init__(self, settings: Settings, client: OllamaClient, server: ManagedServer, *,
@@ -694,7 +694,7 @@ class OllamaKeeper:
                 old.stop()
             base_url, server = self._start(self.settings)
             with self._lock:
-                if self._stopped:              # Red is quitting
+                if self._stopped:              # Milo is quitting
                     if server is not None:
                         server.stop()
                     return
@@ -763,7 +763,7 @@ def use_local_tag(client: "OllamaClient", tag: str, spec: ModelSpec) -> None:
     """Chat on a local Ollama tag (RED_LLM_TAG, e.g. a fine-tune) instead of the model's own.
 
     Screenshots still go to the model's own tag when it can see, so describe_screen keeps working; a
-    tag Ollama doesn't list is never pulled (it lives only on this PC): Red stays on the model's own.
+    tag Ollama doesn't list is never pulled (it lives only on this PC): Milo stays on the model's own.
     """
     before = client.model, client.vision_model
     client.model = tag if ":" in tag else f"{tag}:latest"     # as Ollama lists it (/api/tags)
@@ -774,7 +774,7 @@ def use_local_tag(client: "OllamaClient", tag: str, spec: ModelSpec) -> None:
 
 
 def keep_ollama_alive(settings: Settings, client, server):
-    """Wrap Red's own Ollama in an OllamaKeeper; anything else comes back as it was."""
+    """Wrap Perch's own Ollama in an OllamaKeeper; anything else comes back as it was."""
     if server is None or not isinstance(client, OllamaClient):
         return server
     return OllamaKeeper(settings, client, server)
@@ -874,7 +874,7 @@ def connect(settings: Settings) -> tuple[LLM, ManagedServer | None]:
                                   options=dict(OWN_OLLAMA_OPTIONS) if server is not None else None)
             if not client.has_model():
                 client.pull()
-            if server is not None and spec.vision:        # Red's own Ollama: chat without the projector
+            if server is not None and spec.vision:        # Perch's own Ollama: chat without the projector
                 text = text_only_tag(settings.models_dir / "ollama", spec.ollama_tag)
                 if text != spec.ollama_tag:
                     client.model, client.vision_model = text, spec.ollama_tag

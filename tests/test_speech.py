@@ -231,7 +231,7 @@ def test_speaking_to_is_per_thread_and_restored():
     assert sp.current() is None
 
 
-# --- a shorter first piece (night 1): Red starts with the first clause --------------------------------
+# --- a shorter first piece (night 1): Milo starts with the first clause --------------------------------
 
 def test_the_first_long_sentence_starts_with_its_first_clause():
     sentence = "Okay, that stings more than a compiler error, but I guess that is fair enough to say."

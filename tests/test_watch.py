@@ -169,7 +169,7 @@ def test_the_finished_app_is_spoken_and_shown():
     pending, = manager.pending()
     assert pending.tick() == "finished"
     assert spoken == ["VS Code is done."]
-    assert shown == [("Red", "VS Code is done.")]
+    assert shown == [("Milo", "VS Code is done.")]
     assert manager.pending() == []
 
 

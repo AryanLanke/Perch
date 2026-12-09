@@ -6,7 +6,7 @@
     tags = ["user-failure", "regress"] # "regress" puts it in the fixed regression set
     companion = "red"                  # a companion id, a list of ids, or "*" (all of them)
     memory = ["The user's name is Aryan."]      # facts in the temporary memory (optional)
-    confirm = "no"                     # what the user answers when Red asks "Shut down?"
+    confirm = "no"                     # what the user answers when Milo asks "Shut down?"
     turns = [
       { say = "It's on you, whatever song you wanna play", expect = { tool = "play_online" } },
       { say = "switch to Rennel", heard = "Switch to Rennel.", expect = { companion = "remy" } },

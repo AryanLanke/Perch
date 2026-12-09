@@ -123,7 +123,7 @@ class Speaker:
             pinned.ensure(self.voice_dir, label=f"Piper {self.voice_name}")
         elif not (self.model_path.exists() and Path(f"{self.model_path}.json").exists()):
             raise FileNotFoundError(
-                f"Piper voice {self.voice_name!r} isn't pinned in Red. Put "
+                f"Piper voice {self.voice_name!r} isn't pinned in Milo. Put "
                 f"{self.voice_name}.onnx and {self.voice_name}.onnx.json in {self.voice_dir}, "
                 f"or use one of {sorted(PIPER_VOICES)}.")
         return self.model_path

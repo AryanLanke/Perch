@@ -36,10 +36,10 @@ SITES = {
 }
 _DOMAIN = re.compile(r"(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|io|dev|in|co|ai|app|edu|gov|tv|me)")
 
-# Politeness and Red's name, taken off both ends before matching.
-_LEAD = re.compile(r"^(?:(?:hey|ok|okay|yo)[,\s]+)?(?:red\b[,\s]*)?(?:(?:can|could|would|will) you\s+|"
+# Politeness and Milo's name, taken off both ends before matching.
+_LEAD = re.compile(r"^(?:(?:hey|ok|okay|yo)[,\s]+)?(?:milo\b[,\s]*)?(?:(?:can|could|would|will) you\s+|"
                    r"please\s+|just\s+|go ahead and\s+|i want you to\s+)*")
-_TAIL = re.compile(r"(?:\s+(?:for me|please|now|right now|red|real quick|quickly))+$")
+_TAIL = re.compile(r"(?:\s+(?:for me|please|now|right now|milo|real quick|quickly))+$")
 
 _BROWSER_SUFFIX = re.compile(r"\s+(?:in|from|on|using|with)\s+(?:the\s+)?(?:google\s+|microsoft\s+|mozilla\s+)?"
                              r"(chrome|edge|firefox)(?:\s+browser)?$")
@@ -137,7 +137,7 @@ _SET_VOLUME = re.compile(r"(?:set (?:the )?volume to|volume(?: to)?|turn (?:the 
 _OPEN = re.compile(r"(?:open|launch|start|open up|bring up|go to) (?:the |my )?(.+?)(?: app| application| website| site| folder)?")
 _PLAY = re.compile(r"(?:play|put on) (.+?)(?: on youtube)?")
 # "Give me a song", "recommend a song", "a song for this mood": a complete request, played with
-# Red's own pick (A2f). Named forms ("a song by Queen") don't fullmatch and go to the model.
+# Milo's own pick (A2f). Named forms ("a song by Queen") don't fullmatch and go to the model.
 _VAGUE_PLAY = re.compile(
     r"(?:(?:give|recommend|suggest|pick|choose|play|put on|throw on) (?:me |us )?"
     r"(?:a |one |some )?(?:good |nice |cool )?(?:song|track|tune|music|songs|something|anything)"
@@ -153,7 +153,7 @@ _NOT_PLAYABLE = re.compile(r"^(?:it|this|that|the next.*|next.*|the previous.*|p
 
 # A plain fact question about a named thing goes straight to look_up: the model
 # took 1.0-1.2 s to route such questions (red.log, 2026-11-09). Anything personal,
-# about Red, about now (time, weather, news), on screen, a sum, or pointing back
+# about Milo, about now (time, weather, news), on screen, a sum, or pointing back
 # ("who made it") is left to the model, which knows the conversation and the tools.
 _FACT = re.compile(r"(?:who (?:is|was|are|were|made|created|invented|founded|built|developed|designed|"
                    r"owns|wrote|directed|discovered|started)|what (?:is|are|was|were)|what's|"
@@ -308,7 +308,7 @@ def _volume(said: str) -> dict | None:
 
 
 def _named_app(name: str, apps: Callable[[str], bool]) -> str | None:
-    """The app as said, if it's one Red knows (the well-known list or the allowlist)."""
+    """The app as said, if it's one Milo knows (the well-known list or the allowlist)."""
     name = name.strip()
     if not name or re.fullmatch(_THIS, name) or len(name) > 40:
         return None

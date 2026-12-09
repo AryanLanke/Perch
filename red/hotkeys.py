@@ -1,6 +1,6 @@
 """Hotkey text in pynput's form, with nothing heavy imported.
 
-The hotkey watcher (`python -m red hotkey`, red/background.py) runs all day next to Red and needs only
+The hotkey watcher (`python -m red hotkey`, red/background.py) runs all day next to Milo and needs only
 this. Taking it from red/listener.py pulled in numpy and the audio stack (plan.md A2c step 5).
 """
 

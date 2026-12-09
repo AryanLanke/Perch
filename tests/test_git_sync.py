@@ -22,7 +22,7 @@ def isolated_git(monkeypatch, tmp_path):
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(empty))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     for var in ("AUTHOR", "COMMITTER"):
-        monkeypatch.setenv(f"GIT_{var}_NAME", "Red Test")
+        monkeypatch.setenv(f"GIT_{var}_NAME", "Milo Test")
         monkeypatch.setenv(f"GIT_{var}_EMAIL", "red@example.invalid")
 
 

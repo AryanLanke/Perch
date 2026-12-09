@@ -1,11 +1,11 @@
-"""Record your own "Hey Red" once, then measure the wake word against it offline.
+"""Record your own "Hey Milo" once, then measure the wake word against it offline.
 
-    python -m red wake-test --record   about 5 minutes: "Hey Red" 30 times, "Hey Red, open
+    python -m red wake-test --record   about 5 minutes: "Hey Milo" 30 times, "Hey Milo, open
                                        YouTube" 10 times, then 2 minutes of normal talk
     python -m red wake-test --replay   runs the real detector over those recordings and prints
-                                       how many would wake Red, and how many false wakes the
+                                       how many would wake Milo, and how many false wakes the
                                        talk caused
-    python -m red wake-test --learn    learns how Whisper hears *your* "Hey Red" from them
+    python -m red wake-test --learn    learns how Whisper hears *your* "Hey Milo" from them
                                        ("Headed", "Here at"...), like voice-setup does
 
 The recordings stay in RED_HOME\\cache\\wake-corpus (your voice never goes into git or
@@ -32,8 +32,8 @@ REPLAY_LOG = "wake-replay.jsonl"
 
 # (file name prefix, what to say, how many takes, seconds per take)
 PROMPTS = (
-    ("hey-red", "Hey Red", 30, 3.0),
-    ("hey-red-cmd", "Hey Red, open YouTube", 10, 4.5),
+    ("hey-red", "Hey Milo", 30, 3.0),
+    ("hey-red-cmd", "Hey Milo, open YouTube", 10, 4.5),
 )
 TALK_NAME = "talk"
 TALK_SECONDS = 120.0
@@ -92,7 +92,7 @@ def record(settings, *, out: Callable[[str], None] = print, microphone: Callable
                     out(f"         (very quiet: peak {peak:.2f})")
         if talk_seconds > 0:
             out(f"\nLast: talk normally for {talk_seconds:.0f} seconds, or read something aloud, or let a "
-                "video play. Don't say \"Hey Red\". Recording...")
+                "video play. Don't say \"Hey Milo\". Recording...")
             write_wav(folder / f"{TALK_NAME}.wav", _capture(mic, talk_seconds))
     out(f"\nSaved to {folder}. Now run: python -m red wake-test --replay")
     return folder
@@ -165,11 +165,11 @@ def _run_corpus(settings, out: Callable[[str], None], make_detector: Callable | 
 
 def learn(settings, *, out: Callable[[str], None] = print, make_detector: Callable | None = None,
           now=None) -> dict | None:
-    """Learn how Whisper hears *your* "Hey Red" from the recordings, like voice-setup does.
+    """Learn how Whisper hears *your* "Hey Milo" from the recordings, like voice-setup does.
 
     A misheard version ("Headed", "Here at") is added to RED_HOME\\models\\wakeword\\
     hey_red_profile.json only if it came up at least twice, isn't a common word, and never
-    started anything you said in the 2 minutes of normal talk (so it can't wake Red by itself).
+    started anything you said in the 2 minutes of normal talk (so it can't wake Milo by itself).
     """
     from .voice_setup import learn_profile, save_profile
     from .wakeword import load_profile, phrase_key
@@ -190,12 +190,12 @@ def learn(settings, *, out: Callable[[str], None] = print, make_detector: Callab
     profile["learned_from_recordings"] = learned["created"]
     path = save_profile(model_dir, profile)
     new = sorted(set(phrases) - before)
-    out(f"Heard your \"Hey Red\" as: {', '.join(sorted(set(takes))) or 'nothing'}")
-    out(("Red will now also wake on: " + ", ".join(f'"{p}"' for p in new)) if new
+    out(f"Heard your \"Hey Milo\" as: {', '.join(sorted(set(takes))) or 'nothing'}")
+    out(("Milo will now also wake on: " + ", ".join(f'"{p}"' for p in new)) if new
         else "Nothing new to learn.")
     if risky:
         out("Left out, because you also said them in normal talk: " + ", ".join(f'"{p}"' for p in risky))
-    out(f"Saved to {path}. Restart Red to use it, and run: python -m red wake-test --replay")
+    out(f"Saved to {path}. Restart Milo to use it, and run: python -m red wake-test --replay")
     return profile
 
 
@@ -217,7 +217,7 @@ def replay(settings, *, out: Callable[[str], None] = print, make_detector: Calla
         if not rs:
             continue
         hits = sum(1 for r in rs if r.wakes > 0)
-        out(f"\n\"{phrase}\": {hits}/{len(rs)} woke Red ({100 * hits / len(rs):.0f}%)")
+        out(f"\n\"{phrase}\": {hits}/{len(rs)} woke Milo ({100 * hits / len(rs):.0f}%)")
         for r in rs:
             if r.wakes == 0:
                 out(f"  missed {r.name}: " + ("; ".join(r.heard) if r.heard else "never checked (the "

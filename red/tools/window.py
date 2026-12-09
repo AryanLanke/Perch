@@ -7,7 +7,7 @@ spotify.exe), or a word in a window's title. Nothing is launched and nothing run
 
 Closing asks no question (the user's decision, 2026-11-20): it is the window's own close (WM_CLOSE,
 red/window_control.py), so an app with unsaved work shows its own "Save changes?" and nothing is
-lost. Red never force-kills a program, and never closes the desktop, the taskbar or its own windows.
+lost. Milo never force-kills a program, and never closes the desktop, the taskbar or its own windows.
 """
 
 from __future__ import annotations

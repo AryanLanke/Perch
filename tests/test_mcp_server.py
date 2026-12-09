@@ -37,7 +37,7 @@ def call(name, arguments=None, id=1):
 
 
 class Boom(Tool):
-    """A tool that fails in a way Red didn't plan for (not a ToolError)."""
+    """A tool that fails in a way Milo didn't plan for (not a ToolError)."""
 
     name = "tell_status"
     description = "Explodes."

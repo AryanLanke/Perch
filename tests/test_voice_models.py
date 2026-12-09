@@ -86,7 +86,7 @@ def test_record_then_transcribe_like_the_demo(speaker, transcriber):
     assert words(transcriber.transcribe(audio)) == ["play", "some", "music"]
 
 
-# --- "Hey Red" ------------------------------------------------------------------
+# --- "Hey Milo" ------------------------------------------------------------------
 
 VOICES = ["en_US-lessac-medium", "en_US-amy-medium", "en_US-ryan-medium", "en_US-joe-medium",
           "en_GB-alan-medium", "en_GB-jenny_dioco-medium"]
@@ -95,7 +95,7 @@ MANY_SPEAKERS = "en_US-libritts_r-medium"
 # Ordinary speech, including words close to the phrase. Each is said on its
 # own with pauses around it, which is exactly what the detector checks.
 ORDINARY = ["I read the red book.", "He read it yesterday.", "Hey, ready to go?", "They said red.",
-            "Hey, Fred.", "Hey there.", "The red car is fast.", "Red is my favourite colour.",
+            "Hey, Fred.", "Hey there.", "The red car is fast.", "Milo is my favourite colour.",
             "Hey, how are you?", "Read it again.", "A red light.", "Thank you.", "Hey, Ted!",
             "Bread.", "Hey Rex.", "Hey, Rick."]
 
@@ -136,13 +136,13 @@ def peak(detector, audio):
 @pytest.mark.parametrize("name", VOICES)
 @pytest.mark.parametrize("speed", [0.8, 1.0, 1.25])
 def test_hey_red_triggers(hey_red, voice, name, speed):
-    for text in ("Hey Red.", "Hey, Red!"):
+    for text in ("Hey Milo.", "Hey, Milo!"):
         assert peak(hey_red, voice(name, text, speed=speed)) >= 0.5, (name, speed, text, hey_red.last_text)
 
 
 @pytest.mark.parametrize("speaker_id", [5, 150, 300, 500, 700, 850])
 def test_hey_red_triggers_for_many_speakers(hey_red, voice, speaker_id):
-    assert peak(hey_red, voice(MANY_SPEAKERS, "Hey Red.", speaker_id)) >= 0.5, hey_red.last_text
+    assert peak(hey_red, voice(MANY_SPEAKERS, "Hey Milo.", speaker_id)) >= 0.5, hey_red.last_text
 
 
 @pytest.mark.parametrize("name", VOICES)
@@ -154,7 +154,7 @@ def test_ordinary_speech_does_not_trigger(hey_red, voice, name):
 def test_conversation_does_not_trigger_and_stays_cheap(hey_red, voice):
     talk = ("So I was thinking we could go out later. Maybe around six? Sure. The red one looked "
             "nice, but I read the reviews first. Yeah. Hey, did you see that? It was great. "
-            "Okay, see you then. Red or blue, I don't mind. Bye.")
+            "Okay, see you then. Milo or blue, I don't mind. Bye.")
     rng = np.random.default_rng(1)
     parts = []
     for sentence in talk.split(". "):

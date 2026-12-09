@@ -115,7 +115,7 @@ def test_hey_red_unzips(world, monkeypatch):
 
 
 def test_a_follow_up_after_an_action_is_not_lost(world, monkeypatch):
-    # The user's complaint: after Red answered, what they said next was dropped.
+    # The user's complaint: after Milo answered, what they said next was dropped.
     script = Script("speech", "speech", None)
     app, speaker, overlay, out = conv_app(world, monkeypatch, ["Open my downloads.", "Banana."], script)
     app.handle("wakeword")
@@ -137,7 +137,7 @@ def test_waking_by_a_companion_name_switches_to_it(world, monkeypatch):
     assert switched == ["asha"]
 
 
-# --- A-4 (2026-11-20): "Remy, switch to Red" ------------------------------------------------------
+# --- A-4 (2026-11-20): "Remy, switch to Milo" ------------------------------------------------------
 
 def _called_app(world, monkeypatch, texts, wake_text, wake_name="remy"):
     from red import companions
@@ -158,7 +158,7 @@ def _called_app(world, monkeypatch, texts, wake_text, wake_name="remy"):
 
 
 def test_remy_switch_to_red_is_one_handover_straight_to_red(world, monkeypatch):
-    app, speaker, switched = _called_app(world, monkeypatch, ["Switch to Red."], "Remy switched")
+    app, speaker, switched = _called_app(world, monkeypatch, ["Switch to Milo."], "Remy switched")
     app.handle("wakeword")
     assert switched == ["red"]                     # Remy never came out first
 
@@ -172,8 +172,8 @@ def test_the_caller_still_comes_when_the_command_is_not_a_switch(world, monkeypa
 
 def test_a_name_first_in_a_follow_up_still_switches():
     from red import companions
-    assert companions.switch_target("Remy, switch to Red.") == "red"
+    assert companions.switch_target("Remy, switch to Milo.") == "red"
     assert companions.switch_target("Asha switch to Remy") == "remy"
     assert companions.switch_target("switch to Asa") == "asha"
-    assert companions.switch_target("Remy said switch to Red") is None
-    assert companions.switch_target("Red is great") is None
+    assert companions.switch_target("Remy said switch to Milo") is None
+    assert companions.switch_target("Milo is great") is None

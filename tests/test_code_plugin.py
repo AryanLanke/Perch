@@ -23,7 +23,7 @@ def code():
 
 @pytest.fixture
 def folder(tmp_path, monkeypatch, code):
-    out = tmp_path / "Red Code"
+    out = tmp_path / "Milo Code"
     monkeypatch.setattr(code, "red_code_folder", lambda: out)
     monkeypatch.setattr(code._CodeTool, "folders", staticmethod(lambda: [out, tmp_path / "Documents"]))
     return out
@@ -95,7 +95,7 @@ def test_write_code_streams_into_the_window_and_says_one_line(code, folder, tmp_
     write.set_command("write me a script that says hi")
     reply = write.run(request="a script that says hi")
     # Where it is, what it does, what to do next (plan.md 1, Act).
-    assert reply == ("Done, it's in the chat window and saved as says-hi.py in Documents, Red Code. "
+    assert reply == ("Done, it's in the chat window and saved as says-hi.py in Documents, Milo Code. "
                      "It prints hi. Run it with Python, or tell me what to change.")
     assert "```" not in reply and "pathlib" not in reply                 # never read aloud
     stream = ui.streams[0]
@@ -104,7 +104,7 @@ def test_write_code_streams_into_the_window_and_says_one_line(code, folder, tmp_
     assert stream.final.startswith("It prints hi.\n```python\nimport pathlib")
     assert stream.final.endswith(f"Saved as {folder / 'says-hi.py'}")
     assert (folder / "says-hi.py").read_text(encoding="utf-8").startswith("import pathlib")
-    assert not marker.exists()                                             # Red never runs it
+    assert not marker.exists()                                             # Milo never runs it
     assert "write me a script that says hi" in llm.calls[0][1]             # the user's own words
 
 
@@ -113,7 +113,7 @@ def test_write_code_without_a_window_saves_a_new_file(code, folder):
     (folder / "print-hi.py").write_text("old", encoding="utf-8")
     write = tool(code, "write_code", CodeLLM("print('hi')"))
     reply = write.run(request="print hi")
-    assert reply == ("Done, I saved it as print-hi-2.py in Documents, Red Code. It prints hi. "
+    assert reply == ("Done, I saved it as print-hi-2.py in Documents, Milo Code. It prints hi. "
                      "Run it with Python, or tell me what to change.")
     assert (folder / "print-hi.py").read_text(encoding="utf-8") == "old"     # never replaced
     assert (folder / "print-hi-2.py").read_text(encoding="utf-8") == "print('hi')\n"

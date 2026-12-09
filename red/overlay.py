@@ -1,13 +1,13 @@
-"""What Red shows on screen while it works.
+"""What Milo shows on screen while it works.
 
 The looks, picked with RED_OVERLAY:
 
 - "companion" (the default): a character peeking over the bottom edge of the
   screen (red/avatar). Without its pictures, the glow below is shown instead.
-- "glow": an animated glow in Red's colours along all four
-  edges of the screen, like a phone assistant. It appears when Red starts
-  listening, changes colour and speed while Red thinks, asks or speaks, and
-  fades away when Red is done. It never covers the middle of the screen.
+- "glow": an animated glow in Milo's colours along all four
+  edges of the screen, like a phone assistant. It appears when Milo starts
+  listening, changes colour and speed while Milo thinks, asks or speaks, and
+  fades away when Milo is done. It never covers the middle of the screen.
 - "card": a small frameless card in the bottom-right corner with the state
   and the text.
 
@@ -18,7 +18,7 @@ calling (main) thread and runs your worker in a background thread. The
 worker updates the window with `overlay.set_state()`, which is safe to call
 from any thread: it emits a Qt signal that is delivered on the Qt thread.
 
-If PySide6 can't be imported or Qt can't start, Red falls back to Windows
+If PySide6 can't be imported or Qt can't start, Milo falls back to Windows
 notifications for the states that matter (confirm, speaking, error).
 
 Try it: python -m red.overlay
@@ -48,7 +48,7 @@ LABELS = {
     "listening": "Listening",
     "thinking": "Thinking",
     "confirm": "Confirm",
-    "speaking": "Red",
+    "speaking": "Milo",
     "error": "Problem",
 }
 
@@ -95,7 +95,7 @@ class Overlay:
 
 @functools.cache
 def _window_class():
-    """Build the Qt window class. Imported lazily so Red runs without PySide6."""
+    """Build the Qt window class. Imported lazily so Milo runs without PySide6."""
     from PySide6.QtCore import QRectF, Qt, QTimer, Signal, Slot
     from PySide6.QtGui import QColor, QGuiApplication, QPainter, QPen
     from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
@@ -129,7 +129,7 @@ def _window_class():
             self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
             self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
             self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-            self.setWindowTitle("Red")
+            self.setWindowTitle("Milo")
             self.setFixedWidth(WIDTH)
 
             self.state = "idle"
@@ -236,7 +236,7 @@ class QtOverlay(Overlay):
 # Glow around the screen edges
 # --------------------------------------------------------------------------
 
-# Colours that sweep around the edges, per state. Red's own warm colours
+# Colours that sweep around the edges, per state. Milo's own warm colours
 # while it listens and speaks, cooler ones while it thinks or asks.
 GLOW_PALETTES = {
     "listening": ("#ff3b30", "#ff9500", "#ff2d55", "#bf5af2"),
@@ -331,7 +331,7 @@ def edge_strips(x: int, y: int, width: int, height: int, depth: int) -> dict[str
 
 @functools.cache
 def _glow_class():
-    """Build the Qt glow classes. Imported lazily so Red runs without PySide6."""
+    """Build the Qt glow classes. Imported lazily so Milo runs without PySide6."""
     from PySide6.QtCore import QElapsedTimer, QObject, QPointF, QRectF, Qt, QTimer, Signal, Slot
     from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QGuiApplication, QImage,
                                QPainter, QPen)
@@ -361,7 +361,7 @@ def _glow_class():
             self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
             self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
             self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-            self.setWindowTitle("Red")
+            self.setWindowTitle("Milo")
             self.glow, self.side = glow, side
 
         def paintEvent(self, event):  # noqa: N802 (Qt name)
@@ -510,7 +510,7 @@ class GlowOverlay(Overlay):
 
 
 class NullOverlay(Overlay):
-    """Shows nothing (RED_OVERLAY=off). Red still prints and speaks."""
+    """Shows nothing (RED_OVERLAY=off). Milo still prints and speaks."""
 
     def set_state(self, state: str, text: str = "") -> None:
         _check_state(state)
@@ -561,7 +561,7 @@ class NotificationOverlay(Overlay):
             if state != "error":
                 return
             text = "Something went wrong."
-        self.notify(f"Red: {LABELS[state]}" if state != "speaking" else "Red", text)
+        self.notify(f"Milo: {LABELS[state]}" if state != "speaking" else "Milo", text)
 
     def notify(self, title: str, body: str) -> None:
         show_notification(title, body, runner=self._runner)
@@ -605,7 +605,7 @@ def _run_worker(worker: Worker, overlay: Overlay) -> int:
     except Exception as e:  # noqa: BLE001 - report, never crash the UI thread
         log.exception("Worker failed")
         try:
-            overlay.set_state("error", f"Red stopped: {e}")
+            overlay.set_state("error", f"Milo stopped: {e}")
         except Exception:  # noqa: BLE001
             pass
         return 1

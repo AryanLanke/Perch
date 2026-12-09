@@ -2,7 +2,7 @@
 
 Installers register their main program under
 HKCU or HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\<exe>.
-Red maps a fixed list of spoken names ("PowerPoint", "Word") to those exe
+Milo maps a fixed list of spoken names ("PowerPoint", "Word") to those exe
 names, and opens an app only if Windows says it's installed.
 """
 

@@ -1,4 +1,4 @@
-"""Red's own SearXNG: install, Windows fix, start and stop. No network, no processes."""
+"""Perch's own SearXNG: install, Windows fix, start and stop. No network, no processes."""
 
 import zipfile
 
@@ -300,6 +300,6 @@ def test_red_quitting_while_it_starts_stops_it(settings):
     server = FakeServer("searxng", [], "", None, {})
     environ = {}
     web = WebSearch(settings, starter=lambda s: ("http://127.0.0.1:1", server), environ=environ)
-    web.stop()                       # Red quits first...
+    web.stop()                       # Milo quits first...
     web._run()                       # ...then the start finishes
     assert server.stopped and "RED_SEARCH_URL" not in environ

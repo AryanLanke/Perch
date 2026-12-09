@@ -43,7 +43,7 @@ def by_value(cards, kind, value):
 
 def test_this_pc_is_one_plain_line():
     assert RTX_4050.line() == "This PC: NVIDIA GeForce RTX 4050 Laptop GPU (6 GB), 15 GB of RAM"
-    assert NO_GPU.line() == "This PC: no graphics card Red can use, 8 GB of RAM"
+    assert NO_GPU.line() == "This PC: no graphics card Perch can use, 8 GB of RAM"
 
 
 def test_a_6gb_card_gets_the_4b_and_turbo_as_best(settings):

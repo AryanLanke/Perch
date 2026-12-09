@@ -1,4 +1,4 @@
-"""python -m red doctor: check that everything Red needs is in place.
+"""python -m red doctor: check that everything Milo needs is in place.
 
 Every check only looks. It never starts Ollama, records sound, plays sound,
 downloads anything or changes a file. Each result is OK, WARN or FAIL, with
@@ -27,7 +27,7 @@ PACKAGES = {
               "openwakeword", "pynput"),
     "ui": ("PySide6",),
 }
-INSTALL_FIX = "pip install -r requirements.txt (in Red's venv)"
+INSTALL_FIX = "pip install -r requirements.txt (in Milo's venv)"
 
 
 @dataclass
@@ -75,7 +75,7 @@ def check_python(sys_: System) -> list[Check]:
     out = [Check(OK, f"Python {v}") if sys_.version >= (3, 11)
            else Check(FAIL, f"Python {v} is too old", "Install Python 3.11 or newer")]
     if sys_.platform != "win32":
-        out.append(Check(WARN, f"Running on {sys_.platform}", "Red is built for Windows 11"))
+        out.append(Check(WARN, f"Running on {sys_.platform}", "Milo is built for Windows 11"))
     return out
 
 
@@ -88,7 +88,7 @@ def check_packages(sys_: System) -> list[Check]:
             out.append(Check(OK, label))
         else:
             status = FAIL if group == "core" else WARN
-            what = {"core": "Red can't run",
+            what = {"core": "Milo can't run",
                     "voice": "only typed mode works (python -m red --typed)",
                     "ui": "no status window (Windows notifications instead)"}[group]
             out.append(Check(status, f"{label} missing: {', '.join(missing)}; {what}", INSTALL_FIX))
@@ -126,7 +126,7 @@ def check_llm(settings, sys_: System) -> list[Check]:
             return [Check(OK, f"Your LLM server answers at {settings.llm_url}")]
         except Exception as e:  # noqa: BLE001
             return [Check(FAIL, f"Your LLM server at {settings.llm_url} doesn't answer ({e})",
-                          "Start it, or clear RED_LLM_URL to use Red's own Ollama")]
+                          "Start it, or clear RED_LLM_URL to use Perch's own Ollama")]
     try:
         tag = _model_spec(settings.llm_model).ollama_tag
     except Exception as e:  # noqa: BLE001
@@ -149,7 +149,7 @@ def check_llm(settings, sys_: System) -> list[Check]:
                 / name / version)
     if installed and manifest.is_file():
         return [Check(OK, f"Ollama {OLLAMA_VERSION} and the model {tag} are installed "
-                          "(Red starts Ollama when it runs)")]
+                          "(Milo starts Ollama when it runs)")]
     missing = [] if installed else [f"Ollama {OLLAMA_VERSION}"]
     if not manifest.is_file():
         missing.append(f"the model {tag}")
@@ -233,10 +233,10 @@ def check_voice_models(settings, sys_: System) -> list[Check]:
         try:
             from .tts_kokoro import KOKORO_FILES, VOICES
             if not KOKORO_FILES.present(settings.models_dir / "kokoro"):
-                out.append(Check(WARN, "The Kokoro voice isn't downloaded, so Red speaks with Piper",
+                out.append(Check(WARN, "The Kokoro voice isn't downloaded, so Milo speaks with Piper",
                                  "python -m red setup"))
             elif settings.voice not in VOICES:
-                out.append(Check(WARN, f"Unknown Kokoro voice {settings.voice!r}; Red uses af_heart",
+                out.append(Check(WARN, f"Unknown Kokoro voice {settings.voice!r}; Milo uses af_heart",
                                  f"Set RED_VOICE to one of: {', '.join(VOICES[:6])}, ..."))
             else:
                 out.append(Check(OK, f"Kokoro voice {settings.voice} (speed {settings.voice_speed:g})"))
@@ -270,8 +270,8 @@ def check_triggers(settings, sys_: System) -> list[Check]:
         key = listener.resolve_wakeword(settings.wakeword)
     except Exception:  # noqa: BLE001 - the message can name other models; keep it out
         out.append(Check(WARN, f"The wake word {settings.wakeword!r} isn't available in this "
-                               "version, so Red uses the hotkey only",
-                         "Update Red, or set RED_WAKEWORD=off to hide this"))
+                               "version, so Milo uses the hotkey only",
+                         "Update Milo, or set RED_WAKEWORD=off to hide this"))
         return out
     model_dir = settings.models_dir / "wakeword"
     if str(key).lower().endswith(".onnx"):
@@ -327,14 +327,14 @@ def _load_contacts(path: Path):
 # --------------------------------------------------------------------------
 
 def check_web_search(settings, sys_: System) -> list[Check]:
-    """Red's own SearXNG (red/searxng.py): installed, off, or someone else's."""
+    """Perch's own SearXNG (red/searxng.py): installed, off, or someone else's."""
     if not settings.web_search:
         return [Check(OK, "Web search is off (RED_WEB_SEARCH=off): answers use Wikipedia only")]
     if settings.search_url:
         return [Check(OK, f"Web search uses your own SearXNG at {settings.search_url}")]
     from .searxng import installed
     if installed(settings):
-        return [Check(OK, "Web search (SearXNG) is installed; Red starts it when it starts "
+        return [Check(OK, "Web search (SearXNG) is installed; Milo starts it when it starts "
                           "(its log is logs\\searxng.log)")]
     return [Check(WARN, "Web search isn't installed, so answers use Wikipedia only",
                   "python -m red setup")]

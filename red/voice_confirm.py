@@ -2,7 +2,7 @@
 
 spoken_ask() returns a function with the same shape as confirm.Ask in Track A:
 (question, timeout seconds) -> answer text, or None if nothing was said in
-time. Red speaks the question, records the answer and returns the transcript.
+time. Milo speaks the question, records the answer and returns the transcript.
 Deciding whether the answer means yes is left to confirm.is_yes, so typed and
 spoken answers go through exactly the same check.
 """

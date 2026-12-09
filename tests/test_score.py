@@ -1,4 +1,4 @@
-"""The Red Score (red/score.py, plan.md 2): points per measure, the report, and a run with fakes."""
+"""The Perch Score (red/score.py, plan.md 2): points per measure, the report, and a run with fakes."""
 
 import json
 
@@ -49,7 +49,7 @@ def test_fill_from_footprint_loaded_and_unloaded():
     score.fill_from_footprint(s, {"procs": [{}], "loaded": False, "ram_gb": 0.5, "commit_gb": 1.4, "vram_gb": 0.3})
     assert not s.get("idle_unloaded_ram").met                  # VRAM still held counts against it
     s = score.Score(score.measures())
-    score.fill_from_footprint(s, {"procs": [], "loaded": False})   # no hidden Red: nothing measured
+    score.fill_from_footprint(s, {"procs": [], "loaded": False})   # no hidden Milo: nothing measured
     score.fill_from_footprint(s, None)
     assert not any(s.get(k).measured for k in ("idle_loaded_ram", "idle_loaded_commit", "idle_unloaded_ram"))
 
@@ -94,7 +94,7 @@ def test_offline_run_writes_the_report(tmp_path, few_lines):
     folder = next((tmp_path / "score").iterdir())
     data = json.loads((folder / "score.json").read_text(encoding="utf-8"))
     assert data["measured"] == 1 and s.get("dropped").value == 0
-    assert (folder / "score.md").read_text(encoding="utf-8").startswith("# Red Score")
+    assert (folder / "score.md").read_text(encoding="utf-8").startswith("# Perch Score")
     assert any("Replay without a model" in line for line in out)
 
 
@@ -142,7 +142,7 @@ def test_no_model_means_not_measured(tmp_path, few_lines, monkeypatch):
     from red.sim import ollama
 
     def no_model(port=None):
-        raise RuntimeError("Red's Ollama isn't running")
+        raise RuntimeError("Perch's Ollama isn't running")
     monkeypatch.setattr(ollama, "client", no_model)
     s = score.run(home=tmp_path, out_root=tmp_path / "score", idle=0.0, say=lambda *_: None)
     assert not s.get("requests_correct").measured and s.get("dropped").measured

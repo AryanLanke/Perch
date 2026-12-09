@@ -81,8 +81,8 @@ def test_bad_hotkeys_are_rejected(bad):
 
 
 def test_resolve_wakeword():
-    assert resolve_wakeword("Hey Red") == "hey_red"
-    assert resolve_wakeword("hey, red") == "hey_red"
+    assert resolve_wakeword("Hey Milo") == "hey_red"
+    assert resolve_wakeword("hey, milo") == "hey_red"
     assert resolve_wakeword("hey_red") == "hey_red"
     assert resolve_wakeword("hey-mycroft") == "hey_mycroft"
     assert resolve_wakeword(r"D:\models\hey_red.onnx") == r"D:\models\hey_red.onnx"
@@ -328,7 +328,7 @@ def test_detector_load_errors_surface_in_start(tmp_path):
         lst.start()
 
 
-# --- cutting in while Red talks (plan.md task 6) ----------------------------------------
+# --- cutting in while Milo talks (plan.md task 6) ----------------------------------------
 
 def test_hotkey_while_red_talks_interrupts(listener_factory):
     release = threading.Event()
@@ -342,7 +342,7 @@ def test_hotkey_while_red_talks_interrupts(listener_factory):
     assert rec.entered.wait(2)
     hk.press()                                     # busy, not talking: ignored as before
     assert cut == []
-    lst.allow_interrupt(True)                      # Red starts talking
+    lst.allow_interrupt(True)                      # Milo starts talking
     hk.press()
     assert cut == ["cut"]
     lst.allow_interrupt(False)
@@ -364,7 +364,7 @@ def test_wake_word_listens_again_only_while_red_talks(listener_factory):
     assert rec.entered.wait(3)
     assert wait_for(lambda: not mic.is_open)       # recording: the mic is closed to the wake word
     det.fire_at = {det.frames + 30}
-    lst.allow_interrupt(True)                      # talking: "Hey Red" is heard
+    lst.allow_interrupt(True)                      # talking: "Hey Milo" is heard
     assert wait_for(lambda: cut == ["cut"] or cut == ["cut", "cut"])
     lst.allow_interrupt(False)
     assert wait_for(lambda: not mic.is_open)

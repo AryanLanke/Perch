@@ -1,4 +1,4 @@
-"""Red's own voice out of the wake check (red/echo.py, A2e2): no speakers, no microphone."""
+"""Milo's own voice out of the wake check (red/echo.py, A2e2): no speakers, no microphone."""
 
 import numpy as np
 import pytest
@@ -96,7 +96,7 @@ def test_tap_speaker_wraps_the_player_and_the_piper_fallback_once():
 
 
 def played_and_heard(delay=0.15, seconds=1.3, user=None):
-    """Red played `seconds` of speech at t=100; the mic heard it `delay` later (plus `user`)."""
+    """Milo played `seconds` of speech at t=100; the mic heard it `delay` later (plus `user`)."""
     clock = Clock()
     tap = PlaybackTap(Player(), clock)
     far = speech(seconds + 1.0)
@@ -120,7 +120,7 @@ def test_a_user_talking_over_red_is_not_reds_voice():
     user = speech(0.6, seed=9) * 0.5
     tap, clip, end = played_and_heard(user=user)
     check = EchoCheck(tap)
-    for _ in range(echo.LEARN_FROM):                     # the echo learned from Red alone first
+    for _ in range(echo.LEARN_FROM):                     # the echo learned from Milo alone first
         t2, c2, e2 = played_and_heard()
         check.tap = t2
         assert check.check(chunks_of(c2), e2).own
@@ -137,7 +137,7 @@ def test_nothing_playing_is_never_reds_voice():
 
 
 def test_a_clip_red_played_after_is_not_explained_by_it():
-    # Red started talking after the clip: its voice can't be in it.
+    # Milo started talking after the clip: its voice can't be in it.
     tap, clip, end = played_and_heard()
     verdict = EchoCheck(tap).check(chunks_of(clip), 99.0)
     assert not verdict.own
@@ -170,7 +170,7 @@ def test_the_detector_skips_whisper_for_reds_own_voice(own):
         asked.append((len(chunks), ago))
         return echo.Verdict(own, 0.95, 0.01, 1.0, 0.15)
 
-    det = HeyRedDetector(Vad(), lambda clip: heard.append(clip) or "Hey Red")
+    det = HeyRedDetector(Vad(), lambda clip: heard.append(clip) or "Hey Milo")
     det.own_voice = check
     feed(det, burst())
     assert asked and asked[0][1] >= 0
@@ -179,7 +179,7 @@ def test_the_detector_skips_whisper_for_reds_own_voice(own):
 
 def test_a_failing_echo_check_never_deafens_the_wake_word():
     heard = []
-    det = HeyRedDetector(Vad(), lambda clip: heard.append(clip) or "Hey Red")
+    det = HeyRedDetector(Vad(), lambda clip: heard.append(clip) or "Hey Milo")
 
     def broken(chunks, ago):
         raise RuntimeError("no playback")

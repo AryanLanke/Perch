@@ -294,7 +294,7 @@ def test_never_on_coming_back_to_a_game_or_after_a_gpu_unload():
     pc.last_input = 600
     pc.at(900)
     pc.at(905)
-    pc.vram[RUNNER] = 0                                              # unloaded: Red holds no VRAM now
+    pc.vram[RUNNER] = 0                                              # unloaded: Milo holds no VRAM now
     pc.last_input = 1500
     assert pc.at(1502) is None and not pc.hold.wanted()
 
@@ -323,7 +323,7 @@ def test_not_with_only_while_talking_or_always_or_without_the_input_clock():
 
 
 def test_reds_own_whisper_on_the_gpu_is_never_another_program():
-    """red.log 03:08:36: 'pythonw.exe is using 1.2 GB of the graphics card' was Red's own Whisper."""
+    """red.log 03:08:36: 'pythonw.exe is using 1.2 GB of the graphics card' was Milo's own Whisper."""
     pc = PC(keep=900)
     red = 77
     pc.hold.red_pids = lambda: [red]

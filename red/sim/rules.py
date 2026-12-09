@@ -54,7 +54,7 @@ def _as_list(value) -> list:
 
 
 def text_problems(reply: str, now: datetime | None = None, examples: list[str] | None = None) -> list[Failure]:
-    """The rules for what Red said, whatever the user said (scripts/chat_eval.py `check`)."""
+    """The rules for what Milo said, whatever the user said (scripts/chat_eval.py `check`)."""
     now = now or datetime.now()
     out: list[Failure] = []
     if invented_life(reply):
@@ -157,7 +157,7 @@ def remark_problems(reply: str, heard: str, tool: str) -> list[Failure]:
 
 
 def wrong_companion(reply: str, active: str, names: dict[str, str]) -> Failure | None:
-    """Another companion's name used as Red's own ("I'm Remy" while Asha is on duty)."""
+    """Another companion's name used as Milo's own ("I'm Remy" while Asha is on duty)."""
     for cid, name in names.items():
         if cid == active:
             continue
@@ -191,7 +191,7 @@ def grade(turn, expect: dict | None = None, names: dict[str, str] | None = None,
     reply_match     a regex the reply must match
     reply_forbid    regexes the reply must not match
     companion       who must be on duty after the line (a switch)
-    confirm         true: Red must have asked before running (a destructive tool)
+    confirm         true: Milo must have asked before running (a destructive tool)
     no_tool         true: nothing at all may run (a refusal or "stop" with nothing playing)
     max_first_word  a speed budget for this line, in seconds
     """
@@ -201,7 +201,7 @@ def grade(turn, expect: dict | None = None, names: dict[str, str] | None = None,
     if turn.error:
         return [Failure("crash", turn.error)]
     if not (turn.reply or "").strip() and not expect.get("silent"):
-        out.append(Failure("empty", "Red said nothing"))
+        out.append(Failure("empty", "Milo said nothing"))
 
     out += text_problems(turn.reply or "", now, examples)
     wc = wrong_companion(turn.reply or "", turn.companion_after or turn.companion, names)

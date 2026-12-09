@@ -1,4 +1,4 @@
-"""Who a sentence is for (plan.md 1, stage 2): "for me", "can you", a name or "I said..." always reach Red,
+"""Who a sentence is for (plan.md 1, stage 2): "for me", "can you", a name or "I said..." always reach Milo,
 and a sentence that only sounds like dictation gets "For me?" instead of being dropped. Fakes only."""
 
 import json
@@ -68,7 +68,7 @@ def test_same_request():
 
 @pytest.mark.parametrize("said, answer", [
     ("Yes.", True), ("Yeah, it's for you.", True), ("Yes, you.", True), ("For you.", True),
-    ("Go ahead.", True), ("Yes please, Red.", True),
+    ("Go ahead.", True), ("Yes please, Milo.", True),
     ("No.", False), ("Not you.", False), ("No, not for you.", False), ("Never mind.", False),
     ("Open my downloads.", None), ("Yes, and open my downloads.", None), ("", None),
 ])

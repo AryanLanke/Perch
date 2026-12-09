@@ -128,7 +128,7 @@ class FakeEar:
 
     def transcribe(self, audio):
         assert audio.dtype == np.float32
-        return "Hey Red, could you think of a good name for a black cat?"
+        return "Hey Milo, could you think of a good name for a black cat?"
 
 
 def test_measure_voice_with_fakes(tmp_path):

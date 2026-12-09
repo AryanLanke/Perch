@@ -1,11 +1,11 @@
 """Instant replies to small talk.
 
 "How are you" or "what are you doing" doesn't need the language model, so
-Red answers these straight away instead of showing "thinking" for seconds.
+Milo answers these straight away instead of showing "thinking" for seconds.
 Only whole sentences match: "hey" is small talk, "hey, open Downloads" is
 a command and goes to the router as usual.
 
-The replies are honest about what Red is: it runs on this PC and listens
+The replies are honest about what Milo is: it runs on this PC and listens
 for you. It doesn't claim to see the screen, because it can't.
 """
 
@@ -39,14 +39,14 @@ def hello(now: datetime) -> str:
     return "Hey, still up? What's going on?"
 
 
-_RED = r"(?: red)?"   # "thanks red", "hi red"
+_RED = r"(?: milo)?"   # "thanks milo", "hi milo"
 
 _RULES: list[tuple[str, Reply]] = [
     (rf"(?:hi|hello|hey|hey there|hiya|yo){_RED}", hello),
     (rf"good ?night{_RED}",
      lambda now: "Night! Sleep well."),
     (r"who are you|what is your name|what's your name|whats your name|what are you",
-     lambda now: "I'm Red. I live on your PC: part friend, part helper."),
+     lambda now: "I'm Milo. I live on your PC: part friend, part helper."),
     (rf"(?:thank you|thanks|thanks a lot|thank you so much|thank you very much){_RED}",
      lambda now: "Anytime!"),
     (rf"(?:are you there|you there|can you hear me){_RED}",
@@ -106,7 +106,7 @@ def quick_reply(text: str, now: datetime | None = None, name: str | None = None)
     return None
 
 
-# "No", "that's all", "nothing else": the user is done, so Red stops listening.
+# "No", "that's all", "nothing else": the user is done, so Milo stops listening.
 _GOODBYES = re.compile(
     r"(?:no|nope|nah|no thanks|no thank you|nothing|nothing else|nothing more|not now|"
     r"not right now|not really|no more|i'm fine|i am fine|that's fine|"
@@ -114,7 +114,7 @@ _GOODBYES = re.compile(
     r"i'm done|i am done|all good|all done|we're good|we are good|never ?mind|"
     r"stop|stop listening|go to sleep|bye|goodbye|good bye|see you|see you later|"
     r"that will be all|that'll be all)"
-    r"(?: for now| thanks| thank you| red)*"
+    r"(?: for now| thanks| thank you| milo)*"
     r"|(?:no|nope|nah)(?:,)? (?:that's all|that is all|nothing|thanks|thank you|i'm good|i am good|"
     r"that's it|i'm fine|not really)"
 )
@@ -122,7 +122,7 @@ _GOODBYE_RE = re.compile(_GOODBYES.pattern)
 
 
 def is_goodbye(text: str) -> bool:
-    """True when `text` just says "no, that's all": nothing more for Red to do."""
+    """True when `text` just says "no, that's all": nothing more for Milo to do."""
     said = normalize(text)
     return bool(said) and _GOODBYE_RE.fullmatch(said) is not None
 
@@ -138,7 +138,7 @@ _DISMISS = re.compile(
 )
 
 # Swearing or insults. Said on their own (no command in the sentence),
-# Red answers once and leaves you alone.
+# Milo answers once and leaves you alone.
 _RUDE = re.compile(
     r"\b(?:fuck\w*|f\*+k|shit\w*|bitch\w*|bastard|asshole|arsehole|dick|cunt|"
     r"idiot|stupid|dumb|moron|useless|nerd|loser|damn you|screw you|hate you|i hate your)\b"
@@ -152,13 +152,13 @@ _ACTION = re.compile(
 )
 
 RUDE_REPLY = "That's not very nice. I'll leave you alone."
-DISMISS_REPLY = "Okay. Say \"Hey Red\" when you need me."
+DISMISS_REPLY = "Okay. Say \"Hey Milo\" when you need me."
 
 
 def dismissal_reply(text: str) -> str | None:
     """A last reply if `text` means "go away" (or is just abuse), else None.
 
-    When it returns a reply, Red says it and stops listening.
+    When it returns a reply, Milo says it and stops listening.
     """
     said = normalize(text)
     if not said:
@@ -172,10 +172,10 @@ def dismissal_reply(text: str) -> str | None:
     return None
 
 
-# "Can you ...?", "Could you ...?", "... will you do that?": asking whether Red
-# can do something. Red says it can and asks before doing it.
+# "Can you ...?", "Could you ...?", "... will you do that?": asking whether Milo
+# can do something. Milo says it can and asks before doing it.
 _ABILITY = re.compile(
-    r"^(?:hey red )?(?:can|could|would|will) you\b"
+    r"^(?:hey milo )?(?:can|could|would|will) you\b"
     r"|^(?:are you able|would you be able|will you be able) to\b"
     r"|^is it possible\b"
     r"|^do you know how to\b"
@@ -189,7 +189,7 @@ _ABILITY = re.compile(
 _CASUAL_YES = re.compile(
     r"(?:yes|yeah|yep|yup|ya|sure|ok|okay|alright|all right|of course|absolutely|definitely|"
     r"go ahead|do it|go for it|please|yes please|please do|sure thing|why not)"
-    r"(?: (?:yes|yeah|sure|ok|okay|please|go ahead|do it|go for it|thanks|thank you|red))*"
+    r"(?: (?:yes|yeah|sure|ok|okay|please|go ahead|do it|go for it|thanks|thank you|milo))*"
 )
 
 
@@ -215,7 +215,7 @@ _FILLER = re.compile(rf"(?:(?:{_FILLER_WORDS})\s*)+")
 def is_filler(text: str) -> bool:
     """True when `text` is only filler ("you know", "hmm", "okay so"), with no request in it.
 
-    Whisper also turns breaths and room noise into these, so Red ignores them
+    Whisper also turns breaths and room noise into these, so Milo ignores them
     instead of answering.
     """
     said = normalize(text)
@@ -231,7 +231,7 @@ _UNFINISHED_END = re.compile(
 
 
 def sounds_finished(text: str) -> bool:
-    """Whether a transcript sounds like a whole sentence, so Red can stop listening sooner.
+    """Whether a transcript sounds like a whole sentence, so Milo can stop listening sooner.
 
     "Open Edge." is finished. "Open Edge and", "um", "play the..." and a
     trailing comma are not: you're probably still talking.

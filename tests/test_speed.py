@@ -1,4 +1,4 @@
-"""Making Red faster: the quick end of speech, and the timing line in red.log."""
+"""Making Milo faster: the quick end of speech, and the timing line in red.log."""
 
 import pytest
 

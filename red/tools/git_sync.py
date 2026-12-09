@@ -5,13 +5,13 @@ The repos come from RED_HOME\\config\\repos.toml (copy repos.example.toml):
     [repos]
     red = 'D:\\RED\\red'
 
-For each repo Red runs `git fetch`, `git status`, `git log @{u}..HEAD` and
+For each repo Milo runs `git fetch`, `git status`, `git log @{u}..HEAD` and
 `git log HEAD..@{u}`, and reports it as clean, ahead, behind or dirty. It
 also reports a missing folder, no upstream branch, a detached HEAD and a
 failed fetch instead of skipping the repo.
 
 It never pulls, pushes, commits, checks out or changes files. Git runs with
-prompts turned off and a timeout, so a credentials prompt can't hang Red.
+prompts turned off and a timeout, so a credentials prompt can't hang Milo.
 The model's text is only a lookup key into repos.toml, never a path.
 """
 

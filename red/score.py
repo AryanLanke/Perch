@@ -1,4 +1,4 @@
-"""The Red Score (plan.md 2): the ship measures turned into one 0-10 number.
+"""The Perch Score (plan.md 2): the ship measures turned into one 0-10 number.
 
     python -m red score                 # replay without a model, plus 10 real-model lines (more when away)
     python -m red score --offline       # no model at all
@@ -11,7 +11,7 @@ that can't be taken yet (its part isn't built) gets 0, so the score only reaches
 really done. The report also gives the score over what was measured.
 
 Writes RED_HOME\\cache\\score\\<date>-<time>\\score.md and score.json (every line and reply). Real-model
-runs use the hidden Red's Ollama and never start a second one; tools run in dry run.
+runs use the hidden Perch's Ollama and never start a second one; tools run in dry run.
 """
 
 from __future__ import annotations
@@ -80,11 +80,11 @@ def measures() -> list[Measure]:
         Measure("requests_correct", "Real requests done correctly", ">= 90%", "min", 90, "%", "A1"),
         Measure("dropped", "Requests dropped silently", "0", "zero", 0, "", "A1"),
         Measure("stock", "Stock lines / invented life / written laughter", "0", "zero", 0, "", "A1"),
-        Measure("persona_blind", "Blind \"who said this?\" across Red, Remy and Asha", ">= 80%", "min", 80, "%", "A5"),
+        Measure("persona_blind", "Blind \"who said this?\" across Milo, Remy and Asha", ">= 80%", "min", 80, "%", "A5"),
         Measure("topic_carry", "A new companion continues the old one's topic", "0 times", "zero", 0, "", "A5"),
-        Measure("wake_heard", "Wake: \"Hey Red\" and names heard", ">= 95%", "min", 95, "%", "A4"),
+        Measure("wake_heard", "Wake: \"Hey Milo\" and names heard", ">= 95%", "min", 95, "%", "A4"),
         Measure("false_wakes", "False wakes in 1 h of other talk", "<= 1", "max", 1, "", "A4"),
-        Measure("on_screen", "Companion on screen after \"Hey Red\"", "<= 1 s", "max", 1.0, "s", "B4"),
+        Measure("on_screen", "Companion on screen after \"Hey Milo\"", "<= 1 s", "max", 1.0, "s", "B4"),
         Measure("switch", "Companion switch", "<= 1 s on screen, <= 2 s to talking", "max", 1.0, "s", "B3"),
         Measure("dictation", "Dictation: pasted after you stop (10 s of speech)", "<= 1 s, exactly what was said",
                 "max", 1.0, "s", "A6"),
@@ -94,17 +94,17 @@ def measures() -> list[Measure]:
                 "zero", 0, "", "A4"),
         Measure("soak", "Soak: crashes / memory growth over 8 h", "0 / < 10%", "zero", 0, "", "B7"),
         Measure("install", "Clean install -> companion talking", "<= 10 min", "max", 10, "min", "B1"),
-        Measure("idle_loaded_ram", "Red idle, model loaded, all its processes: RAM in use", "<= 2 GB",
+        Measure("idle_loaded_ram", "Milo idle, model loaded, all its processes: RAM in use", "<= 2 GB",
                 "max", 2.0, "GB", "A2c"),
-        Measure("idle_loaded_commit", "Red idle, model loaded, all its processes: committed", "<= 4 GB",
+        Measure("idle_loaded_commit", "Milo idle, model loaded, all its processes: committed", "<= 4 GB",
                 "max", 4.0, "GB", "A2c"),
-        Measure("idle_unloaded_ram", "Red idle, model unloaded: RAM in use (and 0 VRAM)", "<= 0.6 GB, 0 VRAM",
+        Measure("idle_unloaded_ram", "Milo idle, model unloaded: RAM in use (and 0 VRAM)", "<= 0.6 GB, 0 VRAM",
                 "max", 0.6, "GB", "A2c"),
-        Measure("cpu_hour", "Red's CPU over 1 h of other talk near the mic", "<= 2% average", "max", 2.0, "%", "A2c"),
+        Measure("cpu_hour", "Milo's CPU over 1 h of other talk near the mic", "<= 2% average", "max", 2.0, "%", "A2c"),
         Measure("vram_back", "VRAM given back when a game or full-screen app is in front", "<= 10 s",
                 "max", 10.0, "s", "A2c"),
         Measure("first_word_unloaded", "First word after an unload", "<= 2.5 s", "max", 2.5, "s", "A2c"),
-        Measure("workload", "A fixed PC workload with Red idle vs. no Red", "<= 5% slower", "max", 5.0, "%", "A2c"),
+        Measure("workload", "A fixed PC workload with Milo idle vs. no Milo", "<= 5% slower", "max", 5.0, "%", "A2c"),
         Measure("hands", "Hands: \"type X in Y and press Enter\", now and at a set time (simulator, fake desk)",
                 ">= 95% right; 0 typed into the wrong window", "min", 95, "%", "A6b"),
         Measure("i_cant", "\"I can't\" for something a tool can do", "0", "zero", 0, "", "A6b"),
@@ -177,8 +177,8 @@ def fill_from_lite(score: Score, home: Path) -> None:
 def fill_from_footprint(score: Score, fp: dict | None) -> None:
     """The footprint rows from `python -m red footprint` (red/footprint.py Footprint.to_dict()).
 
-    Taken before the score's own lines, so it is the idle Red. A loaded model fills the loaded rows,
-    an unloaded one the unloaded row; no hidden Red fills nothing.
+    Taken before the score's own lines, so it is the idle Milo. A loaded model fills the loaded rows,
+    an unloaded one the unloaded row; no hidden Milo fills nothing.
     """
     if not fp or not fp.get("procs"):
         return
@@ -197,7 +197,7 @@ def fill_from_footprint(score: Score, fp: dict | None) -> None:
 
 
 def render(score: Score) -> str:
-    lines = [f"# Red Score {score.when}", "",
+    lines = [f"# Perch Score {score.when}", "",
              f"**{score.total} / 10** ({sum(m.measured for m in score.measures)} of {len(score.measures)} "
              f"measures taken; a measure not taken yet counts 0)."]
     if score.of_measured is not None:
@@ -241,7 +241,7 @@ def run(*, offline_only: bool = False, big: bool = False, persona: bool = False,
     out_dir = Path(out_root or home / "cache" / "score") / now.strftime("%Y-%m-%d-%H%M")
     out_dir.mkdir(parents=True, exist_ok=True)
     score = Score(measures(), when=now.strftime("%Y-%m-%d %H:%M"))
-    try:                                   # the idle Red first, before this run's lines wake the model
+    try:                                   # the idle Milo first, before this run's lines wake the model
         from .footprint import measure
         fp = measure(home, sample=5.0).to_dict()
         score.details["footprint"] = fp
@@ -322,8 +322,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--big", action="store_true", help="every line on the model (the user is away)")
     p.add_argument("--persona", action="store_true", help="also the blind persona test")
     p.add_argument("--limit", type=int, default=None, help="at most this many real-model lines")
-    p.add_argument("--port", type=int, default=None, help="Red's Ollama port (found automatically)")
-    p.add_argument("--model", default=None, help="the Ollama tag to score (default: the one Red runs)")
+    p.add_argument("--port", type=int, default=None, help="Perch's Ollama port (found automatically)")
+    p.add_argument("--model", default=None, help="the Ollama tag to score (default: the one Milo runs)")
     args = p.parse_args(argv)
     score = run(offline_only=args.offline, big=args.big, persona=args.persona, limit=args.limit, port=args.port,
                 tag=args.model)

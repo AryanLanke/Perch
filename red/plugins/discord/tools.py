@@ -8,7 +8,7 @@ allowlist.toml:
     [discord.channels]
     friends = "discord://-/channels/123456789/987654321"
 
-Only discord:// links from that table are opened, by the name you say. Red
+Only discord:// links from that table are opened, by the name you say. Milo
 never reads or sends messages: automating a user account breaks Discord's
 terms and can get it banned. Mute and deafen press your own keybind, and only
 while Discord's window is in front.

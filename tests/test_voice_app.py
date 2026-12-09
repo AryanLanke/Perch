@@ -32,7 +32,7 @@ class FakeTranscriber:
 
     def __init__(self, *texts, error=None):
         self.texts, self.error, self.loaded = list(texts), error, False
-        self.contexts: list = []          # what Red had just said, per transcription (red/stt.py)
+        self.contexts: list = []          # what Milo had just said, per transcription (red/stt.py)
 
     def transcribe(self, audio, context=None):
         self.contexts.append(context)
@@ -336,7 +336,7 @@ def test_cancel_never_asks(world):
 
 
 class WakeListener(FakeListener):
-    """A listener whose last "Hey Red" came with words after it, in one breath."""
+    """A listener whose last "Hey Milo" came with words after it, in one breath."""
 
     def __init__(self, audio):
         super().__init__(None, None, "hey_red")
@@ -349,7 +349,7 @@ class WakeListener(FakeListener):
 
 
 def test_hey_red_and_a_command_in_one_breath_runs_the_command(world):
-    app, speaker, _, _, out = make_app(world, "Hey Red, open my downloads.")
+    app, speaker, _, _, out = make_app(world, "Hey Milo, open my downloads.")
     chimes, records = [], []
     app.voice.chime = lambda: chimes.append(1)
     app.voice.record = lambda **kw: records.append(kw) or Audio(32000)
@@ -362,7 +362,7 @@ def test_hey_red_and_a_command_in_one_breath_runs_the_command(world):
 
 
 def test_one_breath_that_was_only_hey_red_asks_for_the_command(world):
-    app, speaker, _, _, out = make_app(world, "Hey Red.", "Open my downloads.")
+    app, speaker, _, _, out = make_app(world, "Hey Milo.", "Open my downloads.")
     chimes, records = [], []
     app.voice.chime = lambda: chimes.append(1)
     app.voice.record = lambda **kw: records.append(kw) or Audio(16000)
@@ -448,14 +448,14 @@ def test_listener_gets_settings(world):
     assert listener.wakeword == "hey_red" and listener.threshold == 0.5
     assert listener.model_dir == world["home"] / "models" / "wakeword"
     assert app.notice == ""
-    assert app.ready_text() == 'Press Ctrl+Alt+R or say "Hey Red", then speak.'
+    assert app.ready_text() == 'Press Ctrl+Alt+R or say "Hey Milo", then speak.'
 
 
 def test_wakeword_failure_means_hotkey_only(world):
     app, *_ = make_app(world, fail_wakeword=True)
     listener = app.start_listener()
     assert listener.started and listener.wakeword is None and listener.hotkey
-    assert "Hey Red" in app.notice and "only the hotkey" in app.notice
+    assert "Hey Milo" in app.notice and "only the hotkey" in app.notice
     assert app.ready_text() == "Press Ctrl+Alt+R, then speak."
 
 
@@ -474,7 +474,7 @@ def test_run_starts_and_stops_everything(world):
     app.run(stop)
     listener = FakeListener.instances[-1]
     assert listener.started and listener.stopped and speaker.stopped
-    assert overlay.states[0][0] == "idle" and "Hey Red" in overlay.states[0][1]
+    assert overlay.states[0][0] == "idle" and "Hey Milo" in overlay.states[0][1]
     assert any(line.startswith("Ready.") for line in out)
 
 
@@ -533,12 +533,12 @@ def test_pretty_hotkey(hotkey, text):
 
 
 def test_pretty_wakeword():
-    assert cli.pretty_wakeword("hey_red") == "Hey Red"
-    assert cli.pretty_wakeword("D:\\models\\hey_red_v0.1.onnx") == "Hey Red"
+    assert cli.pretty_wakeword("hey_red") == "Hey Milo"
+    assert cli.pretty_wakeword("D:\\models\\hey_red_v0.1.onnx") == "Hey Milo"
 
 
 def test_small_talk_is_answered_without_the_model(world):
-    app, speaker, overlay, asked, out = make_app(world, "Thanks, Red.")
+    app, speaker, overlay, asked, out = make_app(world, "Thanks, Milo.")
     app.handle("wakeword")
     assert speaker.said == ["Anytime!"]
     # "thinking" once while Whisper transcribes, then straight to the answer:
@@ -656,7 +656,7 @@ def test_the_reply_is_spoken_while_the_follow_through_runs(world, monkeypatch):
     app, speaker, *_ = make_app(world, "Open Edge.")
     speaker.say = lambda text, block=True: (events.append(f"said {text}"), speaker.said.append(text))
     app.handle("wakeword")
-    assert events[0] == "launched"                      # launched before Red speaks
+    assert events[0] == "launched"                      # launched before Milo speaks
     assert sorted(events[1:]) == ["brought to the front", "said Opening Edge."]
     assert app.executor.last_later is None
 
@@ -723,7 +723,7 @@ def test_go_away_in_a_follow_up(world, monkeypatch):
     app, speaker, overlay, record, out = follow_app(
         world, monkeypatch, "Banana.", "Just go from here, I don't need your help.")
     app.handle("wakeword")
-    assert speaker.said[-1] == 'Okay. Say "Hey Red" when you need me.'
+    assert speaker.said[-1] == 'Okay. Say "Hey Milo" when you need me.'
     assert len(record.calls) == 2
 
 
@@ -885,7 +885,7 @@ def test_vocabulary_starts_with_your_name_and_the_companions(world):
     home = world["home"]
     Memory(home).set_name("Aryan")
     words = cli.vocabulary(load_settings(home))
-    assert words.startswith("Aryan, Asha, Bruno, Red, Remy, Winston, Hey Copilot")
+    assert words.startswith("Aryan, Asha, Bruno, Milo, Remy, Winston, Hey Copilot")
     assert "Downloads" in words and "Documents" in words
 
 
@@ -896,10 +896,10 @@ def test_a_broken_allowlist_still_gives_a_vocabulary(world):
     assert "Hey Copilot" in cli.vocabulary(load_settings(home))
 
 
-# --- speak while the model writes; "Hey Red" cuts in (plan.md task 6) -----------------
+# --- speak while the model writes; "Hey Milo" cuts in (plan.md task 6) -----------------
 
 class StreamingLLM:
-    """Writes {"answer": "..."} a few characters at a time, and can wait for Red to speak."""
+    """Writes {"answer": "..."} a few characters at a time, and can wait for Milo to speak."""
 
     def __init__(self, answer, wait_for=None, events=None):
         self.raw = json.dumps({"answer": answer})
@@ -974,7 +974,7 @@ def test_hey_red_while_talking_stops_and_listens(world, monkeypatch):
 
     def cut_in(text):
         if text.startswith("First"):
-            holder["app"].interrupt()                # as the listener would on "Hey Red"
+            holder["app"].interrupt()                # as the listener would on "Hey Milo"
     app, speaker, overlay, record = streaming_app(world, monkeypatch, llm, "Open my downloads.",
                                                   on_say=cut_in)
     holder["app"] = app
@@ -1029,7 +1029,7 @@ def test_typed_run_does_several_commands_too(world, capsys):
     executor = Executor(world["registry"], ask=FakeAsk())
     cli._run(router, executor, "Open my downloads and check my repos.")
     printed = capsys.readouterr().out
-    assert "Red: Opening Downloads. 1 of 2 repos needs attention." in printed
+    assert "Milo: Opening Downloads. 1 of 2 repos needs attention." in printed
     assert printed.count("  -> ") == 2
 
 
@@ -1054,7 +1054,7 @@ class TalkLLM:
     def complete_json(self, system, user, schema, **kw):
         kind = "route" if system.startswith("You are the intent router") else "chat"
         if kw.get("max_tokens") == 1:
-            kind = "prime"                                # read ahead when Red wakes
+            kind = "prime"                                # read ahead when Milo wakes
         self.calls.append(kind)
         if kind == "route":
             return json.dumps(COMMANDS.get(user.rsplit("\nCommand: ", 1)[-1],
@@ -1127,7 +1127,7 @@ class HearingTranscriber(FakeTranscriber):
         return self.hear(audio, context).text
 
     def hotwords_text(self):
-        return "Aryan, Red, Remy, Asha"
+        return "Aryan, Milo, Remy, Asha"
 
 
 def misheard_uploads():

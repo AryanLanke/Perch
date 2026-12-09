@@ -24,10 +24,10 @@ NIGHT = datetime(2026, 11, 9, 22, 37)
 
 @pytest.mark.parametrize("said, expected", [
     ("Hello.", "Morning! What's up?"),
-    ("Hey Red!", "Morning! What's up?"),
+    ("Hey Milo!", "Morning! What's up?"),
     ("Good evening", "Good evening! What's up?"),   # mirrors your word
-    ("Thanks, Red.", "Anytime!"),
-    ("What’s your name?", "I'm Red. I live on your PC: part friend, part helper."),
+    ("Thanks, Milo.", "Anytime!"),
+    ("What’s your name?", "I'm Milo. I live on your PC: part friend, part helper."),
     ("Are you there?", "Yep, right here."),
     ("Good night", "Night! Sleep well."),
 ])
@@ -63,7 +63,7 @@ def test_commands_are_not_small_talk(said):
 
 
 def test_normalize():
-    assert normalize("  What’s   UP, Red?! ") == "what's up red"
+    assert normalize("  What’s   UP, Milo?! ") == "what's up milo"
     assert normalize("How are you, please?") == "how are you"
 
 
@@ -74,7 +74,7 @@ def test_how_are_you_goes_to_the_conversation_not_a_canned_line():
 
 
 @pytest.mark.parametrize("said", ["No.", "Nope", "No, that's all.", "Nothing else, thanks.", "That's it", "I'm good",
-                                  "No thank you!", "Never mind", "Goodbye, Red", "Stop"])
+                                  "No thank you!", "Never mind", "Goodbye, Milo", "Stop"])
 def test_goodbyes(said):
     assert is_goodbye(said)
 

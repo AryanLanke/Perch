@@ -59,7 +59,7 @@ def test_announce_speaks_with_wakeword_paused(world):
     assert app.listener.pauses == 1
     assert ("speaking", "Time to call mom.") in overlay.states
     assert overlay.states[-1] == ("idle", "Time to call mom.")
-    assert "Red (reminder): Time to call mom." in out
+    assert "Milo (reminder): Time to call mom." in out
 
 
 def test_announce_waits_for_a_command_in_progress(world):
@@ -87,4 +87,4 @@ def test_announce_survives_speaker_failure(world):
 
 def test_typed_mode_prints_reminders(monkeypatch, capsys):
     cli._print_reminder("Stretch.")
-    assert "Red (reminder): Stretch." in capsys.readouterr().out
+    assert "Milo (reminder): Stretch." in capsys.readouterr().out

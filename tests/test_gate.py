@@ -6,7 +6,7 @@ from red.gate import needs_router
 
 # The user's own words from 2026-11-13 (logs/commands.jsonl) that the router sent to chat.
 TALK = [
-    "What's up?", "Hey Red, what's up?", "What's up, man?", "What's up man, how you doing?",
+    "What's up?", "Hey Milo, what's up?", "What's up, man?", "What's up man, how you doing?",
     "How are you?", "how you doin?", "It's good, what about you?", "It's going good. Thanks.",
     "What is going on in your mind right now?", "what's going on in your mind right now.",
     "What's going on your mind right now?", "So, what is going in your mind right now?",
@@ -26,7 +26,7 @@ TALK = [
 # Commands and questions about the world: these must still go to the router.
 ROUTED = [
     "Open YouTube", "Open edge.", "Can you open YouTube for me from Chrome?",
-    "Red you just open chrome. I told you to open YouTube", "Play Crazy by Alexa Raffy",
+    "Milo you just open chrome. I told you to open YouTube", "Play Crazy by Alexa Raffy",
     "play music by Justin Bieber", "Play any song of my favorite", "Stop playing. Stop playing the music.",
     "Turn off my PC after 4 hour", "I'll tell you to turn off my laptop after 3 hours, will you do that?",
     "When the code finishes, when my VS code says finished, just wait, just remind me, OK?",

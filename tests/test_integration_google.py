@@ -19,7 +19,7 @@ pytestmark = [
 ]
 
 AFTER_READING = ("User: read my mail from Rahul\n"
-                 "Red: Rahul asks if you can come to dinner on Friday.")
+                 "Milo: Rahul asks if you can come to dinner on Friday.")
 
 
 @pytest.fixture(scope="module")

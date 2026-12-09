@@ -110,7 +110,7 @@ def test_settings_opens_the_app_in_its_own_process_with_this_home(tmp_path):
     wiring.settings_function(tmp_path, popen=popen, front=lambda: None)()
     cmd, kw = seen[0]
     assert cmd[1:3] == ["-m", "red"] and cmd[-1] == "app"
-    assert cmd[cmd.index("--home") + 1] == str(tmp_path)      # the app reads this Red's settings, not another's
+    assert cmd[cmd.index("--home") + 1] == str(tmp_path)      # the app reads this Perch's settings, not another's
     assert kw["cwd"] == str(wiring.Path(wiring.__file__).resolve().parents[2])   # the folder with the red package
     assert (tmp_path / "logs" / "settings-window.log").is_file()                 # its output is kept
 
@@ -130,7 +130,7 @@ def test_settings_that_fails_to_start_is_logged_not_raised(tmp_path, caplog):
         raise OSError("no such file")
 
     wiring.settings_function(tmp_path, popen=popen, front=lambda: None)()
-    assert "Couldn't open the Red settings window" in caplog.text
+    assert "Couldn't open the Milo settings window" in caplog.text
 
 
 def test_settings_exit_with_an_error_is_logged(tmp_path, caplog):
@@ -172,7 +172,7 @@ def test_front_window_waits_for_the_settings_window_then_fronts_it():
 def test_front_window_gives_up_when_the_window_never_comes():
     desk = _Desk([[_win(1, "Notes")]])
     now = [0.0]
-    ok = wiring.front_window("Red — Setup & Settings", desk, wait=2.0, clock=lambda: now[0],
+    ok = wiring.front_window("Milo — Setup & Settings", desk, wait=2.0, clock=lambda: now[0],
                              sleep=lambda s: now.__setitem__(0, now[0] + s))
     assert ok is False and desk.fronted == []
 

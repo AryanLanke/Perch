@@ -1,23 +1,23 @@
 """Entry point.
 
-    python -m red                          voice: press Ctrl+Alt+R or say "Hey Red", then speak
+    python -m red                          voice: press Ctrl+Alt+R or say "Hey Milo", then speak
     python -m red --typed                  type commands instead of speaking
     python -m red --dry-run                type commands, only show the tool calls
     python -m red setup                    download the LLM backend, the model and the voice models
-    python -m red doctor                   check that everything Red needs is in place
-    python -m red mcp                      an MCP server over stdio, for another app to use Red's tools
+    python -m red doctor                   check that everything Milo needs is in place
+    python -m red mcp                      an MCP server over stdio, for another app to use Milo's tools
     python -m red app                      open the setup and settings window
-    python -m red voice-setup              say "Hey Red" a few times so Red learns your voice
+    python -m red voice-setup              say "Hey Milo" a few times so Milo learns your voice
     python -m red wake-test                see what the wake word hears from your microphone
-    python -m red wake-test --record       record your own "Hey Red" takes (about 5 minutes)
+    python -m red wake-test --record       record your own "Hey Milo" takes (about 5 minutes)
     python -m red wake-test --replay       score the wake word on those recordings, offline
-    python -m red wake-test --learn        learn how Whisper hears your "Hey Red" from them
-    python -m red background               run Red with no window (closing PowerShell won't stop it)
-    python -m red hotkey                   watch Ctrl+Alt+R and start Red when it isn't running
-    python -m red stop                     stop the hidden Red; status says whether it runs
-    python -m red startup on|off           start Red when you sign in, or stop doing that
-    python -m red google-login             optional: let Red use your Gmail, Calendar and Contacts
-    python -m red google-logout            sign Red out of Google again
+    python -m red wake-test --learn        learn how Whisper hears your "Hey Milo" from them
+    python -m red background               run Milo with no window (closing PowerShell won't stop it)
+    python -m red hotkey                   watch Ctrl+Alt+R and start Milo when it isn't running
+    python -m red stop                     stop the hidden Milo; status says whether it runs
+    python -m red startup on|off           start Milo when you sign in, or stop doing that
+    python -m red google-login             optional: let Milo use your Gmail, Calendar and Contacts
+    python -m red google-logout            sign Milo out of Google again
     python -m red route "open Downloads"   show the tool call for one command (never runs it)
     python -m red run "open Downloads"     run one typed command
 
@@ -68,7 +68,7 @@ def since_start() -> float:
 
 # How long to wait for you to start talking after the beep.
 START_TIMEOUT_SECONDS = 8.0
-# After chat, a reply that asks you something, or a failure, Red keeps
+# After chat, a reply that asks you something, or a failure, Milo keeps
 # listening (without "Anything else?": the chime says it's listening), up to
 # this many follow-ups in a row, so it can never loop forever. After an
 # action it just goes quiet.
@@ -78,7 +78,7 @@ DEBATE_FOLLOW_UP_SECONDS = 15.0
 # How long the spoken reply may wait for a tool's follow-through work.
 LATER_WAIT_SECONDS = 6.0
 # Ollama unloads an idle model after keep_alive (5 minutes by default), and
-# loading it again takes 10 seconds or more. While Red runs in voice mode it
+# loading it again takes 10 seconds or more. While Milo runs in voice mode it
 # asks Ollama to keep the model loaded a little more often than that.
 KEEP_WARM_SECONDS = 240.0
 
@@ -90,10 +90,10 @@ EXAMPLE_CONTACTS = REPO_ROOT / "contacts.example.toml"
 # Lines of the conversation the router sees, to understand "that series".
 CONTEXT_LINES = 4
 
-# "Remy, switch to Red" heard by the wake check (A-4): the caller's own switch waits for the command.
+# "Remy, switch to Milo" heard by the wake check (A-4): the caller's own switch waits for the command.
 _SWITCH_WORD = re.compile(r"\b(?:switch\w*|swap\w*|change\w*|talk to|bring\w*)", re.IGNORECASE)
 
-# Tools that tell you something. After their answer Red asks if you want
+# Tools that tell you something. After their answer Milo asks if you want
 # more and keeps listening; after an action it goes quiet.
 INFO_TOOLS = frozenset({"answer", "look_up", "weather", "news", "describe_screen"})
 # The user's own wording first. Taken in turn, so the same one never comes twice in a row.
@@ -129,7 +129,7 @@ def _run(router: Router, executor: Executor, command: str, chat: Chat | None = N
         return
     named = chat.take_name(command) if chat is not None else None   # "call me Ari" (red/memory.py)
     if named is not None:
-        print(f"  Red: {named}")
+        print(f"  Milo: {named}")
         return
     switched = companions.handle_switch(command)           # "switch to Remy"
     if switched is not None:
@@ -140,7 +140,7 @@ def _run(router: Router, executor: Executor, command: str, chat: Chat | None = N
     quick = dismissal_reply(command) or quick_reply(command, name=chat.user_name() if chat else None)
     if quick is not None:
         logging.getLogger("red.commands").info("%r -> small talk", command)
-        print(f"  Red: {quick}")
+        print(f"  Milo: {quick}")
         if chat is not None:
             chat.remember(command, quick)
         return
@@ -158,7 +158,7 @@ def _run(router: Router, executor: Executor, command: str, chat: Chat | None = N
             executor.finish()
             if replies[-1][2] in ("error", "cancelled"):
                 break
-        print(f"  Red: {steps_reply(replies, len(steps))}")
+        print(f"  Milo: {steps_reply(replies, len(steps))}")
         return
     route = steps[0][1]
     logging.getLogger("red.commands").info("%r -> %s", command, route.to_json())
@@ -169,7 +169,7 @@ def _run(router: Router, executor: Executor, command: str, chat: Chat | None = N
     executor.finish()
     if chat is not None and not route.is_none:
         chat.remember(command, reply)
-    print(f"  Red: {reply}")
+    print(f"  Milo: {reply}")
     if executor.last_details:
         for line in executor.last_details.splitlines():
             print(f"       {line}")
@@ -225,7 +225,7 @@ def _typed_loop(handle: Callable[[str], None], banner: str) -> None:
 SHORT_REPLY_SILENCE = 0.8
 # An answer to "Did you say ...?" (red/unsure.py) counts only this soon after the question.
 UNSURE_ANSWER_SECONDS = 30.0
-# Red's last line helps Whisper hear the answer (red/stt.py context_prompt) when it ended this soon
+# Milo's last line helps Whisper hear the answer (red/stt.py context_prompt) when it ended this soon
 # before: a follow-up, conversation mode, an answer to a question. A command minutes later is new.
 CONTEXT_SECONDS = 60.0
 # In conversation mode these answer a question; they don't end the conversation.
@@ -346,8 +346,11 @@ def pretty_hotkey(hotkey: str) -> str:
 
 
 def pretty_wakeword(wakeword: str) -> str:
-    """"hey_red" -> "Hey Red"; a model path -> its file name."""
-    return Path(wakeword).stem.replace("_", " ").split(" v0")[0].title()
+    """"hey_red" -> "Hey Milo"; a model path -> its file name."""
+    pretty = Path(wakeword).stem.replace("_", " ").split(" v0")[0].title()
+    if pretty == "Hey Red":              # the shipped phrase; its model folder keeps the old name
+        return "Hey Milo"
+    return pretty
 
 
 class VoiceApp:
@@ -367,7 +370,7 @@ class VoiceApp:
 
         def ask(question: str, timeout: float) -> str | None:
             self._state("confirm", question)
-            self.out(f"  Red asks: {question}")
+            self.out(f"  Milo asks: {question}")
             return spoken(question, timeout)
 
         self.executor = Executor(registry, ask=with_fallback(ask, typed_fallback), log_path=log_path)
@@ -382,16 +385,16 @@ class VoiceApp:
             if callable(bind):
                 bind(self.announce)         # notify_when_done speaks when the app finishes
         from . import sounds
-        sounds.watch_voice(lambda: bool(getattr(voice.speaker, "speaking", False)))   # no reaction over Red's voice
+        sounds.watch_voice(lambda: bool(getattr(voice.speaker, "speaking", False)))   # no reaction over Milo's voice
         self.listener = None
         self.notice = ""        # why the wake word is off, if it is
         self.reminders = None   # red.scheduler's Scheduler, when it exists
         self._turn = threading.RLock()  # one command or reminder at a time
         self._next_question = 0         # which FOLLOW_UP_QUESTIONS comes next
-        self._stream: SpeechStream | None = None   # what Red is saying right now, if streamed
+        self._stream: SpeechStream | None = None   # what Milo is saying right now, if streamed
         self._resume_watch = None       # A2g: listening on after a cut, in case you carry on talking
-        self._called = ""                # A-4: who "Remy, switch to Red" called, until the command is heard
-        self._interrupted = False       # "Hey Red" (or the hotkey) while Red was talking
+        self._called = ""                # A-4: who "Remy, switch to Milo" called, until the command is heard
+        self._interrupted = False       # "Hey Milo" (or the hotkey) while Milo was talking
         self._interruptible = False
         # Conversation mode and the zipped mouth (red/conversation.py), shared with the mic button.
         self.conversation = Conversation(settings.cache_dir / "mic.json",
@@ -401,16 +404,16 @@ class VoiceApp:
         self._toggle_lock = threading.Lock()
         self._in_turn = False           # a trigger is being handled (the button then waits for it)
         self._recording = False         # the microphone is recording a command right now
-        self._last_said = ""            # Red's last reply, to catch its own echo
+        self._last_said = ""            # Milo's last reply, to catch its own echo
         from .mic_level import MicLevel
         cache = getattr(settings, "cache_dir", None)
         self.mic_level = MicLevel(cache / "mic-level.json" if cache else None)   # "your microphone is quiet"
         from .pauses import Pauses
         self.pauses = Pauses(cache / "pauses.json" if cache else None,
                              enabled=getattr(settings, "pause_learning", True))   # A2g: the user's own pauses
-        self._spoke_at = 0.0            # when Red last stopped talking (time.monotonic)
+        self._spoke_at = 0.0            # when Milo last stopped talking (time.monotonic)
         self._names: tuple[list[str], list[str]] | None = None   # (companion names, contacts), read once
-        self._held = ""                 # a sentence Red asked "For me?" about, waiting for the answer
+        self._held = ""                 # a sentence Milo asked "For me?" about, waiting for the answer
         self._unsure = None             # (Doubt, when asked): "Did you say 'date', or 'tell'?" (red/unsure.py)
         self._asked_again = False       # a plain "no" to it: the next sentence is taken as said
         # When the model leaves memory and comes back (red/light.py ModelHold); None: always loaded.
@@ -435,7 +438,7 @@ class VoiceApp:
                 listener.start()
                 self.listener = listener
                 self._wire_interrupt(listener)
-                log.info("Startup: listening for \"Hey Red\", %.1f s after Red started", since_start())
+                log.info("Startup: listening for \"Hey Milo\", %.1f s after Milo started", since_start())
                 return listener
             except Exception as e:  # noqa: BLE001 - unknown name, missing model, no microphone
                 log.warning("Wake word %r unavailable: %s", s.wakeword, e)
@@ -444,14 +447,14 @@ class VoiceApp:
                                "so only the hotkey works. Details are in red.log.")
         if not s.hotkey and s.mic_mode != "button":
             raise RuntimeError("The hotkey is off and the wake word isn't available, "
-                               "so nothing can start Red. Set RED_HOTKEY in .env.")
+                               "so nothing can start Milo. Set RED_HOTKEY in .env.")
         listener = self.voice.listener_factory(self.handle, s.hotkey, None, model_dir=model_dir,
                                                threshold=s.wakeword_threshold, **self._mic_kwargs())
         listener.start()
         self.listener = listener
         self._wire_interrupt(listener)
         if s.mic_mode == "button":
-            log.info("Startup: button mode — tap to talk, tap again when done (%.1f s after Red started)",
+            log.info("Startup: button mode — tap to talk, tap again when done (%.1f s after Milo started)",
                      since_start())
         return listener
 
@@ -469,7 +472,7 @@ class VoiceApp:
             listener.on_hotkey = lambda: self.toggle_conversation("hotkey")   # like the mic button
 
     def _keep_own_voice_out(self, listener) -> None:
-        """While Red talks, a wake clip that is only Red's own voice through the speakers never goes to
+        """While Milo talks, a wake clip that is only Milo's own voice through the speakers never goes to
         Whisper (red/echo.py): the wake detector compares it with what the speaker is playing."""
         detector = getattr(listener, "detector", None)
         if detector is None or not hasattr(detector, "own_voice"):
@@ -480,10 +483,10 @@ class VoiceApp:
             if tap is not None:
                 detector.own_voice = EchoCheck(tap)
         except Exception:  # noqa: BLE001 - the wake word works without it
-            log.warning("Couldn't keep Red's own voice out of the wake check", exc_info=True)
+            log.warning("Couldn't keep Milo's own voice out of the wake check", exc_info=True)
 
     def interrupt(self) -> None:
-        """Hey Red (or the hotkey) while Red is talking: stop talking and listen."""
+        """Hey Milo (or the hotkey) while Milo is talking: stop talking and listen."""
         if not self._interruptible:
             return
         log.info("Interrupted while speaking")
@@ -497,7 +500,7 @@ class VoiceApp:
             log.exception("Couldn't stop speaking")
 
     def _allow_interrupt(self, on: bool) -> None:
-        """While Red talks, the wake word listens again, so you can cut in."""
+        """While Milo talks, the wake word listens again, so you can cut in."""
         if on == self._interruptible:
             return
         self._interruptible = on
@@ -505,7 +508,7 @@ class VoiceApp:
         if allow is not None:
             try:
                 allow(on)
-            except Exception:  # noqa: BLE001 - only a nicety; Red still answers
+            except Exception:  # noqa: BLE001 - only a nicety; Milo still answers
                 log.exception("Couldn't change the wake word while speaking")
 
     def ready_text(self) -> str:
@@ -528,11 +531,11 @@ class VoiceApp:
         """Say a due reminder. Called by the scheduler from its own thread.
 
         Waits for a command in progress to finish, and pauses the wake word
-        while speaking so Red doesn't hear itself.
+        while speaking so Milo doesn't hear itself.
         """
         with self._turn:
             try:
-                self.out(f"Red ({label}): {text}")
+                self.out(f"Milo ({label}): {text}")
                 self._state("speaking", text)
                 paused = getattr(self.listener, "paused_while", None)
                 if paused is not None:
@@ -544,7 +547,7 @@ class VoiceApp:
                 self._state("idle", text)
 
     def greet(self, text: str) -> bool:
-        """A hello from red/greeter.py: said only when Red is free, never queued behind a command."""
+        """A hello from red/greeter.py: said only when Milo is free, never queued behind a command."""
         if not self._turn.acquire(blocking=False):
             return False
         try:
@@ -598,7 +601,7 @@ class VoiceApp:
             self.out(self.notice)
         ready = self.ready_text()
         self.out(f"Ready. {ready} Ctrl+C quits.")
-        self._state("idle", f"Red is ready. {ready}")
+        self._state("idle", f"Milo is ready. {ready}")
         from .greeter import attach_greeter
         self.greeter = attach_greeter(self)     # hello, never a briefing (RED_CHATTINESS)
         from . import actions
@@ -665,7 +668,7 @@ class VoiceApp:
         return self._in_turn or self._typed_turns > 0
 
     def wake_model(self) -> None:
-        """The user called Red: if the model was unloaded, it loads now, while they're still talking."""
+        """The user called Milo: if the model was unloaded, it loads now, while they're still talking."""
         hold = self.model_hold
         if hold is not None:
             try:
@@ -674,7 +677,7 @@ class VoiceApp:
                 log.exception("Couldn't start loading the model")
 
     def free_ears(self) -> bool:
-        """A Whisper on the GPU (large-v3-turbo, 1.15 GB) goes with the model's memory (A2e): an idle Red
+        """A Whisper on the GPU (large-v3-turbo, 1.15 GB) goes with the model's memory (A2e): an idle Milo
         holds no VRAM. On the CPU it stays (0.31 GB, and the next sentence would wait for it)."""
         transcriber = getattr(self.voice, "transcriber", None)
         if transcriber is None or not getattr(transcriber, "on_gpu", False):
@@ -687,7 +690,7 @@ class VoiceApp:
     def let_go(self) -> None:
         """Windows is about to shut down or restart (red/power.py, A2h): no CUDA work may be under way
         while it unloads the drivers. The model leaves the GPU (whoever's Ollama it is: the PC is going
-        down) and so does a Whisper there; quitting then stops Red's own Ollama and SearXNG."""
+        down) and so does a Whisper there; quitting then stops Perch's own Ollama and SearXNG."""
         unload = getattr(self.router.llm, "unload", None)
         if unload is not None:
             try:
@@ -747,13 +750,13 @@ class VoiceApp:
 
     def _session(self, source: str) -> None:
         """One conversation: a command, then follow-ups until you say you're done. In conversation mode
-        (the mic button), every sentence is for Red, turn after turn, until it ends."""
+        (the mic button), every sentence is for Milo, turn after turn, until it ends."""
         conv = self.conversation
         conv.stop.clear()
         if source == "conversation":
             conv.begin("button")
         elif source in ("wakeword", "hotkey"):
-            conv.unzip()                               # "Hey Red" opens a zipped mouth
+            conv.unzip()                               # "Hey Milo" opens a zipped mouth
         if source == "wakeword":
             self._switch_to_called()                   # "Hey Asha" brings Asha
         tool = None
@@ -768,7 +771,7 @@ class VoiceApp:
                                                    prefix=None if turn else prefix, conversation=talking)
                 turn += 1
                 if conv.start_requested and not conv.active:
-                    conv.begin("button")               # clicked while Red answered: carry on talking
+                    conv.begin("button")               # clicked while Milo answered: carry on talking
                     continue
                 if conv.active:
                     if not self._wait_while_paused():
@@ -784,7 +787,7 @@ class VoiceApp:
                     break
                 if turn > MAX_FOLLOW_UPS:
                     break
-        except Exception as e:  # noqa: BLE001 - one bad command must not stop Red
+        except Exception as e:  # noqa: BLE001 - one bad command must not stop Milo
             log.exception("Command failed")
             conv.end("error", zip_mouth=False)
             last = "Sorry, something went wrong."
@@ -798,8 +801,8 @@ class VoiceApp:
     def toggle_conversation(self, source: str = "button") -> bool:
         """The companion's mic button, the hotkey or "Talk to me".
 
-        Off: conversation mode starts (a rising chime; every sentence is for Red). On, or while Red is
-        listening: Red zips its mouth (a falling chime and the zipper). Returns True when conversation
+        Off: conversation mode starts (a rising chime; every sentence is for Milo). On, or while Milo is
+        listening: Milo zips its mouth (a falling chime and the zipper). Returns True when conversation
         mode is starting, False when it zipped.
         """
         conv = self.conversation
@@ -819,9 +822,9 @@ class VoiceApp:
                 trigger = getattr(listener, "trigger", None)
                 started = bool(trigger is not None and trigger("conversation"))
         if busy:
-            self._stop_talking()                       # Red was answering: stop, and listen
+            self._stop_talking()                       # Milo was answering: stop, and listen
         if not started:
-            log.warning("Couldn't start conversation mode: Red isn't listening yet")
+            log.warning("Couldn't start conversation mode: Milo isn't listening yet")
         return started
 
     def _stop_talking(self) -> None:
@@ -852,7 +855,7 @@ class VoiceApp:
     def _switch_to_called(self) -> None:
         """Woken as "Hey Asha" (or "Remy, ..."): that companion takes over.
 
-        "Remy, switch to Red" (A-4): the wake heard a switch word after the name, so the caller waits
+        "Remy, switch to Milo" (A-4): the wake heard a switch word after the name, so the caller waits
         until the command is heard (`_settle_called`); the command's own switch is then the only handover."""
         name = getattr(self.listener, "wake_name", "") or ""
         self._called = ""
@@ -882,9 +885,9 @@ class VoiceApp:
     def _who(self) -> tuple[list[str], list[str]]:
         """(the companions' names, the contacts' names), read once."""
         if self._names is None:
-            own = ["red"]
+            own = ["milo"]
             if self.settings.assistant_name:
-                own.append(self.settings.assistant_name.lower())     # A-5: "Nova, ..." is for Red too
+                own.append(self.settings.assistant_name.lower())     # A-5: "Nova, ..." is for Milo too
             contacts: list[str] = []
             try:
                 own += [c.name.lower() for c in companions.load_all(self.settings.home).values()]
@@ -899,7 +902,7 @@ class VoiceApp:
         return self._names
 
     def _not_for_me(self, text: str, conversation: bool) -> str:
-        """Why `text` isn't for Red ("echo", "for claude", "dictation"), or "" when it is."""
+        """Why `text` isn't for Milo ("echo", "for claude", "dictation"), or "" when it is."""
         if self._last_said and is_echo(text, self._last_said):
             return "echo"
         own, contacts = self._who()
@@ -911,7 +914,7 @@ class VoiceApp:
         return ""
 
     def _echo_guard(self) -> None:
-        """Open the microphone a moment after Red stops talking, so the room's echo isn't heard."""
+        """Open the microphone a moment after Milo stops talking, so the room's echo isn't heard."""
         wait = self._spoke_at + ECHO_GUARD_SECONDS - time.monotonic()
         if 0 < wait <= ECHO_GUARD_SECONDS:
             time.sleep(wait)
@@ -1033,7 +1036,7 @@ class VoiceApp:
                               rejoin=audio)
 
     def _hear(self, audio) -> Heard:
-        """The transcript with Whisper's word confidence when the transcriber gives it (hear()), so Red
+        """The transcript with Whisper's word confidence when the transcriber gives it (hear()), so Milo
         can ask about a word it isn't sure of (red/unsure.py); plain text from one that doesn't."""
         transcriber = self.voice.transcriber
         context = self._context()
@@ -1045,7 +1048,7 @@ class VoiceApp:
         return Heard((transcriber.transcribe(audio, **extra) or "").strip())
 
     def _context(self) -> str:
-        """What Red said a moment ago, for Whisper to hear the answer in context (red/stt.py), or ""."""
+        """What Milo said a moment ago, for Whisper to hear the answer in context (red/stt.py), or ""."""
         if not getattr(self.settings, "hear_in_context", True) or not self._last_said:
             return ""
         if time.monotonic() - self._spoke_at > CONTEXT_SECONDS:
@@ -1095,10 +1098,10 @@ class VoiceApp:
     def _exchange(self, tool, *, follow_up: bool, prefix=None, conversation: bool = False, rejoin=None):
         """Listen once and answer. Returns (last reply, tool, whether to keep listening).
 
-        `prefix`: "Hey Red, open..." said in one breath. You're already talking, so no chime:
-        the recording carries on from it, and "Hey Red" is taken off the transcript.
+        `prefix`: "Hey Milo, open..." said in one breath. You're already talking, so no chime:
+        the recording carries on from it, and "Hey Milo" is taken off the transcript.
         `conversation`: conversation mode. No chime each turn (the rising one said it), no "I didn't hear
-        anything", and a sentence that isn't for Red is let go quietly.
+        anything", and a sentence that isn't for Milo is let go quietly.
         `rejoin`: audio of a whole thought whose first half was cut off (A2g). Answer it without
         recording again, and without another take-back watch: one rejoin at most.
         """
@@ -1140,7 +1143,7 @@ class VoiceApp:
             from .wakeword import strip_wake_phrase
             text = strip_wake_phrase(text, getattr(self.listener, "wake_personal", frozenset()))
             if not text:
-                # Only "Hey Red" after all: ask for the command the usual way.
+                # Only "Hey Milo" after all: ask for the command the usual way.
                 return self._exchange(tool, follow_up=follow_up)
         if self._called:
             self._settle_called(text)
@@ -1169,7 +1172,7 @@ class VoiceApp:
             self._say(reply)
             return reply, tool, True
         if settled:
-            for_red = True                         # the answer to "Did you say ...?" is for Red
+            for_red = True                         # the answer to "Did you say ...?" is for Milo
         settled = settled or bool(held)
         if asks_red(text, self._who()[0]):
             for_red = True
@@ -1177,7 +1180,7 @@ class VoiceApp:
         if follow_up or conversation:
             why = self._not_for_me(text, conversation)
             if why == "dictation" and for_red:
-                why = ""                           # "for me", "can you", "I said...": for Red after all
+                why = ""                           # "for me", "can you", "I said...": for Milo after all
             if why == "dictation":
                 # Only a guess: never drop it silently (plan.md 1, stage 2). Ask, and keep the sentence.
                 commands_log.info("%r -> for me? (sounds like dictation)", text)
@@ -1186,7 +1189,7 @@ class VoiceApp:
                 self._say(last)
                 return last, tool, True
             if why:
-                # Red's own echo, "Claude, ...", or dictation into the editor in front: let it go.
+                # Milo's own echo, "Claude, ...", or dictation into the editor in front: let it go.
                 commands_log.info("%r -> not for me (%s)", text, why)
                 if why != "echo":
                     events.emit("not_for_me", text=text, reason=why)
@@ -1237,7 +1240,7 @@ class VoiceApp:
             self._say(bye)
             conv.end("said")
             return bye, tool, False
-        # After every reply Red keeps listening for a follow-up (RED_FOLLOW_UP_SECONDS), even after an
+        # After every reply Milo keeps listening for a follow-up (RED_FOLLOW_UP_SECONDS), even after an
         # action, so a follow-up said right away is never lost (2026-11-14: 23 of 40 replies lost one).
         named = self.chat.take_name(text)          # "call me Ari" (red/memory.py)
         if named is not None:
@@ -1245,7 +1248,7 @@ class VoiceApp:
             self._say(named)
             return named, tool, True
         stopped = self._stop_own_song(text)
-        if stopped is not None:                    # "stop" after a song Red put on by itself
+        if stopped is not None:                    # "stop" after a song Milo put on by itself
             logging.getLogger("red.commands").info("%r -> stop the idle song", text)
             self._say(stopped)
             return stopped, tool, False
@@ -1286,7 +1289,7 @@ class VoiceApp:
             self._say(last)
             return last, tool, True
         if self._cut_off():
-            # You carried on talking while Red was thinking: nothing said or remembered yet.
+            # You carried on talking while Milo was thinking: nothing said or remembered yet.
             return self._rejoin(tool, follow_up=follow_up, prefix=prefix, conversation=conversation)
         if steps is not None and len(steps) > 1:
             return self._run_steps(text, steps, timer)
@@ -1359,7 +1362,7 @@ class VoiceApp:
         if advice:
             self._say(advice)                   # once a week at most (red/mic_level.py)
         if self._interrupted:
-            # Cut off by "Hey Red": listen for what you say next, right away.
+            # Cut off by "Hey Milo": listen for what you say next, right away.
             self._interrupted = False
             again = True
         return last, tool, again
@@ -1419,7 +1422,7 @@ class VoiceApp:
         return idle.stop_reply(text, lambda: self.executor.registry.get("stop_music").run())
 
     def _prime_chat(self) -> None:
-        """Red just woke: let the model read the chat prompt (and load, if it was unloaded)
+        """Milo just woke: let the model read the chat prompt (and load, if it was unloaded)
         while you talk, so the reply only has your words left to read. At most once a minute."""
         if not getattr(self.settings, "chat_first", False) or self.chat is None:
             return
@@ -1444,7 +1447,7 @@ class VoiceApp:
 
     def _finish_stream(self, stream: SpeechStream, last: str, question: str, timer) -> None:
         """The answer is (being) spoken already: add the follow-up question, then wait."""
-        self.out(f"Red: {last}")
+        self.out(f"Milo: {last}")
         for line in self.executor.last_details.splitlines():
             self.out(f"     {line}")
         if self.executor.last_status == "error" and not stream.cancelled:
@@ -1486,8 +1489,8 @@ class VoiceApp:
                 self._allow_interrupt(False)
 
     def _say(self, reply: str, details: str = "", meanwhile: Callable[[], object] | None = None) -> None:
-        """Show and speak `reply`. `meanwhile` (a tool's follow-through) runs while Red speaks."""
-        self.out(f"Red: {reply}")
+        """Show and speak `reply`. `meanwhile` (a tool's follow-through) runs while Milo speaks."""
+        self.out(f"Milo: {reply}")
         for line in details.splitlines():
             self.out(f"     {line}")
         self._state("speaking", f"{reply}\n{details}".strip())
@@ -1502,9 +1505,9 @@ class VoiceApp:
 
 
 class Timing:
-    """How long each step of one command took, for red.log (task: make Red faster).
+    """How long each step of one command took, for red.log (task: make Milo faster).
 
-    "After you stopped" counts from the end of your speech: the pause Red
+    "After you stopped" counts from the end of your speech: the pause Milo
     waited (and the pause check, if one ran) is taken off the recording time.
     """
 
@@ -1536,7 +1539,7 @@ class Timing:
         self._last = now
 
     def first_word(self, at: float | None = None) -> None:
-        """When Red started speaking (a streamed answer's first sentence, or the reply)."""
+        """When Milo started speaking (a streamed answer's first sentence, or the reply)."""
         at = self._clock() if at is None else at
         self.done_at["first word"] = at - self.speech_end
 
@@ -1568,7 +1571,7 @@ def talk_only(text: str, last_tool: str | None, settings: Settings) -> bool:
 
 
 def asks_back(reply: str) -> bool:
-    """True when Red's reply asks the user something, so Red should listen for the answer."""
+    """True when Milo's reply asks the user something, so Milo should listen for the answer."""
     return reply.rstrip().rstrip("\"'”’)").endswith("?")
 
 
@@ -1581,14 +1584,14 @@ def attach_reminders(on_due: Callable[[str], None]):
     try:
         scheduler = default_scheduler()
         scheduler.on_due = on_due
-    except Exception:  # noqa: BLE001 - reminders are optional; Red still works
+    except Exception:  # noqa: BLE001 - reminders are optional; Milo still works
         log.exception("Couldn't start reminders")
         return None
     return scheduler
 
 
 def _print_reminder(text: str) -> None:
-    print(f"\n  Red (reminder): {text}\n> ", end="", flush=True)
+    print(f"\n  Milo (reminder): {text}\n> ", end="", flush=True)
 
 
 def _keep_alive_is_zero(keep_alive: str) -> bool:
@@ -1597,7 +1600,7 @@ def _keep_alive_is_zero(keep_alive: str) -> bool:
 
 
 RESUME_CHECK_SECONDS = 15.0
-PRIME_EVERY_SECONDS = 60.0          # the chat prompt is read ahead when Red wakes, at most this often
+PRIME_EVERY_SECONDS = 60.0          # the chat prompt is read ahead when Milo wakes, at most this often
 CACHE_CHECK_SECONDS = 3.0           # how often the one call's cache is checked between turns
 
 
@@ -1607,11 +1610,11 @@ def keep_model_warm(llm, stop: threading.Event, every: float = KEEP_WARM_SECONDS
     """Load the model now, then keep it loaded until `stop` is set.
 
     `prime`, if given, runs once after the first load: routing a throwaway
-    command makes the model read Red's long tool list now, so the first real
+    command makes the model read Milo's long tool list now, so the first real
     command doesn't pay for it. `wanted()` False (red/light.py gave the model's
     memory back) skips the ping until it's True again. Returns the background
     thread, or None when the client can't do this (your own OpenAI-compatible
-    server manages its own models). If Red crashes, Ollama still unloads the
+    server manages its own models). If Milo crashes, Ollama still unloads the
     model after keep_alive.
     """
     warm = getattr(llm, "warm", None)
@@ -1627,7 +1630,7 @@ def keep_model_warm(llm, stop: threading.Event, every: float = KEEP_WARM_SECONDS
                 if not primed:
                     primed = True
                     prime()
-                    log.info("Startup: the model is loaded and warm, %.1f s after Red started",
+                    log.info("Startup: the model is loaded and warm, %.1f s after Milo started",
                              since_start())
             except Exception as e:  # noqa: BLE001 - a slow first command is the only cost
                 log.warning("Couldn't load the model ahead of time: %s", e)
@@ -1648,13 +1651,13 @@ def keep_model_warm(llm, stop: threading.Event, every: float = KEEP_WARM_SECONDS
 
 
 def _model_hold(settings: Settings, llm, light):
-    """The unload rules (red/light.py ModelHold) for Red's own Ollama, ticked on `light`'s thread."""
+    """The unload rules (red/light.py ModelHold) for Perch's own Ollama, ticked on `light`'s thread."""
     if light is None or not hasattr(llm, "unload"):
         return None
     try:
         from .light import make_hold
         hold = make_hold(settings, llm, getattr(light, "runner_trim", None))
-    except Exception:  # noqa: BLE001 - Red still works; the model just stays loaded
+    except Exception:  # noqa: BLE001 - Milo still works; the model just stays loaded
         log.exception("Couldn't set up the unload rules")
         return None
     light.hold = hold
@@ -1711,7 +1714,7 @@ class SpeechLoad:
         start = time.perf_counter()
         try:
             transcriber.upgrade_to(target)
-            log.info("Whisper %s is loaded and hears from now on (%.1f s to load, %.1f s after Red started)",
+            log.info("Whisper %s is loaded and hears from now on (%.1f s to load, %.1f s after Milo started)",
                      target, time.perf_counter() - start, since_start())
         except BaseException:  # noqa: BLE001 - the stand-in keeps hearing
             log.exception("Couldn't load Whisper %s; the stand-in keeps hearing", target)
@@ -1735,7 +1738,7 @@ def _voice_mode(settings: Settings, router: Router, registry, light=None,
     try:
         voice = speech.result()
         log.info("Startup: speech models loaded (Whisper %.1f s, voice %.1f s, side by side, with Ollama), "
-                 "%.1f s after Red started", speech.times.get("whisper", 0.0), speech.times.get("voice", 0.0),
+                 "%.1f s after Milo started", speech.times.get("whisper", 0.0), speech.times.get("voice", 0.0),
                  since_start())
     except ImportError as e:
         print(f"error: {VOICE_HELP} ({e})", file=sys.stderr)
@@ -1780,7 +1783,7 @@ def _voice_mode(settings: Settings, router: Router, registry, light=None,
 
         def let_go() -> None:            # before Windows shuts down (red/power.py, A2h)
             app.let_go()
-            stop.set()                   # the worker returns, the window closes, Red quits on purpose
+            stop.set()                   # the worker returns, the window closes, Milo quits on purpose
         power.let_go = let_go
         app.run(stop)
 
@@ -1792,7 +1795,7 @@ def _voice_mode(settings: Settings, router: Router, registry, light=None,
     finally:
         power.let_go = None
     if code in (0, 130):
-        # "Quit Red" or Ctrl+C: on purpose, so the watchdog must not take it for a crash.
+        # "Quit Milo" or Ctrl+C: on purpose, so the watchdog must not take it for a crash.
         from .background import release_pid
         try:
             release_pid(settings.home)
@@ -1840,7 +1843,7 @@ def _setup_model(settings: Settings, detect: Callable | None = None) -> Settings
     """Pick a starting model for this PC's GPU and RAM (red.hardware).
 
     A new RED_HOME\\config\\.env gets it written in. An existing .env is
-    never changed: Red only says what it would pick.
+    never changed: Milo only says what it would pick.
     """
     from .hardware import detect as detect_hardware
     from .llm import MODELS
@@ -1879,14 +1882,14 @@ def _setup_voice(settings: Settings) -> int:
         except Exception as e:  # noqa: BLE001 - e.g. a name this version doesn't know yet
             log.warning("Wake word %r unavailable: %s", settings.wakeword, e)
             print(f"The wake word \"{pretty_wakeword(settings.wakeword)}\" isn't available yet, "
-                  "so Red will use the hotkey. Details are in red.log.")
+                  "so Milo will use the hotkey. Details are in red.log.")
     print("Voice models are downloaded and verified.")
     return 0
 
 
 def _setup_web_search(settings: Settings) -> None:
-    """Install Red's own SearXNG, so look_up can check web pages. Optional: a
-    failure is reported and Red works without it (Wikipedia only)."""
+    """Install Perch's own SearXNG, so look_up can check web pages. Optional: a
+    failure is reported and Milo works without it (Wikipedia only)."""
     if not settings.web_search:
         print("Web search is off (RED_WEB_SEARCH=off), so SearXNG isn't installed.")
         return
@@ -1898,13 +1901,13 @@ def _setup_web_search(settings: Settings) -> None:
         install(settings)
     except (DownloadError, SearxngError, CalledProcessError, OSError) as e:
         log.warning("SearXNG install failed: %s", e)
-        print(f"Web search couldn't be installed ({e}). Red works without it, answering from "
+        print(f"Web search couldn't be installed ({e}). Milo works without it, answering from "
               "Wikipedia. Run python -m red setup again to retry.")
 
 
 def _google_command(cmd: str, settings: Settings) -> int:
     from .google_auth import GoogleError, login, logout
-    restart = "Restart Red to use it: python -m red stop, then python -m red background."
+    restart = "Restart Milo to use it: python -m red stop, then python -m red background."
     try:
         if cmd == "google-login":
             path = login(settings.home)
@@ -1912,7 +1915,7 @@ def _google_command(cmd: str, settings: Settings) -> int:
         elif logout(settings.home):
             print(f"Signed out of Google, and the token is deleted. {restart}")
         else:
-            print("Red wasn't signed in to Google.")
+            print("Milo wasn't signed in to Google.")
     except GoogleError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
@@ -1932,13 +1935,13 @@ def _check_allowlist(settings: Settings) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     given = sys.argv[1:] if argv is None else list(argv)
-    if given[:1] == ["score"]:                 # the Red Score has options of its own (red/score.py)
+    if given[:1] == ["score"]:                 # the Perch Score has options of its own (red/score.py)
         from .score import main as score_main
         return score_main(given[1:])
     if given[:1] == ["bench"]:                 # the tier benchmark has options of its own (red/bench.py)
         from .bench import main as bench_main
         return bench_main(given[1:])
-    if given[:1] == ["footprint"]:             # what Red uses of the PC (red/footprint.py)
+    if given[:1] == ["footprint"]:             # what Milo uses of the PC (red/footprint.py)
         from .footprint import main as footprint_main
         return footprint_main(given[1:])
     parser = argparse.ArgumentParser(prog="red")
@@ -1950,27 +1953,27 @@ def main(argv: list[str] | None = None) -> int:
                       help="type commands and only show the tool call for each, never run it")
     sub = parser.add_subparsers(dest="cmd")
     sub.add_parser("setup", help="download the LLM backend, the model and the voice models")
-    sub.add_parser("doctor", help="check that everything Red needs is in place")
-    sub.add_parser("mcp", help="an MCP server over stdio, for another app to use Red's tools (JSON-RPC on stdin/stdout)")
+    sub.add_parser("doctor", help="check that everything Milo needs is in place")
+    sub.add_parser("mcp", help="an MCP server over stdio, for another app to use Milo's tools (JSON-RPC on stdin/stdout)")
     sub.add_parser("app", help="open the setup and settings window")
     p_wake = sub.add_parser("wake-test", help="see what the wake word hears from your microphone")
     wake_mode = p_wake.add_mutually_exclusive_group()
     wake_mode.add_argument("--record", action="store_true",
-                           help="record your own \"Hey Red\" takes and normal talk (about 5 minutes)")
+                           help="record your own \"Hey Milo\" takes and normal talk (about 5 minutes)")
     wake_mode.add_argument("--replay", action="store_true",
                            help="score the wake word on those recordings, offline")
     wake_mode.add_argument("--learn", action="store_true",
-                           help="learn how Whisper hears your \"Hey Red\" from those recordings")
-    sub.add_parser("voice-setup", help="say \"Hey Red\" a few times so Red learns your voice")
-    sub.add_parser("google-login", help="optional: let Red use your Gmail, Calendar and Contacts")
-    sub.add_parser("google-logout", help="sign Red out of Google")
-    for name, text in (("background", "run Red with no window"),
-                       ("hotkey", "watch for Ctrl+Alt+R and start Red when it isn't running"),
-                       ("stop", "stop the hidden Red"), ("status", "is the hidden Red running?")):
+                           help="learn how Whisper hears your \"Hey Milo\" from those recordings")
+    sub.add_parser("voice-setup", help="say \"Hey Milo\" a few times so Milo learns your voice")
+    sub.add_parser("google-login", help="optional: let Milo use your Gmail, Calendar and Contacts")
+    sub.add_parser("google-logout", help="sign Milo out of Google")
+    for name, text in (("background", "run Milo with no window"),
+                       ("hotkey", "watch for Ctrl+Alt+R and start Milo when it isn't running"),
+                       ("stop", "stop the hidden Milo"), ("status", "is the hidden Milo running?")):
         sub.add_parser(name, help=text)
     p_plugins = sub.add_parser("plugins", help="list plugins, or turn one on or off")
     p_plugins.add_argument("action", nargs="*", metavar="list | on NAME | off NAME")
-    p_startup = sub.add_parser("startup", help="start Red when you sign in: on, off, or show")
+    p_startup = sub.add_parser("startup", help="start Milo when you sign in: on, off, or show")
     p_startup.add_argument("action", nargs="?", choices=("on", "off"))
     p_nightly = sub.add_parser("nightly", help="the nightly self-test: on, off, run, or show",
                                add_help=False)
@@ -1979,9 +1982,9 @@ def main(argv: list[str] | None = None) -> int:
     p_route.add_argument("text", nargs="+")
     p_run = sub.add_parser("run", help="run one typed command")
     p_run.add_argument("text", nargs="+")
-    sub.add_parser("score", help="the Red Score: replay the real sentences and measure (--offline, --big, --persona)")
-    sub.add_parser("bench", help="how fast this PC is, and Red's tier (--hide-gpu, --apply, --lite-run)")
-    sub.add_parser("footprint", help="what Red uses of the PC now: RAM, committed memory, VRAM, CPU (--json)")
+    sub.add_parser("score", help="the Perch Score: replay the real sentences and measure (--offline, --big, --persona)")
+    sub.add_parser("bench", help="how fast this PC is, and Milo's tier (--hide-gpu, --apply, --lite-run)")
+    sub.add_parser("footprint", help="what Milo uses of the PC now: RAM, committed memory, VRAM, CPU (--json)")
     args = parser.parse_args(argv)
     if args.home:
         os.environ["RED_HOME"] = args.home   # this process only
@@ -2041,7 +2044,7 @@ def main(argv: list[str] | None = None) -> int:
     except LLMError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
-    server = keep_ollama_alive(settings, llm, server)   # a stuck Ollama of Red's own starts again
+    server = keep_ollama_alive(settings, llm, server)   # a stuck Ollama of Milo's own starts again
     web = light_watch = None
     if args.cmd is None and not args.dry_run:
         # Light on the PC (red/light.py): the runner's copy of the model file goes back after a load.
@@ -2049,8 +2052,8 @@ def main(argv: list[str] | None = None) -> int:
         if isinstance(server, OllamaKeeper):
             from .light import watch as light_on_the_pc
             light_watch = light_on_the_pc(server)
-        # Voice, background and typed mode: Red's own SearXNG, started in the
-        # background so it never slows Red's start (red/searxng.py).
+        # Voice, background and typed mode: Perch's own SearXNG, started in the
+        # background so it never slows Milo's start (red/searxng.py).
         from .searxng import WebSearch
         web = WebSearch(settings)
         web.begin()
@@ -2073,14 +2076,14 @@ def main(argv: list[str] | None = None) -> int:
             (_show if args.dry_run else lambda r, c: _run(r, executor, c))(router, " ".join(args.text))
             return 0
         if args.dry_run:
-            _typed_loop(lambda c: _show(router, c), "Red (dry run). Type a command, or 'quit'.")
+            _typed_loop(lambda c: _show(router, c), "Milo (dry run). Type a command, or 'quit'.")
             return 0
         if args.typed:
             reminders = attach_reminders(_print_reminder)
             chat = make_chat(router.llm, settings)
             bind_conversation(registry, chat)
             try:
-                _typed_loop(lambda c: _run(router, executor, c, chat), "Red. Type a command, or 'quit'.")
+                _typed_loop(lambda c: _run(router, executor, c, chat), "Milo. Type a command, or 'quit'.")
             finally:
                 if reminders is not None and reminders.on_due is _print_reminder:
                     reminders.on_due = None

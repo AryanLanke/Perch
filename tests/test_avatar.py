@@ -56,7 +56,7 @@ def test_load_sprites(tmp_path):
     assert sprites.px_per_metre == 300
     assert sprites.sizes == {"peek": (100, 80), "cornerR": (70, 90), "cornerL": (70, 90), "top": (100, 80),
                              "topL": (70, 90), "topR": (70, 90), "body": (80, 200)}
-    assert (sprites.name, sprites.voice) == ("Red", None)       # Red speaks with RED_VOICE
+    assert (sprites.name, sprites.voice) == ("Milo", None)       # Milo speaks with RED_VOICE
     assert sprites.frames["body_drop"].set == "body"
     assert sprites.frames["peek_idle"].marks["head"] == [50, 30]
 
@@ -69,7 +69,7 @@ def test_any_installed_model_is_a_companion(tmp_path):
     meta.update(name="Bruno", voice="am_fenrir")
     (bruno / "frames.json").write_text(json.dumps(meta))
     (models / "companion" / "empty").mkdir()
-    assert avatar.available_companions(models) == {"bruno": "Bruno", "red": "Red"}
+    assert avatar.available_companions(models) == {"bruno": "Bruno", "red": "Milo"}
     assert load_sprites(bruno).voice == "am_fenrir"
     assert avatar.available_companions(tmp_path / "nothing") == {}
 
@@ -456,7 +456,7 @@ def test_what_the_user_said_shows_grey_and_stays_while_red_thinks(window):
     w._apply("speaking", "Earlier reply.")
     w._on_said("Earlier reply.")
     w._apply("thinking", "")
-    assert w.bubble_until <= window.clock.t                        # Red's old words are gone
+    assert w.bubble_until <= window.clock.t                        # Milo's old words are gone
     w._on_heard("what's   up with you")
     assert w.heard_text == "what's up with you"
     assert w.bubble_text == "" and w.heard_until == float("inf")
@@ -498,7 +498,7 @@ def test_the_next_reply_starts_fresh(window):
 
 
 def test_events_reach_the_window_through_queued_signals(app, window):
-    """red.events handlers run on Red's voice thread: the bubble gets them on the Qt thread."""
+    """red.events handlers run on Milo's voice thread: the bubble gets them on the Qt thread."""
     import threading
     from red import events
     seen = []
@@ -753,7 +753,7 @@ def test_the_zip_squashes_and_moves_with_the_picture(window, side):
 def test_the_zip_has_the_companions_accent_and_hides_where_the_mouth_is_covered(window):
     from red.avatar import mouth_offset
     w = window.window
-    assert w.sprites.accent == "#e5484d"                      # Red's colour
+    assert w.sprites.accent == "#e5484d"                      # Milo's colour
     assert mouth_offset("peek", "peek_idle") == (-0.003, 0.021)
     assert mouth_offset("cornerR", "cornerR_idle") == (-0.055, 0.005)   # the mark is behind the ear
     assert mouth_offset("cornerL", "cornerL_idle") == (0.063, 0.004)
@@ -787,7 +787,7 @@ def test_a_companion_can_bring_its_own_accent(tmp_path):
     meta.update(name="Bruno", accent="#33aa55")
     (folder / "frames.json").write_text(json.dumps(meta))
     assert load_sprites(folder).accent == "#33aa55"
-    assert load_sprites(make_sprites(tmp_path / "zed")).accent == avatar.DEFAULT_ACCENT   # unknown id: Red's
+    assert load_sprites(make_sprites(tmp_path / "zed")).accent == avatar.DEFAULT_ACCENT   # unknown id: Milo's
     assert load_sprites(make_sprites(tmp_path / "asha")).accent == avatar.COMPANIONS["asha"]["accent"]
     assert len({c["accent"] for c in avatar.COMPANIONS.values()}) == len(avatar.COMPANIONS)   # each its own
 
@@ -1042,7 +1042,7 @@ def test_a_click_its_name_the_hotkey_or_a_note_bring_it_back(window):
     w.release(QPointF(5, 5))
     assert not w.tucked and clicked == []                        # the click brought it back, nothing else
     w.tuck_away()
-    w._apply("listening", "")                                    # "Hey Red" / its name: the wake check
+    w._apply("listening", "")                                    # "Hey Milo" / its name: the wake check
     assert not w.tucked and "slide_in" in w.anims
     w.tuck_away()
     w.summon()                                                   # the summon hotkey
@@ -1488,7 +1488,7 @@ def test_the_menu_has_everything_a_desktop_pet_has(window, tmp_path):
     menu = w.build_menu()
     assert menu_labels(menu) == ["Talk to me", "Talk", "Open chat", "Set a reminder…", "Add a task…", "To-do list…",
                                  "Play music", "Move", "Switch companion", "Size", "Sleep", "Quiet mode",
-                                 "Microphone off", "Settings…", "Tuck away", "Hide", "Quit Red"]
+                                 "Microphone off", "Settings…", "Tuck away", "Hide", "Quit Perch"]
     assert all(a.isEnabled() for a in menu.actions() if not a.isSeparator())
     size = next(a for a in menu.actions() if a.text() == "Size").menu()
     assert {a.text(): a.isChecked() for a in size.actions()} == {"Small": False, "Medium": True, "Large": False}
@@ -1692,7 +1692,7 @@ def test_the_right_click_menu_is_tiles_with_every_action_of_the_old_menu(app, wi
     assert list(card.tiles) == top
     assert top == ["Talk to me", "Talk", "Open chat", "Set a reminder…", "Add a task…", "To-do list…", "Play music",
                    "Move", "Switch companion", "Size", "Sleep", "Quiet mode", "Microphone off", "Settings…",
-                   "Tuck away", "Hide", "Quit Red"]
+                   "Tuck away", "Hide", "Quit Perch"]
     for name, tile in card.tiles.items():
         assert tile.accessibleName() == name
     choices = {f"{a.text()}: {c.text()}" for a in model.actions() if a.menu() for c in a.menu().actions()}
@@ -1845,7 +1845,7 @@ def _sprite_rows(w):
 
 
 def test_called_while_hidden_it_slides_out_from_its_edge_and_waves(window):
-    """B4: "Hey Red" with the companion hidden. The listening state comes; it's on screen at once
+    """B4: "Hey Milo" with the companion hidden. The listening state comes; it's on screen at once
     and all the way out in SLIDE_IN_SECONDS (<= 1 s), waving."""
     from red.avatar import window as win
     w = window.window
@@ -1890,7 +1890,7 @@ def test_an_already_visible_companion_doesnt_slide_again(window):
 
 
 def test_naming_another_companion_hands_over_with_a_slide(window, tmp_path):
-    """"Hey Remy" while Red is on screen: Red waves and slides off, then Remy slides in waving."""
+    """"Hey Remy" while Milo is on screen: Milo waves and slides off, then Remy slides in waving."""
     from red.avatar import window as win
     make_sprites(tmp_path / "models" / "companion" / "remy")
     make_sprites(tmp_path / "models" / "companion" / "asha")
@@ -1952,7 +1952,7 @@ def test_the_summon_hotkey_setting(tmp_path, monkeypatch):
     assert load_settings(tmp_path).summon_hotkey is None
 
 
-# --- following the Red app's changes -----------------------------------------------------------------
+# --- following the Perch app's changes -----------------------------------------------------------------
 
 def test_the_window_follows_size_place_and_companion_written_by_the_app(app, window, tmp_path):
     import os

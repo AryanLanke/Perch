@@ -1,4 +1,4 @@
-"""A2h step 1: let go of the GPU and Red's servers before Windows shuts down. Fake runner only: never a
+"""A2h step 1: let go of the GPU and Milo's servers before Windows shuts down. Fake runner only: never a
 real shutdown."""
 
 import threading

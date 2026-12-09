@@ -1,15 +1,15 @@
-"""Red's own voice kept out of the wake check while it talks (A2e2, plan.md A2e step 5).
+"""Milo's own voice kept out of the wake check while it talks (A2e2, plan.md A2e step 5).
 
-While Red speaks, the wake word still listens, so "Hey Red" can cut in. But the microphone also hears
-Red's own reply through the speakers (red.log, 2026-11-15: the wake check transcribed Asha's lines,
+While Milo speaks, the wake word still listens, so "Hey Milo" can cut in. But the microphone also hears
+Milo's own reply through the speakers (red.log, 2026-11-15: the wake check transcribed Asha's lines,
 "songwriters feel so close to the", at peak 0.05-0.07, as loud as the user). Each of those clips cost a
-Whisper run, and a companion's name in a reply could make Red interrupt itself.
+Whisper run, and a companion's name in a reply could make Milo interrupt itself.
 
 `PlaybackTap` wraps the speaker's player (like the companion's mouth meter) and keeps the loudness of
 everything played, 32 ms at a time, with the time it played. `EchoCheck` compares a wake clip's
 loudness with what was playing then, at the best delay (the sound card and the room, 0-400 ms): when
-the microphone only follows Red's voice (the shapes match, and little is left once Red's part is taken
-out), the clip is Red's own voice and never goes to Whisper. A user talking over Red adds sound Red's
+the microphone only follows Milo's voice (the shapes match, and little is left once Milo's part is taken
+out), the clip is Milo's own voice and never goes to Whisper. A user talking over Milo adds sound Milo's
 playback can't explain, so it still gets through. The text check after Whisper (red/conversation.py
 is_echo) stays for anything that gets past this.
 """
@@ -34,17 +34,17 @@ MAX_DELAY_SECONDS = 0.4       # the sound card's output and input buffers, and t
 EARLY_SECONDS = 0.1           # ... and the clock's jitter the other way (the mic read a frame late)
 LAG_STEP = 0.008              # one 32 ms step off the true delay already loses a third of the match
 LOUD = 0.3                    # the clip's loud moments: above this share of its loudest
-QUIET = 0.1                   # Red counts as sounding above this share of its loudest in the clip
+QUIET = 0.1                   # Milo counts as sounding above this share of its loudest in the clip
 # Tuned in software with scripts/echo_check.py (Kokoro through a simulated room, the user's own "Hey
-# Red" takes over it); every decision is logged so the user's real echo can retune them.
-MATCH = 0.9                   # the clip's loudness follows Red's this closely (correlation) ...
-LEFT_OVER = 0.06              # ... and at most this share of its energy is more than Red's echo
-PLAYING_SHARE = 0.9           # Red was sounding in at least this share of the clip's loud moments
-# The echo itself is learned from clips that are surely only Red: its delay and its gain (how loud Red's
+# Milo" takes over it); every decision is logged so the user's real echo can retune them.
+MATCH = 0.9                   # the clip's loudness follows Milo's this closely (correlation) ...
+LEFT_OVER = 0.06              # ... and at most this share of its energy is more than Milo's echo
+PLAYING_SHARE = 0.9           # Milo was sounding in at least this share of the clip's loud moments
+# The echo itself is learned from clips that are surely only Milo: its delay and its gain (how loud Milo's
 # voice comes back: the speaker's volume and the room) stay put on one PC. A clip fitted on its own can
-# fold a user who talks over Red into Red's gain (match 0.86, left over 0.06 on a real "Hey Red");
-# against the learned gain, their voice is sound Red's playback doesn't explain.
-SURE_MATCH, SURE_LEFT_OVER, SURE_PLAYING = 0.9, 0.05, 0.9    # surely only Red: learned from, and
+# fold a user who talks over Milo into Milo's gain (match 0.86, left over 0.06 on a real "Hey Milo");
+# against the learned gain, their voice is sound Milo's playback doesn't explain.
+SURE_MATCH, SURE_LEFT_OVER, SURE_PLAYING = 0.9, 0.05, 0.9    # surely only Milo: learned from, and
 LEARN_FROM = 3                # until this many, the only clips skipped
 LEARNED = 20                  # the last this many are kept (the volume changes)
 DELAY_WINDOW = 0.048          # once learned, the delay is searched this close to it
@@ -61,7 +61,7 @@ def envelope(audio: np.ndarray, samplerate: int, step: float = STEP_SECONDS) -> 
 
 
 class PlaybackTap:
-    """Wraps Red's audio player (red/tts.Player): plays as before, and remembers what was played when."""
+    """Wraps Milo's audio player (red/tts.Player): plays as before, and remembers what was played when."""
 
     def __init__(self, inner, clock: Callable[[], float] = time.monotonic):
         self.inner = inner
@@ -130,13 +130,13 @@ def tap_speaker(speaker, clock: Callable[[], float] = time.monotonic) -> Playbac
 @dataclass(frozen=True)
 class Verdict:
     own: bool
-    match: float          # correlation of the clip's loudness with Red's, at the best delay
-    left_over: float      # share of the clip's energy Red's voice doesn't explain
-    playing: float        # share of the clip's loud moments in which Red was sounding
+    match: float          # correlation of the clip's loudness with Milo's, at the best delay
+    left_over: float      # share of the clip's energy Milo's voice doesn't explain
+    playing: float        # share of the clip's loud moments in which Milo was sounding
     delay: float          # seconds
 
     def __str__(self) -> str:
-        return (f"match {self.match:.2f}, left over {self.left_over:.2f}, Red playing {self.playing:.0%}, "
+        return (f"match {self.match:.2f}, left over {self.left_over:.2f}, Milo playing {self.playing:.0%}, "
                 f"delay {self.delay * 1000:.0f} ms")
 
 
@@ -144,7 +144,7 @@ NOT_PLAYING = Verdict(False, 0.0, 1.0, 0.0, 0.0)
 
 
 class EchoCheck:
-    """Is a wake clip only Red's own voice? `check(chunks, end)`: the clip's 512-sample chunks and when the
+    """Is a wake clip only Milo's own voice? `check(chunks, end)`: the clip's 512-sample chunks and when the
     last one arrived, on the tap's clock (calling the check itself uses now)."""
 
     def __init__(self, tap: PlaybackTap, *, match: float = MATCH, left_over: float = LEFT_OVER,
@@ -156,7 +156,7 @@ class EchoCheck:
 
     @property
     def learned(self) -> tuple[float, float] | None:
-        """(delay s, gain) of Red's echo on this PC, once LEARN_FROM sure clips were heard."""
+        """(delay s, gain) of Milo's echo on this PC, once LEARN_FROM sure clips were heard."""
         if len(self._delays) < LEARN_FROM:
             return None
         return float(np.median(self._delays)), float(np.median(self._gains))
@@ -199,7 +199,7 @@ class EchoCheck:
         if learned is None:
             verdict = dataclasses.replace(best, own=sure, left_over=fitted)
         else:
-            # Against the learned gain, or the clip's own when Red came back quieter (the volume went
+            # Against the learned gain, or the clip's own when Milo came back quieter (the volume went
             # down: the learned one would hide a voice). Louder (volume up) only skips less until relearned.
             left = left_over(min(learned[1], best_gain) if best_gain > 0 else learned[1])
             own = best.match >= self.match and left <= self.left_over and best.playing >= self.playing_share

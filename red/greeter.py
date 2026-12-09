@@ -1,17 +1,17 @@
 """Hello, not briefings (plan.md A3).
 
-Red says hello like a friend at the desk would: at the start of your day (when
-Red starts, or when you're back at the PC on a new day) and when you're back
+Milo says hello like a friend at the desk would: at the start of your day (when
+Milo starts, or when you're back at the PC on a new day) and when you're back
 after 30 minutes or more away, with your name: "Morning, Aryan!", "Hey Aryan,
-you're back." Lines vary and don't repeat what Red said the day before.
+you're back." Lines vary and don't repeat what Milo said the day before.
 
 It never mentions meetings, mail, to-dos or news; those are only for when you
 ask. And it keeps quiet while a full-screen app, a game or a presentation is
-up, while another app is using the microphone (a call), and while Red is busy
+up, while another app is using the microphone (a call), and while Milo is busy
 with a command.
 
 Chattiness (RED_CHATTINESS):
-- quiet: Red only answers.
+- quiet: Milo only answers.
 - friendly (default): the greetings above.
 - chatty (and companion, which also lets a companion with music play a song of its own, red/idle.py): greetings, plus a one-liner at most once an hour when there's
   something worth saying ("It's 2 AM, you're still at it?").
@@ -134,7 +134,7 @@ _MIC_KEY = r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\C
 
 
 def _own_exes() -> set[str]:
-    """Red's own python.exe paths, as Windows writes them in the consent store ('#' for '\\')."""
+    """Milo's own python.exe paths, as Windows writes them in the consent store ('#' for '\\')."""
     names = set()
     for exe in {sys.executable, getattr(sys, "_base_executable", "")}:
         if not exe:
@@ -200,7 +200,7 @@ def do_not_disturb() -> bool:
 class Greeter:
     """Decides when to say hello. `tick()` once every few seconds; `start()` runs it on a thread.
 
-    `say(text)` speaks and returns False when Red was busy (nothing is queued:
+    `say(text)` speaks and returns False when Milo was busy (nothing is queued:
     a greeting late is worse than none).
     """
 
@@ -257,7 +257,7 @@ class Greeter:
         text = with_name(template, name, **values)
         try:
             spoken = self._say(text)
-        except Exception:  # noqa: BLE001 - a greeting must never break Red
+        except Exception:  # noqa: BLE001 - a greeting must never break Milo
             log.exception("Couldn't say hello")
             return None
         if not spoken:
@@ -321,7 +321,7 @@ class Greeter:
         while not self._stop.is_set():
             try:
                 self.tick()
-            except Exception:  # noqa: BLE001 - never stop Red over a hello
+            except Exception:  # noqa: BLE001 - never stop Milo over a hello
                 log.exception("Greeter failed")
             self._stop.wait(POLL)
 
@@ -343,6 +343,6 @@ def attach_greeter(app) -> Greeter | None:
                           chattiness=getattr(settings, "chattiness", DEFAULT_CHATTINESS))
         greeter.start()
         return greeter
-    except Exception:  # noqa: BLE001 - Red works fine without hellos
+    except Exception:  # noqa: BLE001 - Milo works fine without hellos
         log.exception("Couldn't start the greeter")
         return None

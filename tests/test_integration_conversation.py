@@ -43,7 +43,7 @@ def test_screen_questions(router, said):
 
 
 def test_the_shutdown_question_routes_to_shutdown(router):
-    # Red then asks once, "Shut down in 3 hours (at ...)?", because shutdown is risky.
+    # Milo then asks once, "Shut down in 3 hours (at ...)?", because shutdown is risky.
     route = router.route("Can you help me with turning off my laptop after 3 hours?")
     assert (route.tool, route.args) == ("shutdown", {"minutes": 180})
     assert route.destructive
@@ -52,7 +52,7 @@ def test_the_shutdown_question_routes_to_shutdown(router):
 # --- the conversation as context (plan.md task 6) ----------------------------------
 
 PUNISHER_TALK = ("User: Do you know Punisher web series?\n"
-                 "Red: Yes, it's the Marvel Netflix series about Frank Castle, the Punisher.")
+                 "Milo: Yes, it's the Marvel Netflix series about Frank Castle, the Punisher.")
 
 
 @pytest.mark.parametrize("said", [

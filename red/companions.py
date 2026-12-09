@@ -1,8 +1,8 @@
-"""Companion packs: who Red is, and who else can be there instead (plan.md 0.2).
+"""Companion packs: who Milo is, and who else can be there instead (plan.md 0.2).
 
 A companion is data, not code: a folder `companions/<id>/` with `companion.toml` (name, wake
 names, voice, look, humour, chattiness, temper, likes, idle switches) and `persona.md` (who they
-are, how they talk, example exchanges). Red ships five (red, remy, asha, bruno, winston).
+are, how they talk, example exchanges). Milo ships five (red, remy, asha, bruno, winston).
 
 The user's edits live in `RED_HOME\\companions\\<id>\\` and win **field by field**: a
 `companion.toml` there that only says `humour = "cheeky"` changes only that (and `[voice]` or
@@ -10,7 +10,7 @@ The user's edits live in `RED_HOME\\companions\\<id>\\` and win **field by field
 id there is a companion of its own.
 
 The active companion is `RED_COMPANION`, else the `"companion"` key of `RED_HOME\\cache\\companion.json`
-(the avatar writes it too), else Red. `set_active()` saves the choice and emits the
+(the avatar writes it too), else Milo. `set_active()` saves the choice and emits the
 `companion(id)` event; chat, the voice (red/tts) and the avatar follow it.
 """
 
@@ -302,7 +302,7 @@ def state_path(home: Path | str | None = None) -> Path:
 
 
 def active_id(home: Path | str | None = None, environ=None) -> str:
-    """RED_COMPANION, else the saved choice (RED_HOME\\cache\\companion.json), else Red."""
+    """RED_COMPANION, else the saved choice (RED_HOME\\cache\\companion.json), else Milo."""
     env = (environ if environ is not None else os.environ).get("RED_COMPANION", "").strip().lower()
     if env and ID_PATTERN.fullmatch(env):
         return env
@@ -386,8 +386,8 @@ def _distance(a: str, b: str) -> int:
 
 
 def name_similarity(heard: str, name: str) -> float:
-    """How alike `heard` and `name` sound, 0..1. Names of three letters or fewer ('Red') only
-    match exactly: 'Fred' or 'bed' must never wake Red. The first sound must agree too (any
+    """How alike `heard` and `name` sound, 0..1. Names of three letters or fewer ('Milo') only
+    match exactly: 'Fred' or 'bed' must never wake Milo. The first sound must agree too (any
     vowel with any vowel: 'Usha' for 'Asha')."""
     a, b = sound_key(heard), sound_key(name)
     if not a or not b:
@@ -461,13 +461,13 @@ _LOOSE_VERBS = re.compile(r"^(?:go|get|put on|be)\b")
 
 def switch_target(said: str, home: Path | str | None = None, shipped: Path | None = None) -> str | None:
     """The companion id when `said` asks to switch to one ("switch to Remy", "let me talk to Asha",
-    "bring Remy back", "go back to Red"), else None. The name is matched by sound (`match_name`:
+    "bring Remy back", "go back to Milo"), else None. The name is matched by sound (`match_name`:
     "switch to Rennel" is Remy), so only companions that exist count: "talk to my mom" or
     "switch to dark mode" are never taken for it."""
     text = " ".join(said.lower().replace(",", " ").split())
     m = _SWITCH.match(text)
     if not m:
-        # "Remy, switch to Red" in a follow-up or conversation turn: nothing took the caller's name off
+        # "Remy, switch to Milo" in a follow-up or conversation turn: nothing took the caller's name off
         # (the wake does that only for a wake), so look past a companion's name said first (A-4).
         first, _, rest = text.partition(" ")
         if rest and match_name(first, home, shipped, fuzzy=False) is not None:
