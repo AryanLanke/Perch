@@ -62,7 +62,7 @@ The full v1 plan (the 10 days, every finished part with its numbers, the design 
 - [ ] **W6** companion roster, personality specs and the silent noisy one; **W7** instant voice cues, dictation, hands; **W8** MCP (server step 1 exists in `red/mcp_server.py`; the client half is open); **W10** UI actions by control name; **W12** routines and agent mode.
 
 **Body, app and shipping (track B):**
-- [ ] **W5** the Nixi-style UI (steps 1-4 built, waiting for the user's approval; then the rest).
+- [ ] **W5** the clean-UI UI (steps 1-4 built, waiting for the user's approval; then the rest).
 - [ ] **B5** climbing, knock and handling frames for all three; **B6** climbing paths (start from branch `night2/motion-wip`), knocking, habits played by the window; **B7** handling reactions, quiet life, tray update check and "Free memory now".
 - [ ] **W9** now-playing and the music bar; **W11** habits, focus, briefing and notes cards.
 - [ ] **B8** installer RC1 on the user's PC; **B9** README, CHANGELOG, website, store pages, winget; **B10** tag v1.0.0 when the user says go.
@@ -71,7 +71,7 @@ The full v1 plan (the 10 days, every finished part with its numbers, the design 
 
 ## Cut line if time slips (moves to v1.1)
 Sitting on top of app windows; games; the mail-help offer; Desktop-only mode; Bruno and Winston; Chocolatey and Scoop listings; A6c; W9; W10; W11; W12; the MCP client (W8's second half).
-**Never cut:** the installer; speed; no dropped requests; the tests and nightly run; distinct young voices with laughs; self-knowledge; a separate mind per companion; dictation; silent hover and consistent size; climbing with both hands and knocking; the first-run wizard; GitHub Releases, website, SourceForge and winget; light on the PC; hands (typing and keys, now and at a set time); the Nixi-style UI (W5); the roster and the silent companion (W6); instant cues and dictation (W7); the MCP server (W8).
+**Never cut:** the installer; speed; no dropped requests; the tests and nightly run; distinct young voices with laughs; self-knowledge; a separate mind per companion; dictation; silent hover and consistent size; climbing with both hands and knocking; the first-run wizard; GitHub Releases, website, SourceForge and winget; light on the PC; hands (typing and keys, now and at a set time); the clean-UI UI (W5); the roster and the silent companion (W6); instant cues and dictation (W7); the MCP server (W8).
 
 ## Who owns what
 - **Track A, brains and voice:** `red/` except `red/avatar/`, `red/app/`, `red/tray.py`, `red/windows.py`; plus `scripts/` (not `scripts/avatar_render/`), `companions/`, `sounds/`, `training/`, `red/sim/`, and their tests.

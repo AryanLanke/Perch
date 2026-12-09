@@ -117,7 +117,6 @@ with Kokoro-82M and credited as such.
   be confirmed from the official pages. Not shipped.
 - **CC0 vocal packs (OpenGameArt, Freesound) other than the clips in `sounds/sources.toml`:** not used.
 - **Anime, games and paid voice packs:** never ripped, never used.
-- **Desktop Mate's characters:** licensed per character, so they can't be redistributed. Not used.
 - **Unity-chan and Live2D sample characters:** allowed with credit or under per-character terms, but not
   needed. Not used.
 - **Mixamo animation files:** their licence forbids standalone redistribution. No animation file is

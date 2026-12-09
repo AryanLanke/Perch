@@ -12,7 +12,7 @@ sessions at once" (section 16) when sessions run in parallel.
 
 Contents: 1 What Red is · 2 What's wrong now (from your logs) · 3 Where we are · 4 Now: make Red feel alive
 · 5 The character, humour and chattiness · 6 The voice · 7 Models · 8 Every feature · 9 The Red app · 10 The
-installer · 11 How it all fits together · 12 Compared with others · 13 Where to publish for free · 14 The
+installer · 11 How it all fits together · 13 Where to publish for free · 14 The
 seven-day project · 15 Decisions for the user · 16 Reference · 17 Rules.
 
 **Tonight first: section 0 (Night 1).** It turns the user's requests of 2026-11-13 into three lanes for three
@@ -35,7 +35,7 @@ unattended sessions, and it wins over section 14's day order where they differ.
    Spotify, or local music).
 5. **Alive when left alone:** look here and there, act sleepy and fall asleep, move around (walk along the
    edge, change corners), small idle actions. All companions, not only Red.
-6. **Right-click menu like Desktop Mate:** talk, set a reminder, add a task, the to-do list, play music, move,
+6. **Right-click menu:** talk, set a reminder, add a task, the to-do list, play music, move,
    switch companion, size, sleep/quiet, settings, hide, quit.
 7. **A one-click installer** that also lets you edit the companions' personalities.
 8. Work all night unattended, many small commits pushed to `main` (they count on the user's GitHub graph),
@@ -214,7 +214,7 @@ every finished task (0.4). File ownership is section 16's table plus: lane 1 own
    lids), `bored` for every placement; the window plays `idle_action` events (or its own timer until lane 2's
    events land): looks around, yawns, dozes off, wanders along the edge to a new spot with a hop-walk, and
    now and then moves to another corner by itself. < 2% CPU idle.
-3. **Desktop Mate menu** (0.1 item 6), wired to lane 2's functions (or the existing tools/scheduler directly):
+3. **Right-click menu** (0.1 item 6), wired to lane 2's functions (or the existing tools/scheduler directly):
    small frameless dialogs for the reminder and the task, in the glow look.
 4. **Show what Red heard** in the bubble, and a summon/hide hotkey (default Ctrl+Alt+H; a setting).
 5. **The app's Companions page:** pick companion; voice dropdown with ▶ preview (lane 1's helper); sound pack
@@ -469,7 +469,6 @@ Full design in docs/architecture.md §4–6. In short:
   to Winston" and the tray menu. Memory about *you* is shared; each companion keeps its own relationship note.
 - **Wake names:** stage 1 is Whisper-checked names (any name, no training); stage 2 is a trained model per shipped
   name (later). One-syllable "Red" is part of why it misses today; 2–3 syllables wake better.
-- **Looks, legally free:** Desktop Mate's characters are licensed, paid IP, so they **can't** be taken.
   Shippable: CC0 VRM avatars (100Avatars / open-source-avatars, ~300, public domain), Unity-chan (redistribution
   allowed with credit), Live2D samples (individuals/small business, per-character terms). "Free to download" ≠
   "free to redistribute": only CC0 or an explicit grant ships.
@@ -699,42 +698,6 @@ The short version:
  event bus: state · mouth · emotion · said/heard · companion · memory_saved ─► avatar · chat window · glow · tray
 ```
 
-## 12. Compared with others
-
-(From what I know up to mid-2026; verify prices and features before using these in public text.)
-
-**Voice assistants and big-company assistants**
-| | Strengths | Weaknesses for you | Red's edge |
-|---|---|---|---|
-| Siri, Google Assistant, Alexa | Always on, huge integrations, instant | Corporate tone, cloud, little memory of *you*, not on Windows | Personality, local, memory, PC control |
-| Windows Copilot ("Hey Copilot") | Preinstalled, fluent, voice-first, cloud-smart | Cloud, account, generic tone, watches little of your workflow | Local, yours, friend not helper |
-| ChatGPT / Claude / Gemini voice | Best conversation and humour, real laughter and emotion in voice modes | Cloud and subscription, no PC control, no wake word on Windows | Local, free, acts on your PC. **Their fluency is the bar for how Red *feels*.** |
-| Grok companions, Pi, Replika, Character.AI | Companion feel, memory, persona | Cloud, accounts, no PC control, some paywalled | Local, works for you, no data leaves |
-| Windows Recall / screen-memory tools | Remember what you saw | Heavy, privacy worries | Red looks only when asked |
-
-**Local and open-source assistants**
-| | Strengths | Weaknesses | Red's edge |
-|---|---|---|---|
-| OpenJarvis (Stanford) | Framework, long-term memory, skills/MCP, installer | No personality, no wake word, raw `shell_exec`, developer-first | Friend, safe tools, a face |
-| Home Assistant Assist / Rhasspy / OVOS | Solid offline voice for smart homes | Smart-home focus, rigid intents | Open-ended chat, PC work |
-| Open Interpreter, Leon | Run code, agents | Run model code on your PC (risky), no companion | Never runs model text |
-| Jan, LM Studio, Open WebUI, AnythingLLM | Nice local chat and model management | Chat boxes, not voice-first, no PC control | Voice, wake word, control |
-| Braina, VoiceAttack | Triggers, macros, plugins | Paid, rigid, not conversational | Free, conversational |
-
-**Desktop companions**
-| | Strengths | Weaknesses | Red's edge |
-|---|---|---|---|
-| Desktop Mate | Charm, a character on screen | No brains, no PC control | A mind behind the face |
-| Shimeji, BonziBuddy/Clippy (history) | Nostalgia, desktop pets | No real conversation | Real talk, memory |
-| AI VTubers (Neuro-sama style) | Personality, humour, audience | Cloud/streaming focus, not a personal tool | Private, personal, useful |
-
-**Red's edge in one line:** personality + memory + PC control + a face, all local and free.
-**Where others still lead, and what we do about it:** voice naturalness and real laughter (C2); speed of the
-big cloud assistants (N1 gets to ~1 s); polish of preinstalled ones (installer, signing, app); integrations
-(plugins).
-
----
-
 ## 13. Where to publish for free (not Steam)
 
 | Place | What it gives | Notes |
@@ -746,7 +709,7 @@ big cloud assistants (N1 gets to ~1 s); polish of preinstalled ones (installer, 
 | **Scoop** / **Chocolatey** | Command-line installs; Scoop (own bucket, instant), Chocolatey (community moderation) | Cheap to add once releases are stable |
 | **Microsoft Store** | Store signs the package (solves SmartScreen/Smart App Control), automatic updates | Check the current individual developer registration cost and the MSIX packaging effort; a later step |
 | **FossHub, Uptodown, MajorGeeks, Softpedia** | Download portals with traffic | Free to submit; accept only signed or clean builds; slower to update |
-| **AlternativeTo, OpenAlternative, awesome lists** | Discovery as "an alternative to Copilot/Siri/Desktop Mate" | Free listing |
+| **AlternativeTo, OpenAlternative, awesome lists** | Discovery as "an alternative to Copilot/Siri" | Free listing |
 | **Product Hunt, Hacker News ("Show HN"), Reddit** (r/LocalLLaMA, r/selfhosted, r/Windows11, r/opensource) | Launch day attention, feedback | Needs a good 60-second demo video and a working installer first |
 | **YouTube** (demo + "how I built it"), **GitHub Pages** (`aryanlanke.github.io/Red`) | Your own front door | Free |
 | **Hugging Face** | A model card/page for the persona LoRA and the wake-word model, if you train and share them | Free; check each model's licence |
@@ -877,7 +840,6 @@ Do:
 - Keep confirmations for shutdown, restart, sleep, emptying the Recycle Bin, forgetting a memory, closing
   a window, and sending a mail or deleting a calendar event (the user chose a read-back for those two).
   Keep allowlists. Never run model text as a command, including code Red writes.
-- Take ideas from other projects (OpenJarvis and others), not their code.
 
 Don't:
 - Don't ask permission or "Anything else?" for harmless actions.

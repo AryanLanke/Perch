@@ -67,7 +67,7 @@ class MenuMixin:
         return card
 
     def build_menu(self):
-        """The right-click menu, like Desktop Mate's: talk, reminders and tasks, music, where it sits,
+        """The right-click menu, like a desktop companion's: talk, reminders and tasks, music, where it sits,
         who it is, how big, asleep or quiet, the microphone, settings, hide and quit."""
         menu = QMenu()
         have = self.actions is not None
