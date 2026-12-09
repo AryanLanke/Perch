@@ -564,11 +564,11 @@ table is the short version, and the open problems with it.
 
 | Thing | Licence (as understood; verify) | Note |
 |---|---|---|
-| Red's code | MIT (`LICENSE`, `pyproject.toml`) | **not settled:** the installer also carries GPL-3.0 code, see the `piper-tts` row |
+| Perch's code | GPL-3.0-or-later (`LICENSE`, `pyproject.toml`) | settled 2026-12-09: the installer carries GPL-3.0 code (`piper-tts`, espeak-ng), so Perch is GPL too |
 | Qwen models | per model card | Qwen2.5 is Apache-2.0; read the Qwen3.5 cards |
 | Whisper / faster-whisper | MIT | |
 | Kokoro weights | Apache-2.0 | its phonemizer path (eSpeak-NG data) is GPL, and Red gets it from `piper` |
-| `piper-tts` (the fallback voice) | **GPL-3.0-or-later**, and it bundles espeak-ng (GPL-3.0) | in `installer/requirements-lock.txt`, so the installer distributes it, and `red/tts_kokoro.py` phonemizes with it: relicense Red as GPL-3.0, or replace it, before publishing as MIT |
+| `piper-tts` (the fallback voice) | **GPL-3.0-or-later**, and it bundles espeak-ng (GPL-3.0) | in `installer/requirements-lock.txt`; `red/tts_kokoro.py` phonemizes with it. This is why Perch is GPL-3.0-or-later |
 | Piper voices | per voice | |
 | openWakeWord | code Apache-2.0; **pretrained phrase models CC BY-NC-SA** | no trained model of ours ships; "Hey Milo" is Whisper, and the openWakeWord phrases are optional downloads (non-commercial terms) |
 | SearXNG | AGPL-3.0 | downloaded at setup, run separately, not modified beyond the documented patch |
