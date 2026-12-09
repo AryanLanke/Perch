@@ -1,6 +1,6 @@
 # plan.md: Red v1, what is still open (2026-12-09)
 
-The full v1 plan (the 10 days, every finished part with its numbers, the design sections, the flaw log) is [docs/archive/plan-v1.md](docs/archive/plan-v1.md). **Do not read it whole** (158 KB): grep it for the part id you are working on (`A2i`, `W5`, `### 1f`) and read that section. The developer reference it used with it is [docs/archive/progress.md](docs/archive/progress.md). How Red is built: [docs/architecture.md](docs/architecture.md).
+The full v1 plan (the 10 days, every finished part with its numbers, the design sections, the flaw log) is in git history (`git show ad58f82:docs/archive/plan-v1.md`, 158 KB). **Do not read it whole**: grep it for the part id you are working on (`A2i`, `W5`, `### 1f`) and read that section. The developer reference it used with it is [docs/archive/progress.md](docs/archive/progress.md). How Red is built: [docs/architecture.md](docs/architecture.md).
 
 **What Red is (the user, 2026-11-14):** "a problem-solving assistant, not a fun assistant." Getting the job done comes first; personality is how it talks while doing that, never instead of it.
 
@@ -42,7 +42,7 @@ The full v1 plan (the 10 days, every finished part with its numbers, the design 
 - Avatar renders run from PowerShell only (Edge exits silently under Git Bash).
 - Restart the hidden Red only after a part that changed how it talks or listens: `git pull --ff-only`, `python -m red stop`, `python -m red background`, then check `logs\red.log` for "listening for".
 
-## Open parts (section ids point into docs/archive/plan-v1.md)
+## Open parts (section ids point into the old v1 plan in git history)
 **Flaws first** (full text under "Flaws the user noticed"):
 - [ ] Right-click menu: fixed on `main` (b79aea7), **not confirmed by the user**. Also `fix/right-click-and-search` holds 2 commits not on main.
 - [ ] `web_search` and focus: fixed, not confirmed; open question whether the user meant answers from Red's own SearXNG.

@@ -129,7 +129,7 @@ ask for something, and Perch does it out loud and on your PC. No cloud model, no
 - **The installer is unsigned.** Windows SmartScreen says "unknown publisher" (More info → Run anyway), and
   Windows 11 Smart App Control blocks unsigned installers outright until the free code signing is
   approved. Turning Smart App Control off can't be undone, so the README says to wait for the signed build.
-- The rest of the open list is the 1.1 backlog, kept as `docs/archive/open-parts-2026-12-09.md`: code
+- The rest of the open list is the 1.1 backlog, kept as `docs/backlog-1.1.md`: code
   signing, winget, Chocolatey, Scoop, itch.io, the website, the MCP client, more animations and the persona
   rewrite. Nothing in it is promised for a date.
 - When a shutdown or restart time comes, Windows closes open apps without asking. Save your work first.

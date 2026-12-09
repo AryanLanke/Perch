@@ -126,7 +126,7 @@ with Kokoro-82M and credited as such.
 
 ## Licences that must be settled before publishing
 
-These are the gaps the audit found. They are also written up for session C in `docs/ship/deepseek.md`
+These are the gaps the audit found.
 (this session may not edit `installer/NOTICES.md`).
 
 1. **Settled: `piper-tts` 1.8.0 is GPL-3.0-or-later**, with espeak-ng (GPL-3.0). The installer distributes
@@ -140,6 +140,6 @@ These are the gaps the audit found. They are also written up for session C in `d
 3. **Kokoro's phonemizer path needs espeak-ng data (GPL-3.0)** even without Piper; covered by item 1.
 4. **No `LICENSE-assets.txt`.** `docs/architecture.md` §5 says every avatar asset gets a line in
    `LICENSE-assets.txt` and in the app's About page. Neither exists: the avatar sources are recorded in
-   `docs/archive/progress.md` only, and no app page shows the credits.
+   the old progress log only (in git history), and no app page shows the credits.
 5. **Qwen3.5's model card** should be read (4B, 9B, 2B) and its licence written into the table above
    before the release notes claim MIT for the whole download set.

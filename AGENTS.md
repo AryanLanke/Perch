@@ -5,9 +5,9 @@ Perch is a local companion for Windows: a friend with a personality that lives o
 **Names and licence:** the product is called **Perch** (user-facing text, installer `Perch-Setup.exe`, window titles). The code keeps its old names on purpose: the `red` package, `python -m red`, `RED_HOME` and the `RED_*` settings, the install folder `%LOCALAPPDATA%\Red`, the folder name `red` inside the repo (on GitHub the repo is `AryanLanke/Perch`), and the companion character named Red. Perch is GPL-3.0-or-later (`LICENSE`), because the installer bundles GPL-3.0 `piper-tts`.
 
 **Where things are** (read only what the task needs; every one of these is large):
-- [plan.md](plan.md): the open tasks and the rules for working on Perch. Read it when choosing the next task, not every session.
+- [plan.md](plan.md): what is next for Perch. Read it when choosing the next task, not every session.
 - [docs/architecture.md](docs/architecture.md): how Perch is built. §17 "Developer reference" holds the per-part wiring (one call, LLM backends, light on the PC, voice, hearing, MCP, Gmail, SearXNG, memory, plugins, companion, conversation mode). Update it in the same commit when a design changes.
-- [README.md](README.md) is for users; keep developer planning out of it. [docs/archive/](docs/archive/) is finished history (the v1 plan, progress.md, plan history): search it, don't read it whole.
+- [README.md](README.md) is for users; keep developer planning out of it. The old plans and progress logs were removed from the tree after the 1.0.0 release; comments that cite `docs/archive/plan-v1.md` refer to them. Read them with `git show ad58f82:docs/archive/plan-v1.md` (or `git log` for that path), and grep, never read whole. The 1.1 backlog is [docs/backlog-1.1.md](docs/backlog-1.1.md).
 
 **Reading big files:** before opening a file over 30 KB (`avatar/window.py`, `__main__.py`, `llm.py`, `chat.py`, the big tests), grep for the name or read a line range. Do not read it whole.
 
