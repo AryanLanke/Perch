@@ -96,6 +96,9 @@ class Settings:
     llm_gpu: str
     llm_keep_alive: str
     github_token: str | None
+    # An Ollama tag to chat on instead of the model's own (a local fine-tune); the model above still
+    # decides thinking and takes the screenshots. Empty: the model's own tag.
+    llm_tag: str = ""
     # Voice and UI. Defaults match the RED_* variables in .env.example.
     hotkey: str | None = DEFAULT_HOTKEY
     # Microphone off / on (Listener.mute); "off" turns the shortcut off.
@@ -328,6 +331,7 @@ def load_settings(home: Path | None = None) -> Settings:
         llm_gpu=gpu,
         llm_keep_alive=_env("RED_LLM_KEEP_ALIVE") or "5m",
         github_token=_env("GITHUB_TOKEN"),
+        llm_tag=_env("RED_LLM_TAG") or "",
         hotkey=_switchable("RED_HOTKEY", DEFAULT_HOTKEY),
         mic_hotkey=_switchable("RED_MIC_HOTKEY", "<ctrl>+<alt>+m"),
         wakeword=_switchable("RED_WAKEWORD", DEFAULT_WAKEWORD),

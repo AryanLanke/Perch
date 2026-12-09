@@ -84,7 +84,7 @@ def test_without_a_text_entry_images_go_to_the_one_model():
 
 @pytest.fixture
 def settings(monkeypatch, tmp_path):
-    for name in ("RED_LLM_URL", "RED_LLM_BACKEND", "RED_LLM_MODEL"):
+    for name in ("RED_LLM_URL", "RED_LLM_BACKEND", "RED_LLM_MODEL", "RED_LLM_TAG"):
         monkeypatch.delenv(name, raising=False)
     return load_settings(tmp_path)
 
@@ -109,6 +109,28 @@ def test_connect_falls_back_when_ollama_does_not_list_the_text_entry(monkeypatch
     monkeypatch.setattr(llm, "start_ollama", lambda s: ("http://127.0.0.1:5", object()))
     client, _ = llm.connect(settings)
     assert client.model == "qwen3.5:4b-q4_K_M" and client.vision_model is None
+
+
+def test_a_local_tag_chats_and_the_model_still_takes_the_screenshots(monkeypatch, tmp_path, settings):
+    monkeypatch.setenv("RED_LLM_TAG", "red-qwen3.5-4b-lora")
+    settings = load_settings(tmp_path)
+    assert settings.llm_tag == "red-qwen3.5-4b-lora" and settings.llm_model == "qwen3.5-4b"
+    _write(settings.models_dir / "ollama", "qwen3.5:4b-q4_K_M", FULL)
+    _fake_ollama(monkeypatch, {"qwen3.5:4b-q4_K_M", "qwen3.5:4b-q4_K_M-text", "red-qwen3.5-4b-lora:latest"})
+    monkeypatch.setattr(llm, "start_ollama", lambda s: ("http://127.0.0.1:5", object()))
+    client, _ = llm.connect(settings)
+    assert client.model == "red-qwen3.5-4b-lora:latest" and client.vision_model == "qwen3.5:4b-q4_K_M"
+    assert client.thinking and client.options == llm.OWN_OLLAMA_OPTIONS
+
+
+def test_a_local_tag_ollama_does_not_list_is_never_pulled(monkeypatch, tmp_path, settings):
+    monkeypatch.setenv("RED_LLM_TAG", "gone-lora")
+    settings = load_settings(tmp_path)
+    _write(settings.models_dir / "ollama", "qwen3.5:4b-q4_K_M", FULL)
+    _fake_ollama(monkeypatch, {"qwen3.5:4b-q4_K_M", "qwen3.5:4b-q4_K_M-text"})
+    monkeypatch.setattr(llm, "start_ollama", lambda s: ("http://127.0.0.1:5", object()))
+    client, _ = llm.connect(settings)
+    assert client.model == "qwen3.5:4b-q4_K_M-text" and client.vision_model == "qwen3.5:4b-q4_K_M"
 
 
 def test_someone_elses_ollama_is_used_as_it_is(monkeypatch, settings):

@@ -759,6 +759,20 @@ def text_only_tag(models_dir: Path, tag: str) -> str:
     return text_tag
 
 
+def use_local_tag(client: "OllamaClient", tag: str, spec: ModelSpec) -> None:
+    """Chat on a local Ollama tag (RED_LLM_TAG, e.g. a fine-tune) instead of the model's own.
+
+    Screenshots still go to the model's own tag when it can see, so describe_screen keeps working; a
+    tag Ollama doesn't list is never pulled (it lives only on this PC): Red stays on the model's own.
+    """
+    before = client.model, client.vision_model
+    client.model = tag if ":" in tag else f"{tag}:latest"     # as Ollama lists it (/api/tags)
+    client.vision_model = spec.ollama_tag if spec.vision else None
+    if not client.has_model():
+        log.warning("Ollama doesn't list RED_LLM_TAG %s; chatting on %s", tag, before[0])
+        client.model, client.vision_model = before
+
+
 def keep_ollama_alive(settings: Settings, client, server):
     """Wrap Red's own Ollama in an OllamaKeeper; anything else comes back as it was."""
     if server is None or not isinstance(client, OllamaClient):
@@ -867,6 +881,8 @@ def connect(settings: Settings) -> tuple[LLM, ManagedServer | None]:
                     if not client.has_model():
                         log.warning("Ollama doesn't list %s; chatting on %s", text, spec.ollama_tag)
                         client.model, client.vision_model = spec.ollama_tag, None
+            if settings.llm_tag:
+                use_local_tag(client, settings.llm_tag, spec)
             return client, server
         except (LLMError, ServerExited, TimeoutError, OSError) as e:
             if server:
