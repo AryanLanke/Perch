@@ -158,15 +158,6 @@ def run_all(scenarios: list[Scenario], llm, *, companions_filter: list[str] | No
     return results
 
 
-def load_results(path: Path) -> list[dict]:
-    rows = []
-    with Path(path).open(encoding="utf-8") as f:
-        for line in f:
-            if line.strip():
-                rows.append(json.loads(line))
-    return rows
-
-
 def new_run_dir(root: Path, label: str = "") -> Path:
     stamp = datetime.now().strftime("%Y-%m-%d")
     base = root / stamp

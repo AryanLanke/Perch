@@ -579,19 +579,6 @@ def show_notification(title: str, body: str, runner=subprocess.Popen) -> None:
         log.warning("Couldn't show a notification: %s", e)
 
 
-class ConsoleOverlay(Overlay):
-    """Prints state changes. Used by the demo and handy for typed mode."""
-
-    def __init__(self, write=print):
-        self._write = write
-        self._lock = threading.Lock()
-
-    def set_state(self, state: str, text: str = "") -> None:
-        _check_state(state)
-        with self._lock:
-            self._write(f"[{state}] {_clean(text)}".rstrip())
-
-
 # --------------------------------------------------------------------------
 # Running a worker with the overlay
 # --------------------------------------------------------------------------

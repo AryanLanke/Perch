@@ -549,19 +549,6 @@ class Win32Desktop:
             u.CloseDesktop(desk)
 
 
-def desktop_in_front(foreground: Window | None, windows: list[Window]) -> bool:
-    """The desktop is what the user sees: its own window is in front, or every app window is minimised.
-
-    `foreground` and `windows` come from a Desktop (Win32Desktop, or a fake in tests). The taskbar in
-    front (a click on it) counts as the desktop only when nothing else is open."""
-    apps = [w for w in windows if w.cls not in SHELL_CLASSES]
-    if foreground is not None and foreground.cls in DESKTOP_CLASSES:
-        return True
-    if all(w.minimised for w in apps):
-        return True
-    return foreground is not None and foreground.cls in SHELL_CLASSES and not apps
-
-
 # --------------------------------------------------------------------------
 # What's in front: foreground_app() (docs/archive/plan-v1.md B4)
 # --------------------------------------------------------------------------

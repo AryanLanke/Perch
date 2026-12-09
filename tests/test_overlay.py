@@ -208,12 +208,6 @@ class TestNotificationOverlay:
             o.set_state("nope")
 
 
-def test_console_overlay():
-    lines = []
-    ov.ConsoleOverlay(write=lines.append).set_state("thinking", "open Downloads")
-    assert lines == ["[thinking] open Downloads"]
-
-
 def test_demo_runs_offscreen(monkeypatch, app):
     monkeypatch.setattr(ov, "HIDE_AFTER_IDLE_SECONDS", 0.01)
     assert ov.main(["--seconds", "0"]) == 0

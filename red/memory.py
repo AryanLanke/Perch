@@ -534,8 +534,3 @@ class Learner:
 
     def stop(self) -> None:
         self._stop.set()
-
-
-def quiet_since(last: Callable[[], float], clock: Callable[[], float] = time.monotonic):
-    """A `quiet()` for Learner: seconds since `last()`."""
-    return lambda: clock() - last()
