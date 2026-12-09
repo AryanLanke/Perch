@@ -11,6 +11,10 @@ Working folder `D:\RED\worktrees\ship-deepseek`, branch `ship/deepseek`. One lin
 - **D2 done** — `CHANGELOG.md`: empty `[Unreleased]`, then `[1.0.0] - 2026-12-09` written from the git
   log and `docs/architecture.md` (Added: listening, what Red can do, on screen, set-up, safety; Changed;
   Known issues: the unsigned installer and the 1.1 backlog by name). The old 0.1.0 draft entry is gone.
+- **D3 done** — `docs/release/sourceforge.md`: every project field, the 150-word description, the
+  Files-tab steps (Add File, default download for Windows, the hash check) and the short text the Files
+  tab shows. The description and summary use "Hey Milo" and five companions, not `docs/accounts.md`'s
+  "Hey Red" and three.
 
 ### `<!-- verify -->` claims in the files I wrote (for session C)
 
