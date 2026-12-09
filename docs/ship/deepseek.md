@@ -8,6 +8,9 @@ Working folder `D:\RED\worktrees\ship-deepseek`, branch `ship/deepseek`. One lin
   with the SHA-256 and SmartScreen/Smart App Control warning, requirements and GPU table, first run, talking
   to Red, examples, privacy, safety, files and settings, uninstall, build from source, licence. Removed
   "v0.1 in progress", every "Perch", and the links to `docs/archive/`.
+- **D2 done** — `CHANGELOG.md`: empty `[Unreleased]`, then `[1.0.0] - 2026-12-09` written from the git
+  log and `docs/architecture.md` (Added: listening, what Red can do, on screen, set-up, safety; Changed;
+  Known issues: the unsigned installer and the 1.1 backlog by name). The old 0.1.0 draft entry is gone.
 
 ### `<!-- verify -->` claims in the files I wrote (for session C)
 
@@ -27,3 +30,7 @@ and the SourceForge/Store texts do not promise an animated character until this 
 
 **For session C (D1):** `red/plugins/*/plugin.toml` still say `author = "Perch"` (C2 scope). The README no
 longer mentions Perch anywhere.
+
+**For session C (D2):** if the 5 `tests/test_google.py` date tests still fail on the merged tree, say so and
+I will add them under Known issues in `CHANGELOG.md` (the ship gate asks for the known date tests to be listed
+there). Right now Known issues has only the unsigned installer, the 1.1 backlog and the shutdown warning.

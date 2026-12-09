@@ -4,71 +4,132 @@ All notable changes to Red are listed here. Versions follow [Semantic Versioning
 
 ## [Unreleased]
 
-Everything since the draft below; the companion, the app and the way Red looks and feels.
+Nothing yet.
 
-### Added
-- **Model picker.** Settings → Models and a new "Brain and ears" wizard step show this PC in one line and a card for
-  every language and speech model: its size, what it adds in plain words, how well it fits this PC, how fast it is.
-  Download, Use this and Remove are explicit; nothing is downloaded or removed until you press it.
-- **Cards instead of forms.** Setting a reminder is one field ("drink water in 10 minutes"), time chips, a live
-  preview and two taps. The task and to-do cards and the right-click menu are in the same look, in the companion's
-  own colour, with a tail pointing at it. The right-click menu is grouped tiles; every action is still there.
-- **Your own name for your assistant:** a field in the wizard and in Settings (`RED_ASSISTANT_NAME`), checked as you type.
-- **System Check** tab: is Red running, and does everything it needs work, with fixes. **One Red app window at a
-  time:** opening it again shows the open one. Saving says exactly which settings need Red to restart.
-- **Tuck away** (right-click): the companion shrinks to a thin bar at its edge; resting the mouse on it, a click, its
-  name or "Hey Red" brings it back.
-- **The companion stays anywhere on the left and right edges**, at the height you drop it (saved), instead of snapping
-  to a corner.
+## [1.0.0] - 2026-12-09
 
-### Fixed
-- The zipped mouth moves and squashes with the character, sits on the mouth when the head turns, hides where a hand
-  covers it, and is drawn in the companion's colour.
-- A hand never runs off the edge of a picture: frames with a cut hand are replaced by a whole one, and a big head
-  move between two frames blends instead of jumping.
-
-## [0.1.0] - unreleased (draft)
-
-The first version of Red: a local voice and action assistant for Windows 11. Everything runs on your PC, with no cloud model.
+The first release of Red: a local companion for Windows 11. Say **"Hey Milo"** or press **Ctrl+Alt+R**,
+ask for something, and Red does it out loud and on your PC. No cloud model, no account, no subscription.
 
 ### Added
 
-**Talking to Red**
-- Press **Ctrl+Alt+R**, or say the **"Hey Red"** wake word, then speak. If the wake word can't start, Red says so once and keeps working with the shortcut.
-- Speech recognition with Whisper (small), on the CPU by default. Red answers out loud with Kokoro-82M TTS (natural quality, 27 voices) with Piper as fallback.
-- A small floating status window in the bottom-right corner shows Listening, Thinking, Confirm, Speaking and Problem. It never takes the keyboard focus. Without PySide6, Red shows Windows notifications instead.
-- Typed mode (`python -m red --typed`), a dry run that only shows what Red would do (`--dry-run`), and one-off commands (`python -m red run "..."`, `python -m red route "..."`).
-- A local language model (Qwen2.5 7B, or 3B for smaller GPUs) through a pinned, code-signed Ollama that Red starts and stops itself. Red can also use an Ollama that's already running, or your own OpenAI-compatible server.
+**Listening and talking**
+- The wake word (**"Hey Milo"**, plus each companion's own name and the fuzzy mishearings of it) and the
+  **Ctrl+Alt+R** shortcut. If the wake word can't start, Red says so once and keeps working from the
+  shortcut.
+- Speech recognition with Whisper on the CPU by default, and Kokoro voices (27 of them) with Piper as a
+  fallback. Each companion has its own voice.
+- **Conversation mode:** click the companion's microphone, or pick "Talk to me", and everything you say is
+  for Red until you click again, say "that's all" or "zip it", or go quiet for a minute. A sentence that
+  only sounds like dictation gets "For me?" instead of being dropped.
+- **Never cut off mid-thought:** Red learns your own pause lengths, waits for an unfinished sentence, and
+  a reply that was cut short can be taken back and joined up to 2.5 seconds later.
+- **Dictation:** hold **Ctrl+Win**, talk, and your words are typed into the app in front (double-tap to
+  keep it on). Your words are pasted, never run, and the clipboard goes back as it was.
+- **Your own name for the assistant** ("Hey Nova"), next to the companions' names.
+- **Voice match:** Red can answer only your voice after "teach Red your voice".
+- Typed mode, `--dry-run`, `python -m red run "…"` and `python -m red route "…"` for the same work
+  without a microphone.
 
-**What Red can do (24 actions)**
-- Open folders (Downloads, Documents, Desktop, Pictures, Music and Videos, even when they're in OneDrive) and your own folders from `allowlist.toml`.
-- Start apps: Notepad, Calculator, File Explorer, Task Manager, Office (Word, Excel, PowerPoint, Outlook, and more) found through Windows' App Paths, and your own apps from `allowlist.toml`.
-- Open websites, and search the web, YouTube, images, maps, news or Wikipedia in your browser. The search engine is Google, Bing or DuckDuckGo.
-- Find files by name in your usual folders, and open the one you pick.
-- Write email drafts in your mail app, with names from `contacts.toml`. Red never sends email.
-- Shut down or restart after a delay of up to 24 hours, and cancel it again. Sleep, lock, and empty the Recycle Bin.
-- Volume up, down, mute, unmute and set to a percent. Media play/pause, next and previous, for Red's music and for apps like Spotify.
-- Play music from your Music folder (mp3, ogg, opus, flac, wav): play, pause, resume, next and stop. Red pauses the music while it listens and talks.
-- Open Windows Settings pages, tell the time, the date and the battery level, and take screenshots.
-- Check your Git repos (from `repos.toml`) against GitHub and report what's unpushed, behind, diverged or uncommitted.
+**What Red can do**
+- Open folders, apps (including Word, Excel, PowerPoint, Outlook, VS Code), websites and Windows Settings
+  pages; find files by name and open the one you pick.
+- Search the web and read the pages so it can answer, including YouTube, images, maps, news, Wikipedia,
+  weather and the latest headlines.
+- Play anything on YouTube (songs, artists, podcasts, videos, trailers), and pause, resume, next,
+  previous and stop; volume up, down, mute and set to a percent.
+- Timers and reminders in every common form ("in 10 minutes", "at 6 pm", "tomorrow"), a to-do list, a
+  recap of your day, and "tell me when this app finishes".
+- Write code, explain or fix code from the clipboard or a file, open your coding tool on a project or a
+  file at a line, hand a task to a coding agent, and hear what it changed.
+- Email drafts in your mail app, and with the optional Google sign-in: read mail, reply, send, and read,
+  add, move or cancel calendar events. Names come from your Google contacts, then `contacts.toml`.
+- Look at your screen when you ask, with the OCR built into Windows, and read the text on it.
+- Hands: type your own words into an open app, and press one key or a fixed shortcut.
+- Windows: close, minimise, maximise, restore, snap, show the desktop, and switch to an open app.
+  Windows are closed with their own close message; no process is ever terminated.
+- Lock, sleep, shut down and restart with a delay of up to 24 hours, cancel a planned shutdown, take a
+  screenshot, and empty the Recycle Bin.
+- Check your Git repos against GitHub: unpushed, behind, diverged or uncommitted.
+- Remember your name, your people and what you tell it, in plain files you can read and delete, and say
+  what it remembers; "forget that" removes it.
+- Five companions — Milo, Remy, Asha, Bruno and Winston — each with its own personality, taste in music
+  and voice; switch by voice or from the menu.
+- Plugins: a to-do list, Spotify, Discord, WhatsApp, and the coding tools.
+- An **MCP server** (`python -m red mcp`) that gives another app Red's safe tools only: timers,
+  reminders, the to-do list, memory and the time.
 
-**Setup and tools**
-- `python -m red setup` downloads and verifies everything: Ollama, the language model, Whisper, the Piper voice and the wake word model. It also creates `allowlist.toml`, `repos.toml` and `contacts.toml` from the examples.
-- `python -m red doctor` checks Python, the packages, `RED_HOME`, the model, the microphone, the speakers, the GPU, the voice models and your config files. Each result is ✅, ⚠️ or ❌, with a fix.
-- `python -m red startup on|off` starts Red when you sign in, through a shortcut in your Startup folder.
-- Every setting is in `RED_HOME\config\.env` (see `.env.example`). Everything Red downloads or writes stays in one folder, `RED_HOME`.
+**On screen**
+- The companion at the edge of your screen, at any height on the left or right edge, showing listening,
+  thinking, asking and speaking, with a microphone button, a zipped mouth, a "Tuck away" bar, pick-up
+  reactions and a right-click menu of grouped tiles.
+- A chat window you can type in, a glow, a corner card, Windows notifications or nothing at all
+  (`RED_OVERLAY`), plus a tray icon with the same menu.
+- The **settings window**: Home, Companions, Personality, Voice, Listening, Memory, Plugins, Models,
+  Screen and privacy, General, and **System Check** (is Red running, and does everything it needs work,
+  with a fix for each problem). One window at a time; a second launch brings the first to the front, and
+  Save says exactly which settings need a restart.
+- **Model picker:** a card for every language and speech model — size, what it adds, whether it fits this
+  PC, how fast it is — with explicit Download, Use this and Remove. Matching cards in the first-run
+  wizard.
+- **Cards instead of dialogs:** setting a reminder is one field with time chips and a live preview; tasks
+  and to-dos use the same card, in the companion's colour, with a tail pointing at it.
 
-### Safety
-- Shutdown, restart, sleep and emptying the Recycle Bin always ask first, out loud or typed, and repeat the action ("Shut down in 2 hours (at 11:40 PM)?"). Only "yes" goes ahead. Anything else, or 30 seconds of silence, cancels.
-- Red only opens Windows' standard folders and what you list in `allowlist.toml`. It never runs a command or path the model makes up.
-- Web searches use fixed URL templates with the query encoded. Websites must be `http` or `https`.
-- Finding files only reads, and Red never opens a program or script it found. The repo check only reads, too.
-- Every command and its result is logged in `RED_HOME\logs\commands.jsonl`, on your PC only.
-- Every download is pinned to a version and checked against a SHA-256 hash.
+**Set-up and keeping Red light**
+- **One-click installer** (`Red-Setup.exe`): per user, no administrator, no Python, a Start menu entry, a
+  choice to start with Windows, and a first-run wizard that asks your name, your PC, how long the model
+  should stay loaded, which models, your microphone, how Red listens, the dictation key, and which
+  companion and voice you want. Nothing is written until Finish, and a setting left at its default isn't
+  written at all.
+- Everything Red downloads is pinned to a version and checked against its SHA-256: the model runtime, the
+  language model, Whisper, Kokoro and the wake word.
+- **Tiers and the speed test:** Red measures this PC after the first downloads and picks Lite, Standard or
+  Plus (`python -m red bench`), and shows the tier with the reason.
+- **Light on the PC:** one model call that talks or picks a tool with the conversation kept in the model's
+  cached prompt, a text-only entry for chat, the model unloaded after a while without a command (15
+  minutes with a graphics card, 5 without; your choice), the GPU given back before a game or a full screen
+  takes it, and the model loading again before you finish saying "Hey Milo". `python -m red footprint`
+  shows what Red is using.
+- **Everyday commands skip the model entirely:** windows, volume, timers and reminders with a length or a
+  time are done about a second after you stop talking.
+- `python -m red setup`, `doctor` (checks everything and says how to fix it), `startup on|off`,
+  `background` and `stop`, `voice-setup`, `wake-test` (with `--record`, `--replay` and `--learn`).
+- **Nightly self-test** (`python -m red nightly on`): runs the unit and replay tests, the score and the
+  simulator from `origin/main` at 03:00 after 10 idle minutes, and writes a report.
+
+**Safety and privacy**
+- Everything that thinks runs on your PC; Red never calls a cloud model and needs no account.
+- Shutdown, restart, sleep, emptying the Recycle Bin, sending a mail or a message, deleting a calendar
+  event, forgetting a memory and handing a task to a coding agent all ask first, read the action back,
+  and go ahead only on a clear yes. A no-word, an unclear answer or 30 seconds of silence cancels.
+- Model text never reaches a shell: one schema-checked tool call, argument lists, fixed URL schemes, keys
+  only from fixed combinations, and typing into a terminal read back first.
+- Only Windows' standard folders and what is listed in `allowlist.toml` can be opened. Finding a file only
+  reads.
+- The screen is read only when you ask; the screenshot is deleted at once, and password managers, banking
+  pages and password fields are never read.
+- Web answers use Red's own SearXNG on your PC. Only the words of the question go to the search engines,
+  and `RED_WEB_SEARCH=off` restricts Red to Wikipedia.
+- Secrets are encrypted for your Windows user (DPAPI) and never committed.
+
+### Changed
+
+- Replies fit what was said: a request is done rather than discussed, no persona example is ever spoken, a
+  claim about what you said is never invented, and a short remark gets one or two sentences.
+- Twice the speed of an answer after a pause: the model's first sentence no longer waits for the whole
+  reply, and the speech models load while the model runtime starts.
+- One much smaller prompt cache and one OpenBLAS thread: Red commits about 4.6 GB instead of 9.0 GB on the
+  machine it was measured on.
+- Mail, calendar and the web answers use Python's standard library and nothing extra: the installer
+  ships everything Red needs to sign in to Google.
+- Logs rotate at 10 MB and five files are kept.
 
 ### Known issues
-- "Show me pictures of …" and "find … on the map" sometimes open the page through a link the model builds, instead of Red's search. The same page opens.
-- Say "open the file explorer app"; "open file explorer" can be taken as a folder and refused.
-- The music player can't play m4a, aac or wma files.
-- With 6 GB of video memory, Whisper runs on the CPU, because the language model needs the GPU. A command takes about 2 seconds to transcribe.
+
+- **The installer is unsigned.** Windows SmartScreen says "unknown publisher" (More info → Run anyway), and
+  Windows 11 Smart App Control blocks unsigned installers outright until the free code signing is
+  approved. Turning Smart App Control off can't be undone, so the README says to wait for the signed build.
+- The rest of the open list is the 1.1 backlog, kept as `docs/archive/open-parts-2026-12-09.md`: code
+  signing, winget, Chocolatey, Scoop, itch.io, the website, the MCP client, more animations and the persona
+  rewrite. Nothing in it is promised for a date.
 - When a shutdown or restart time comes, Windows closes open apps without asking. Save your work first.
