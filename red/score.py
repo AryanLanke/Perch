@@ -17,7 +17,6 @@ runs use the hidden Perch's Ollama and never start a second one; tools run in dr
 from __future__ import annotations
 
 import json
-import statistics
 import subprocess
 import sys
 import time

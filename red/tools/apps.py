@@ -8,7 +8,6 @@ names, and opens an app only if Windows says it's installed.
 
 from __future__ import annotations
 
-import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path

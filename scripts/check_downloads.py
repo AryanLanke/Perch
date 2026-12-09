@@ -55,7 +55,7 @@ def head(url: str) -> tuple[int, int | None, str]:
 
 def collect() -> list[dict]:
     """Every (label, url, promised GB or None) the code can download."""
-    from red import audio, listener, llm, llm_models, searxng, stt_models, tts, tts_kokoro, voice_match
+    from red import audio, listener, llm_models, searxng, stt_models, tts, tts_kokoro, voice_match
     items: list[dict] = []
 
     def add(label: str, url: str, promised_gb: float | None = None, group: str = "") -> None:

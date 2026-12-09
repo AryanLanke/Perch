@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import functools
 import re
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from .tools.base import ToolError
 

@@ -67,8 +67,8 @@ def word_errors(reference: str, heard: str) -> tuple[int, int]:
 
 
 def render() -> None:
-    from red.audio import resample, to_int16
-    from red.tts_kokoro import KOKORO_FILES, KokoroEngine, MODEL_FILE, VOICES_FILE
+    from red.audio import resample
+    from red.tts_kokoro import KokoroEngine, MODEL_FILE, VOICES_FILE
     from red.wake_corpus import write_wav
 
     folder = home() / "models" / "kokoro"

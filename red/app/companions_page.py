@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QHBoxLayout, Q
                                QWidget)
 
 from red import companions
-from red.avatar import SIDES, SIZES
+from red.avatar import SIDES
 
 from .pages import _hint, _title, voice_label
 

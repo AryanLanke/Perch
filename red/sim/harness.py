@@ -16,11 +16,9 @@ import json
 import logging
 import shutil
 import tempfile
-import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from types import SimpleNamespace
 
 from .. import __main__ as cli
 from .. import companions, events
