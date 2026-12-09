@@ -187,7 +187,7 @@ terminal, `python -m red google-login`; it is optional, and everything else work
   calendar text you ask about goes between Red and your own Google account, and nothing else does. Red
   asks for the smallest permissions that work. The sign-in token is encrypted for your Windows user with
   Windows DPAPI, kept in `RED_HOME\config`, and never put in the repository. `python -m red
-  google-logout` revokes it and deletes it. <!-- verify -->
+  google-logout` revokes it and deletes it.
 - **Your memory is yours.** What Red remembers lives in plain files under `RED_HOME\memory`, readable and
   deletable, and "forget that" removes it.
 - **No accounts, no tracking, no telemetry.** Red checks nothing and reports nothing in the background.
