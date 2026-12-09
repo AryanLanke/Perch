@@ -11,7 +11,7 @@ MAX_PERSONALITY = 800           # characters of the user's own personality text
 
 
 def personality_path(home: Path) -> Path:
-    """The user's own words on how Milo should be (the Perch app, General page)."""
+    """The user's own words on how Milo should be (the Red app, General page)."""
     return Path(home) / "config" / "personality.txt"
 
 

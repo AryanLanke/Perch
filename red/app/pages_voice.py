@@ -33,16 +33,16 @@ def pretty_hotkey(hotkey: str | None) -> str:
 
 
 def assistant_check(text: str) -> tuple[str, str]:
-    """(the name Perch will use or "", what to tell the user) for what was typed in the assistant-name field.
-    Nothing typed is fine (the field is optional); a name Perch can't use says why, in plain words."""
+    """(the name Red will use or "", what to tell the user) for what was typed in the assistant-name field.
+    Nothing typed is fine (the field is optional); a name Red can't use says why, in plain words."""
     from red.config import assistant_name
     typed = " ".join((text or "").split())
     if not typed:
         return "", "Optional. Pick a name and “Hey <name>” wakes whoever is on duty, with no switch."
     name = assistant_name(typed)
     if name:
-        return name, f"Say “Hey {name}”, or just “{name}”. Perch hears a new name after it restarts."
-    return "", ("That won't work as a name: use one word of letters, and not Perch, a companion's name "
+        return name, f"Say “Hey {name}”, or just “{name}”. Red hears a new name after it restarts."
+    return "", ("That won't work as a name: use one word of letters, and not Red or another companion's name "
                 "or a word that comes up all the time.")
 
 
@@ -65,7 +65,7 @@ class AudioSetupPage(QWidget):
 
         layout = QVBoxLayout(self)
         layout.addWidget(_title("Audio Setup"))
-        layout.addWidget(_hint("Talk at your mic: if the bar wakes up, Perch can hear you."))
+        layout.addWidget(_hint("Talk at your mic: if the bar wakes up, Red can hear you."))
 
         row = QHBoxLayout()
         row.addWidget(QLabel("Microphone"))
@@ -168,7 +168,7 @@ class VoiceSettingsPage(QWidget):
 
         layout = QVBoxLayout(self)
         layout.addWidget(_title("Voice Settings"))
-        layout.addWidget(_hint("Kokoro is Perch's default voice. Piper is the lightweight fallback."))
+        layout.addWidget(_hint("Kokoro is Red's default voice. Piper is the lightweight fallback."))
         grid = QGridLayout()
         grid.setHorizontalSpacing(16)
         grid.setVerticalSpacing(12)

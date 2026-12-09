@@ -1,9 +1,9 @@
-"""What the Perch app shows: this PC's hardware and which models are on disk.
+"""What the Red app shows: this PC's hardware and which models are on disk.
 
 Everything here only reads. Nothing is installed, downloaded or started, so
 the app is safe to open at any time. Model checks are plain file checks (the
-same pinned file names Perch downloads), plus one short question to Ollama when
-Perch uses it.
+same pinned file names Red downloads), plus one short question to Ollama when
+Red uses it.
 """
 
 from __future__ import annotations
@@ -70,15 +70,15 @@ def hardware_rows(mod=_hardware, home=None) -> list[tuple[str, str]]:
     choice = mod.detect()
     name = mod.gpu_name()
     if gpu is None:
-        gpu_text = "None found: Perch runs on the CPU" if not name else name
+        gpu_text = "None found: Red runs on the CPU" if not name else name
     else:
-        gpu_text = name or "A GPU Perch can use"
+        gpu_text = name or "A GPU Red can use"
     rows = [
         ("CPU", mod.cpu_name()),
         ("GPU", gpu_text),
         ("VRAM", f"{gpu:.1f} GB" if gpu else "None detected"),
         ("RAM", f"{ram:.0f} GB" if ram else "Couldn't read it"),
-        ("Perch's pick", f"{choice.model} with Whisper {choice.whisper_model} ({choice.why})"),
+        ("Red's pick", f"{choice.model} with Whisper {choice.whisper_model} ({choice.why})"),
     ]
     if home is not None:
         rows.append(("Tier", tier_text(home)))
@@ -92,7 +92,7 @@ def llm_row(settings: Settings, tags: Callable[[], list[str]] = ollama_tags) -> 
     try:
         installed = tags()
     except Exception:  # noqa: BLE001 - any failure means it isn't answering
-        return ModelRow(name, MISSING, "Ollama isn't answering. Perch starts it when it needs it.")
+        return ModelRow(name, MISSING, "Ollama isn't answering. Red starts it when it needs it.")
     spec = MODELS.get(settings.llm_model)
     wanted = {settings.llm_model} | ({spec.ollama_tag} if spec else set())
     if wanted & set(installed):
@@ -111,7 +111,7 @@ def whisper_row(settings: Settings) -> ModelRow:
 
 def kokoro_row(settings: Settings) -> ModelRow:
     ready = KOKORO_FILES.present(settings.models_dir / "kokoro")
-    role = ("Perch's default voice." if settings.tts == "kokoro"
+    role = ("Red's default voice." if settings.tts == "kokoro"
             else "The fallback if Kokoro's files go missing.")
     detail = f"{role} Installed." if ready else f"{role} Not here yet: {SETUP_HINT}."
     return ModelRow("Kokoro voice (natural)", READY if ready else MISSING, detail)
@@ -129,7 +129,7 @@ def piper_row(settings: Settings) -> ModelRow:
 def wakeword_row(settings: Settings) -> ModelRow:
     wake = settings.wakeword
     if not wake:
-        return ModelRow("Wake word", OFF, "Off: the hotkey still starts Perch.")
+        return ModelRow("Wake word", OFF, "Off: the hotkey still starts Red.")
     try:
         key = resolve_wakeword(wake)
     except ValueError as e:
@@ -143,12 +143,12 @@ def wakeword_row(settings: Settings) -> ModelRow:
         ready = (FEATURE_MODELS.present(settings.models_dir / "wakeword")
                  and (settings.models_dir / "wakeword" / WAKEWORDS[key].filename).is_file())
     name = f'Wake word ("{key.replace("_", " ").title()}")'
-    detail = "Say it and Perch listens." if ready else f"Not here yet: {SETUP_HINT}."
+    detail = "Say it and Red listens." if ready else f"Not here yet: {SETUP_HINT}."
     return ModelRow(name, READY if ready else MISSING, detail)
 
 
 def model_rows(settings: Settings,
                tags: Callable[[], list[str]] = ollama_tags) -> list[ModelRow]:
-    """Every model Perch uses, in the order the Model Status page lists them."""
+    """Every model Red uses, in the order the Model Status page lists them."""
     return [llm_row(settings, tags), whisper_row(settings), kokoro_row(settings),
             piper_row(settings), wakeword_row(settings)]

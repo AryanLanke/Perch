@@ -126,7 +126,7 @@ def check_llm(settings, sys_: System) -> list[Check]:
             return [Check(OK, f"Your LLM server answers at {settings.llm_url}")]
         except Exception as e:  # noqa: BLE001
             return [Check(FAIL, f"Your LLM server at {settings.llm_url} doesn't answer ({e})",
-                          "Start it, or clear RED_LLM_URL to use Perch's own Ollama")]
+                          "Start it, or clear RED_LLM_URL to use Red's own Ollama")]
     try:
         tag = _model_spec(settings.llm_model).ollama_tag
     except Exception as e:  # noqa: BLE001
@@ -327,7 +327,7 @@ def _load_contacts(path: Path):
 # --------------------------------------------------------------------------
 
 def check_web_search(settings, sys_: System) -> list[Check]:
-    """Perch's own SearXNG (red/searxng.py): installed, off, or someone else's."""
+    """Red's own SearXNG (red/searxng.py): installed, off, or someone else's."""
     if not settings.web_search:
         return [Check(OK, "Web search is off (RED_WEB_SEARCH=off): answers use Wikipedia only")]
     if settings.search_url:

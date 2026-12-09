@@ -84,7 +84,7 @@ def _setup_model(settings: Settings, detect: Callable | None = None) -> Settings
 
 
 def _setup_web_search(settings: Settings) -> None:
-    """Install Perch's own SearXNG, so look_up can check web pages. Optional: a
+    """Install Red's own SearXNG, so look_up can check web pages. Optional: a
     failure is reported and Milo works without it (Wikipedia only)."""
     if not settings.web_search:
         print("Web search is off (RED_WEB_SEARCH=off), so SearXNG isn't installed.")

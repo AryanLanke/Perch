@@ -33,8 +33,8 @@ BEST, GOOD, SLOW, NO = "best", "good", "slow", "no"      # fit
 # `vs` says how it compares with the 4B in words, since only the one in use is measured here.
 BRAINS = (
     {"id": "qwen3.5-4b", "label": "Standard", "name": "Qwen3.5 4B", "size_gb": 3.4, "need_gpu": 3.2, "need_ram": 8,
-     "adds": "Understands what you mean, writes code and picks the right tool. The brain Perch is built and tested for.",
-     "vs": "The speed Perch is tuned for."},
+     "adds": "Understands what you mean, writes code and picks the right tool. The brain Red is built and tested for.",
+     "vs": "The speed Red is tuned for."},
     {"id": "qwen3.5-9b", "label": "Large", "name": "Qwen3.5 9B", "size_gb": 6.6, "need_gpu": 6.5, "need_ram": 14,
      "adds": "Thinks harder, keeps long conversations straight and writes better code. Slower, and needs a big graphics card.",
      "vs": "Roughly twice as slow to answer as the 4B."},
@@ -43,7 +43,7 @@ BRAINS = (
      "adds": "For a PC with no graphics card: quick on the processor, with simpler answers.",
      "vs": "Quickest on a processor, a little behind the 4B in answers."},
 )
-# Speech recognition (how well Perch hears you). device: where it runs.
+# Speech recognition (how well Red hears you). device: where it runs.
 EARS_MODELS = (
     {"id": "small.en", "label": "Standard", "name": "Whisper small.en", "size_gb": 0.5, "need_gpu": 0.0,
      "need_ram": 4, "device": "cpu",
@@ -51,7 +51,7 @@ EARS_MODELS = (
      "vs": "About half a second a sentence on the processor."},
     {"id": "large-v3-turbo", "label": "Best", "name": "Whisper large-v3-turbo", "size_gb": 1.6, "need_gpu": 5.5,
      "need_ram": 8, "device": "cuda",
-     "adds": "Hears you most accurately, including names and short answers. Needs a 6 GB graphics card, and gives its memory back when Perch is idle.",
+     "adds": "Hears you most accurately, including names and short answers. Needs a 6 GB graphics card, and gives its memory back when Red is idle.",
      "vs": "About a quarter of a second a sentence on a 6 GB card."},
 )
 
@@ -65,7 +65,7 @@ class PcFacts:
     def line(self) -> str:
         """"This PC: NVIDIA GeForce RTX 4050 Laptop GPU (6 GB), 15 GB of RAM"."""
         gpu = f"{self.gpu_name} ({self.gpu_gb:.0f} GB)" if self.gpu_name and self.gpu_gb else (
-            self.gpu_name or "no graphics card Perch can use")
+            self.gpu_name or "no graphics card Red can use")
         ram = f"{self.ram_gb:.0f} GB of RAM" if self.ram_gb else "RAM unknown"
         return f"This PC: {gpu}, {ram}"
 
@@ -209,7 +209,7 @@ def remove_model(settings: Settings, card: Card, *, delete_tag: Callable[[str], 
         root = (settings.models_dir / "whisper").resolve()
         folder = (root / card.value).resolve()
         if folder.parent != root:                         # only a model's own folder, never anything else
-            raise ValueError("That isn't one of Perch's speech models.")
+            raise ValueError("That isn't one of Red's speech models.")
         if folder.is_dir():
             rmtree(folder)
     return f"Removed {card.name}. Download it again whenever you want it back."

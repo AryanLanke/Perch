@@ -1,4 +1,4 @@
-"""The Perch app, offscreen: every page works, and saving never wrecks the .env."""
+"""The Red app, offscreen: every page works, and saving never wrecks the .env."""
 
 import os
 from dataclasses import replace
@@ -36,7 +36,7 @@ def settings(tmp_path):
 
 
 HARDWARE = [("CPU", "Test CPU"), ("GPU", "Test GPU"), ("VRAM", "6.0 GB"), ("RAM", "16 GB"),
-            ("Perch's pick", "qwen3.5-4b with Whisper base.en (a 6 GB GPU)")]
+            ("Red's pick", "qwen3.5-4b with Whisper base.en (a 6 GB GPU)")]
 
 
 def fake_model_rows(_settings):
@@ -85,7 +85,7 @@ def test_hardware_page_shows_what_it_is_given(app, settings):
     assert window.hardware_page.values["GPU"].text() == "Test GPU"
     assert window.hardware_page.values["VRAM"].text() == "6.0 GB"
     assert window.hardware_page.values["RAM"].text() == "16 GB"
-    assert "qwen3.5-4b" in window.hardware_page.values["Perch's pick"].text()
+    assert "qwen3.5-4b" in window.hardware_page.values["Red's pick"].text()
 
 
 def test_hardware_refresh_picks_up_new_values(app, settings):
@@ -196,7 +196,7 @@ def test_hardware_rows_use_the_hardware_module():
     assert rows["GPU"] == "NVIDIA GeForce RTX 4050"
     assert rows["VRAM"] == "6.0 GB"
     assert rows["RAM"] == "15 GB"
-    assert "qwen3.5-4b" in rows["Perch's pick"] and "base.en" in rows["Perch's pick"]
+    assert "qwen3.5-4b" in rows["Red's pick"] and "base.en" in rows["Red's pick"]
 
 
 def test_hardware_rows_on_a_cpu_only_pc():
@@ -205,7 +205,7 @@ def test_hardware_rows_on_a_cpu_only_pc():
                            detect=lambda: hardware_mod.Choice("qwen2.5-3b", "base.en", "cpu",
                                                               "no GPU and 8 GB of RAM"))
     rows = dict(status.hardware_rows(fake))
-    assert rows["GPU"] == "None found: Perch runs on the CPU"
+    assert rows["GPU"] == "None found: Red runs on the CPU"
     assert rows["VRAM"] == "None detected"
 
 
@@ -376,7 +376,7 @@ def test_save_changes_only_what_the_app_owns(app, settings):
     assert window.status.text().startswith("Saved to")
     text = env.read_text(encoding="utf-8")
     assert "# My own notes" in text and "RED_LLM_MODEL=my-model" in text
-    assert "RED_HOTKEY=<ctrl>+<shift>+r" in text            # pynput's form, as Perch reads it
+    assert "RED_HOTKEY=<ctrl>+<shift>+r" in text            # pynput's form, as Red reads it
     assert "RED_OVERLAY=card" in text
     assert "RED_MIC_MODE=button" in text
     assert "RED_TTS=piper" in text
@@ -433,7 +433,7 @@ def test_update_env_keeps_comments_unmanaged_keys_and_line_endings():
     text = "A=1  # keep me\r\n# my note\r\nB=2\r\n"
     new = env_file.update_env(text, {"A": "x y", "C": "z"})
     assert new == ('A="x y"  # keep me\r\n# my note\r\nB=2\r\n\r\n'
-                   "# --- Saved by the Perch app ---\r\nC=z\r\n")
+                   "# --- Saved by the Red app ---\r\nC=z\r\n")
 
 
 def test_a_value_with_a_hash_or_quote_is_quoted():

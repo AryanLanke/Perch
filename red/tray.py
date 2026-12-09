@@ -1,6 +1,6 @@
-"""Perch's tray icon: the same menu as right-clicking the companion, always one click away.
+"""Red's tray icon: the same menu as right-clicking the companion, always one click away.
 
-It is how you get a hidden companion back (click the icon), and it works for people who run Perch without a
+It is how you get a hidden companion back (click the icon), and it works for people who run Red without a
 companion picture. The menu is the companion window's own (`build_menu()`), rebuilt each time it opens, so
 the two never drift apart: Talk, reminders and tasks, music, move, switch companion, size, sleep, quiet,
 microphone, settings, hide and quit.
@@ -16,7 +16,7 @@ import logging
 
 log = logging.getLogger(__name__)
 
-TOOLTIP = "Perch"
+TOOLTIP = "Red"
 
 
 def draw_icon(muted: bool = False, size: int = 64):

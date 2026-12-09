@@ -21,7 +21,7 @@ def test_the_menu_has_everything_a_desktop_pet_has(window, tmp_path):
     menu = w.build_menu()
     assert menu_labels(menu) == ["Talk to me", "Talk", "Open chat", "Set a reminder…", "Add a task…", "To-do list…",
                                  "Play music", "Move", "Switch companion", "Size", "Sleep", "Quiet mode",
-                                 "Microphone off", "Settings…", "Tuck away", "Hide", "Quit Perch"]
+                                 "Microphone off", "Settings…", "Tuck away", "Hide", "Quit Red"]
     assert all(a.isEnabled() for a in menu.actions() if not a.isSeparator())
     size = next(a for a in menu.actions() if a.text() == "Size").menu()
     assert {a.text(): a.isChecked() for a in size.actions()} == {"Small": False, "Medium": True, "Large": False}
@@ -216,7 +216,7 @@ def test_the_right_click_menu_is_tiles_with_every_action_of_the_old_menu(app, wi
     assert list(card.tiles) == top
     assert top == ["Talk to me", "Talk", "Open chat", "Set a reminder…", "Add a task…", "To-do list…", "Play music",
                    "Move", "Switch companion", "Size", "Sleep", "Quiet mode", "Microphone off", "Settings…",
-                   "Tuck away", "Hide", "Quit Perch"]
+                   "Tuck away", "Hide", "Quit Red"]
     for name, tile in card.tiles.items():
         assert tile.accessibleName() == name
     choices = {f"{a.text()}: {c.text()}" for a in model.actions() if a.menu() for c in a.menu().actions()}

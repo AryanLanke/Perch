@@ -1,4 +1,4 @@
-"""The Companions page of the Perch app: pick who is on duty, change how they sound and behave.
+"""The Companions page of the Red app: pick who is on duty, change how they sound and behave.
 
 - the list of companions (shipped and your own), with their picture
 - a voice dropdown with a ▶ sample, and a sound-pack dropdown with a ▶ sample
@@ -48,7 +48,7 @@ PLACEMENT_LABELS = {"edge": "Bottom edge", "left": "Bottom-left corner", "right"
 SIZE_LABELS = {"small": "Small", "medium": "Medium", "large": "Large"}
 SAMPLE_LINE = "Hey, it's me. This is how I sound. What do you need?"
 SOUND_SAMPLE_KINDS = ("hover", "happy", "giggle", "surprised", "hmm", "pickup")
-EDITED_HEADER = ("# Edited in the Perch app. Only what differs from the shipped pack is here; these fields win,\n"
+EDITED_HEADER = ("# Edited in the Red app. Only what differs from the shipped pack is here; these fields win,\n"
                  "# one by one. Delete a line to go back to the shipped value.\n")
 
 
@@ -287,7 +287,7 @@ class CompanionsPage(QWidget):
         self.placement = self._combo(PLACEMENT_LABELS)
         screen.addRow("Size", self.size)
         screen.addRow("Where it sits", self.placement)
-        self.screen_hint = _hint("Size and place apply to the companion on duty, and Perch picks them up within a "
+        self.screen_hint = _hint("Size and place apply to the companion on duty, and Red picks them up within a "
                                  "couple of seconds.")
         form.addLayout(screen)
         form.addWidget(self.screen_hint)
@@ -548,7 +548,7 @@ class CompanionsPage(QWidget):
         if self.size.isEnabled() and screen != self.screen_loaded:
             state["size"], state["side"] = screen
             changed = True
-        if changed:                    # only what you changed, so a stale value never undoes Perch's own
+        if changed:                    # only what you changed, so a stale value never undoes Red's own
             self.state_path.parent.mkdir(parents=True, exist_ok=True)
             self.state_path.write_text(json.dumps(state), encoding="utf-8")
             written.append(self.state_path)

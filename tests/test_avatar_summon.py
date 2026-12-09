@@ -139,7 +139,7 @@ def test_the_summon_hotkey_setting(tmp_path, monkeypatch):
     assert load_settings(tmp_path).summon_hotkey is None
 
 
-# --- following the Perch app's changes -----------------------------------------------------------------
+# --- following the Red app's changes -----------------------------------------------------------------
 
 def test_the_window_follows_size_place_and_companion_written_by_the_app(app, window, tmp_path):
     import os

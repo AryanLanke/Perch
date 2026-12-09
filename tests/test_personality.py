@@ -1,4 +1,4 @@
-"""Milo's character (docs/archive/plan-v1.md A1): the prompts, the user's own tuning, and the Perch app box."""
+"""Milo's character (docs/archive/plan-v1.md A1): the prompts, the user's own tuning, and the Red app box."""
 
 import json
 import os

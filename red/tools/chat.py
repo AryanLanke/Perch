@@ -25,6 +25,6 @@ class OpenChat(Tool):
     def run(self) -> str:
         if self._show is None:
             raise ToolError("The chat window needs Milo's overlay running. "
-                            "Set the overlay to glow or card in the Perch app.")
+                            "Set the overlay to glow or card in the Red app.")
         self._show()
         return "Here you go."

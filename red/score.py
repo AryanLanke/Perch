@@ -1,4 +1,4 @@
-"""The Perch Score (docs/archive/plan-v1.md 2): the ship measures turned into one 0-10 number.
+"""The Red Score (docs/archive/plan-v1.md 2): the ship measures turned into one 0-10 number.
 
     python -m red score                 # replay without a model, plus 10 real-model lines (more when away)
     python -m red score --offline       # no model at all
@@ -11,7 +11,7 @@ that can't be taken yet (its part isn't built) gets 0, so the score only reaches
 really done. The report also gives the score over what was measured.
 
 Writes RED_HOME\\cache\\score\\<date>-<time>\\score.md and score.json (every line and reply). Real-model
-runs use the hidden Perch's Ollama and never start a second one; tools run in dry run.
+runs use the hidden Red's Ollama and never start a second one; tools run in dry run.
 """
 
 from __future__ import annotations
@@ -197,7 +197,7 @@ def fill_from_footprint(score: Score, fp: dict | None) -> None:
 
 
 def render(score: Score) -> str:
-    lines = [f"# Perch Score {score.when}", "",
+    lines = [f"# Red Score {score.when}", "",
              f"**{score.total} / 10** ({sum(m.measured for m in score.measures)} of {len(score.measures)} "
              f"measures taken; a measure not taken yet counts 0)."]
     if score.of_measured is not None:
@@ -322,7 +322,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--big", action="store_true", help="every line on the model (the user is away)")
     p.add_argument("--persona", action="store_true", help="also the blind persona test")
     p.add_argument("--limit", type=int, default=None, help="at most this many real-model lines")
-    p.add_argument("--port", type=int, default=None, help="Perch's Ollama port (found automatically)")
+    p.add_argument("--port", type=int, default=None, help="Red's Ollama port (found automatically)")
     p.add_argument("--model", default=None, help="the Ollama tag to score (default: the one Milo runs)")
     args = p.parse_args(argv)
     score = run(offline_only=args.offline, big=args.big, persona=args.persona, limit=args.limit, port=args.port,

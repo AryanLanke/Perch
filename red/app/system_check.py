@@ -1,8 +1,8 @@
-"""System Check (W5 step 4): is Perch running, and does everything it needs work? One screen, plain words.
+"""System Check (W5 step 4): is Red running, and does everything it needs work? One screen, plain words.
 
 It shows what `python -m red doctor` finds (red/doctor.py: Python and packages, the home folder, the language
 model server, the GPU, the microphone and speaker, the voice and wake models, the config files, web search),
-with whether Perch itself is running put first. Problems come first, then warnings, then what is fine. Every
+with whether Red itself is running put first. Problems come first, then warnings, then what is fine. Every
 check only looks: nothing is started, recorded, played, downloaded or changed. The checks run off the screen's
 thread (a few of them ask local servers), so the window never freezes. Every row has an accessible name
 ("Problem: …") for screen readers and automation.
@@ -25,15 +25,15 @@ ORDER = {doctor.FAIL: 0, doctor.WARN: 1, doctor.OK: 2}
 
 
 def red_running(home) -> doctor.Check:
-    """Whether Perch's background process is up (its pid file and a live process). Only looks."""
+    """Whether Red's background process is up (its pid file and a live process). Only looks."""
     try:
         from red import background
         pid = background.read_pid(home)
         if pid is not None and background.is_running(pid):
-            return doctor.Check(doctor.OK, f"Perch is running (process {pid})")
+            return doctor.Check(doctor.OK, f"Red is running (process {pid})")
     except Exception:  # noqa: BLE001 - not being able to tell is "not running" for this screen
         pass
-    return doctor.Check(doctor.WARN, "Perch isn't running", "Start it from the Start menu (Perch), or with python -m red background")
+    return doctor.Check(doctor.WARN, "Red isn't running", "Start it from the Start menu (Red), or with python -m red background")
 
 
 def default_checks(settings: Settings) -> list[doctor.Check]:
@@ -79,7 +79,7 @@ class SystemCheckPage(QWidget):
         title = QLabel("System Check")
         title.setObjectName("groupTitle")
         outer.addWidget(title)
-        hint = QLabel("Perch only looks here. Nothing is started, recorded, downloaded or changed.")
+        hint = QLabel("Red only looks here. Nothing is started, recorded, downloaded or changed.")
         hint.setObjectName("cardLine")
         outer.addWidget(hint)
         top = QHBoxLayout()

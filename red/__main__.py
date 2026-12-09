@@ -181,7 +181,7 @@ def _setup_voice(settings: Settings) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     given = sys.argv[1:] if argv is None else list(argv)
-    if given[:1] == ["score"]:                 # the Perch Score has options of its own (red/score.py)
+    if given[:1] == ["score"]:                 # the Red Score has options of its own (red/score.py)
         from .score import main as score_main
         return score_main(given[1:])
     if given[:1] == ["bench"]:                 # the tier benchmark has options of its own (red/bench.py)
@@ -228,7 +228,7 @@ def main(argv: list[str] | None = None) -> int:
     p_route.add_argument("text", nargs="+")
     p_run = sub.add_parser("run", help="run one typed command")
     p_run.add_argument("text", nargs="+")
-    sub.add_parser("score", help="the Perch Score: replay the real sentences and measure (--offline, --big, --persona)")
+    sub.add_parser("score", help="the Red Score: replay the real sentences and measure (--offline, --big, --persona)")
     sub.add_parser("bench", help="how fast this PC is, and Milo's tier (--hide-gpu, --apply, --lite-run)")
     sub.add_parser("footprint", help="what Milo uses of the PC now: RAM, committed memory, VRAM, CPU (--json)")
     args = parser.parse_args(argv)
@@ -298,7 +298,7 @@ def main(argv: list[str] | None = None) -> int:
         if isinstance(server, OllamaKeeper):
             from .light import watch as light_on_the_pc
             light_watch = light_on_the_pc(server)
-        # Voice, background and typed mode: Perch's own SearXNG, started in the
+        # Voice, background and typed mode: Red's own SearXNG, started in the
         # background so it never slows Milo's start (red/searxng.py).
         from .searxng import WebSearch
         web = WebSearch(settings)

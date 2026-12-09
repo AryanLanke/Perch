@@ -52,7 +52,7 @@ class CompanionMixin:
             return
         self.anims.pop("slide_out", None)
         if not self.isVisible():
-            self.perch()
+            self.settle()
             self.show()
         self.animate("slide_in")
         self.until["greeting"] = now + GREETING_SECONDS
@@ -106,7 +106,7 @@ class CompanionMixin:
         self.cancel_idle()
         self._load_traits()
         self.load(sprites)
-        self.perch()
+        self.settle()
         self._save()
         self.set_clips(self._clips_for(companion, None))
         self.until["notice"] = self.clock() + NOTICE_SECONDS

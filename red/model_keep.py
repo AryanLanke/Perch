@@ -93,7 +93,7 @@ def keep_model_warm(llm, stop: threading.Event, every: float = KEEP_WARM_SECONDS
 
 
 def _model_hold(settings: Settings, llm, light):
-    """The unload rules (red/light.py ModelHold) for Perch's own Ollama, ticked on `light`'s thread."""
+    """The unload rules (red/light.py ModelHold) for Red's own Ollama, ticked on `light`'s thread."""
     if light is None or not hasattr(llm, "unload"):
         return None
     try:

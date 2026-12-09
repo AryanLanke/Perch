@@ -468,7 +468,7 @@ def lite_run(settings, *, limit: int | None = 10, port: int | None = None, threa
     rows = []
     with OllamaUse(settings, port) as url:
         if not has_model(url, tag):
-            raise RuntimeError(f"{tag} isn't in Perch's Ollama (python -m red setup with the Lite model)")
+            raise RuntimeError(f"{tag} isn't in Red's Ollama (python -m red setup with the Lite model)")
         llm = OllamaClient(url, tag, "2m", thinking=False, options=lite_options(threads))
         llm.warm()
         # One line first, not counted: Milo keeps its chat prompt warm, so a cold prompt isn't a first word.
@@ -530,7 +530,7 @@ def render_lite(r: dict) -> str:
 
 
 def latest_lite(home: Path) -> dict | None:
-    """The newest Lite run's summary (for the Perch Score's "First word, Lite tier")."""
+    """The newest Lite run's summary (for the Red Score's "First word, Lite tier")."""
     runs = sorted((Path(home) / "cache" / "bench").glob("lite-*/lite.json"))
     for path in reversed(runs):
         try:
@@ -550,7 +550,7 @@ def main(argv: list[str] | None = None, settings=None) -> int:
     p.add_argument("--lite-run", action="store_true", help="the full Lite run on real talk lines")
     p.add_argument("--limit", type=int, default=10, help="Lite run: at most this many lines (0: all)")
     p.add_argument("--threads", type=int, default=LITE_THREADS, help="Lite run: CPU threads")
-    p.add_argument("--port", type=int, default=None, help="Perch's Ollama port (found automatically)")
+    p.add_argument("--port", type=int, default=None, help="Red's Ollama port (found automatically)")
     args = p.parse_args(argv)
     if settings is None:
         from .config import load_settings

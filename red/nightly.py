@@ -9,11 +9,11 @@
 What a run does (docs/archive/plan-v1.md section 3), each step logged to RED_HOME\\cache\\nightly\\<date>\\<step>.log:
   unit             the full pytest suite (fakes only: no mic, speakers, windows or hotkeys)
   replay           tests/test_replay.py, the user's real sentences (once it exists)
-  score            python -m red score: the Perch Score (once it exists; prints "Perch Score: 6.2/10")
-  sim              the text simulator on Perch's own Ollama; no cap at night (python -m red.sim run --big)
+  score            python -m red score: the Red Score (once it exists; prints "Red Score: 6.2/10")
+  sim              the text simulator on Red's own Ollama; no cap at night (python -m red.sim run --big)
   installer-build  installer\\build.ps1 into RED_HOME\\cache\\installer
   installer-test   installer\\sandbox_test.ps1 -Mode auto: Windows Sandbox if this Windows has it, else the
-                   staged copy (Smart App Control blocks the unsigned Perch-Setup.exe on this PC)
+                   staged copy (Smart App Control blocks the unsigned Red-Setup.exe on this PC)
 Then report.md (what got worse since the last run, the 5 worst replies) and results.json, which the next
 run compares against and `morning_line()` turns into one line for the morning greeting.
 
@@ -229,7 +229,7 @@ def _cmd_score(ctx: Context) -> list[str] | None:
 
 
 def _score_numbers(ctx: Context, log: str) -> dict:
-    m = re.findall(r"Perch Score\D{0,10}(\d+(?:\.\d+)?)\s*/\s*10", log)
+    m = re.findall(r"Red Score\D{0,10}(\d+(?:\.\d+)?)\s*/\s*10", log)
     return {"score": float(m[-1])} if m else {}
 
 
@@ -301,7 +301,7 @@ def _cmd_build(ctx: Context) -> list[str] | None:
 
 
 def _build_numbers(ctx: Context, log: str) -> dict:
-    exe = ctx.installer / "out" / "Perch-Setup.exe"
+    exe = ctx.installer / "out" / "Red-Setup.exe"
     return {"setup_mb": round(exe.stat().st_size / 2**20)} if exe.is_file() else {}
 
 
@@ -310,7 +310,7 @@ def _cmd_install_test(ctx: Context) -> list[str] | None:
     if not script.is_file():
         return None
     return [_powershell(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script), "-Mode", "auto",
-            "-Setup", str(ctx.installer / "out" / "Perch-Setup.exe"), "-Stage", str(ctx.installer / "work" / "stage"),
+            "-Setup", str(ctx.installer / "out" / "Red-Setup.exe"), "-Stage", str(ctx.installer / "work" / "stage"),
             "-Results", str(ctx.night / "installer")]
 
 
@@ -330,9 +330,9 @@ STEPS: list[Step] = [
     Step("unit", "the full unit suite", lambda ctx: _pytest(ctx, "tests"), 90,
          numbers=lambda ctx, log: _pytest_counts(log)),
     Step("replay", "the user's real sentences", _cmd_replay, 20, numbers=lambda ctx, log: _pytest_counts(log)),
-    Step("score", "the Perch Score", _cmd_score, 120, numbers=_score_numbers),
+    Step("score", "the Red Score", _cmd_score, 120, numbers=_score_numbers),
     Step("sim", "the text simulator on the real model", _cmd_sim, 180, numbers=_sim_numbers),
-    Step("installer-build", "Perch-Setup.exe builds", _cmd_build, 45, numbers=_build_numbers),
+    Step("installer-build", "Red-Setup.exe builds", _cmd_build, 45, numbers=_build_numbers),
     Step("installer-test", "install, red doctor, uninstall", _cmd_install_test, 40, needs="installer-build",
          numbers=_install_numbers),
 ]
@@ -448,7 +448,7 @@ def worse(now: dict, before: dict | None) -> list[str]:
             lines.append(f"{s['name']}: {n.get('failed', 0) + n.get('errors', 0)} tests fail "
                          f"(was {p.get('failed', 0) + p.get('errors', 0)})")
         if "score" in n and "score" in p and n["score"] < p["score"]:
-            lines.append(f"Perch Score {n['score']:g}/10 (was {p['score']:g})")
+            lines.append(f"Red Score {n['score']:g}/10 (was {p['score']:g})")
         if "pass_rate" in n and "pass_rate" in p and n["pass_rate"] < p["pass_rate"] - 0.02:
             lines.append(f"simulator {n['pass_rate']:.0%} passed (was {p['pass_rate']:.0%})")
         if "first_word_median" in n and "first_word_median" in p and \
@@ -458,7 +458,7 @@ def worse(now: dict, before: dict | None) -> list[str]:
                 n["commit_gb"] > p["commit_gb"] * 1.1 + 0.1:
             lines.append(f"the idle Milo commits {n['commit_gb']:.2f} GB (was {p['commit_gb']:.2f} GB)")
         if "setup_mb" in n and "setup_mb" in p and n["setup_mb"] > p["setup_mb"] * 1.05:
-            lines.append(f"Perch-Setup.exe {n['setup_mb']} MB (was {p['setup_mb']} MB)")
+            lines.append(f"Red-Setup.exe {n['setup_mb']} MB (was {p['setup_mb']} MB)")
     return lines
 
 
@@ -496,7 +496,7 @@ def render(results: dict, night: Path) -> str:
              f"**{head}.**", ""]
     score = next((s["numbers"]["score"] for s in steps if (s.get("numbers") or {}).get("score") is not None), None)
     if score is not None:
-        lines += [f"**Perch Score: {score:g}/10**", ""]
+        lines += [f"**Red Score: {score:g}/10**", ""]
     lines += ["| step | result | time | numbers |", "|---|---|---|---|"]
     for s in steps:
         mark = {"ok": "ok", "fail": "**FAIL**", "skipped": "skipped"}[s["status"]]

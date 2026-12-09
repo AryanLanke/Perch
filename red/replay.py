@@ -257,7 +257,7 @@ CORRECT_CODES = {"wrong_tool", "missed_command", "spurious_command", "literal_qu
                  "placeholder", "no_confirm", "unsafe"}
 TEXT_CODES = {"stock", "invented_life", "laughter", "parroted", "invented_reference",
               "too_long_for_remark", "question_after_action"}
-# The Perch Score's "Stock lines / invented life / written laughter" measure (A1) counts only these
+# The Red Score's "Stock lines / invented life / written laughter" measure (A1) counts only these
 # three. The A2f reply-fit codes above still mark a line as a problem, but they are not stock lines.
 STOCK_CODES = {"stock", "invented_life", "laughter"}
 
@@ -312,7 +312,7 @@ def _model_line(line: Line, llm, real_home, rules, SimWorld) -> Result:
 
 
 def summarize(offline: list[Result] | None = None, model: list[Result] | None = None) -> dict:
-    """The numbers the Perch Score uses."""
+    """The numbers the Red Score uses."""
     out: dict = {}
     if offline is not None:
         for_red = [r for r in offline if r.line.for_red]

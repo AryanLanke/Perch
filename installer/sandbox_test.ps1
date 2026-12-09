@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Installs Perch-Setup.exe silently, checks it, runs `red doctor`, uninstalls it (keeping data, then deleting it)
+  Installs Red-Setup.exe silently, checks it, runs `red doctor`, uninstalls it (keeping data, then deleting it)
   and writes result.json. Nothing is played, recorded or downloaded.
 
 .DESCRIPTION
@@ -19,7 +19,7 @@
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File installer\sandbox_test.ps1 -Mode auto -Results D:\RED\cache\installer\test
-  powershell -File installer\sandbox_test.ps1 -Mode guest -Setup .\Perch-Setup.exe -Results .\result
+  powershell -File installer\sandbox_test.ps1 -Mode guest -Setup .\Red-Setup.exe -Results .\result
 #>
 param(
     [ValidateSet("auto", "host", "guest", "staged")]
@@ -39,7 +39,7 @@ New-Item -ItemType Directory -Force $Results | Out-Null
 $sandboxExe = Join-Path $env:SystemRoot "System32\WindowsSandbox.exe"
 
 if ($Mode -eq "auto") { $Mode = if (Test-Path $sandboxExe) { "host" } else { "staged" } }
-if (-not $Setup) { $Setup = Join-Path $here "out\Perch-Setup.exe" }
+if (-not $Setup) { $Setup = Join-Path $here "out\Red-Setup.exe" }
 
 $checks = New-Object System.Collections.ArrayList
 $started = Get-Date
@@ -68,7 +68,7 @@ function Finish([string]$mode, [hashtable]$extra = @{}) {
 # --------------------------------------------------------------------------------------------------------
 if ($Mode -eq "host") {
     if (-not (Test-Path $sandboxExe)) { Check "Windows Sandbox is available" $false "not on this edition of Windows"; Finish "host" }
-    if (-not (Test-Path $Setup)) { Check "Perch-Setup.exe exists" $false $Setup; Finish "host" }
+    if (-not (Test-Path $Setup)) { Check "Red-Setup.exe exists" $false $Setup; Finish "host" }
     $guestResults = Join-Path $Results "guest"
     if (Test-Path $guestResults) { Remove-Item $guestResults -Recurse -Force }
     New-Item -ItemType Directory -Force $guestResults | Out-Null
@@ -156,10 +156,10 @@ function Run-Py([string[]]$pyArgs, [string]$logName) {
 
 # 1. install
 $t0 = Get-Date
-if (-not $staged -and -not (Test-Path $Setup)) { Check "Perch-Setup.exe exists" $false $Setup; Finish $Mode }
+if (-not $staged -and -not (Test-Path $Setup)) { Check "Red-Setup.exe exists" $false $Setup; Finish $Mode }
 if (-not $staged) {
     $mb = [math]::Round((Get-Item $Setup).Length / 1MB)
-    Check "Perch-Setup.exe is under 200 MB" ($mb -lt 200) "$mb MB"
+    Check "Red-Setup.exe is under 200 MB" ($mb -lt 200) "$mb MB"
 }
 try { $code = Install-Red } catch { $code = -1; Check "install" $false $_.Exception.Message; Finish $Mode }
 Check "install" ($code -eq 0) ("exit {0} in {1:N0} s into {2}" -f $code, ((Get-Date) - $t0).TotalSeconds, $InstallDir)

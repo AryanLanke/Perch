@@ -60,7 +60,7 @@ class LifeMixin:
             name = "corner"                           # in a corner it can't walk: it moves instead
         if name == "wander":
             area = self._area_for(self.x_center or 0)
-            target = idle.walk_target(self.x_center, area.left(), area.right(), self.perch_size[0] / 2,
+            target = idle.walk_target(self.x_center, area.left(), area.right(), self.settle_size[0] / 2,
                                       self.rng)
             if target is None:
                 return False
@@ -93,7 +93,7 @@ class LifeMixin:
             return
         if self.walk is not None:
             self.x_center = self.walk.x_at(now)
-            self.perch()
+            self.settle()
             self.idle_frame = self.walk.direction
             if self.walk.done(now):
                 self.walk = None
@@ -188,7 +188,7 @@ class LifeMixin:
     def _typing(self, now: float) -> bool:
         return bool(self.bubble_text) and self._typed(now) < len(self.bubble_text)
 
-    # --- changes made in the Perch app (size, place, who is on duty, idle switches) -------
+    # --- changes made in the Red app (size, place, who is on duty, idle switches) -------
 
     def _slow_checks(self) -> None:
         self._check_fullscreen()
@@ -211,7 +211,7 @@ class LifeMixin:
             return 0
 
     def _check_external(self) -> None:
-        """The Perch app writes cache/companion.json and companions/<id>/companion.toml: follow them."""
+        """The Red app writes cache/companion.json and companions/<id>/companion.toml: follow them."""
         pack = self._pack_stamp()
         if pack != self._pack_seen:
             self._pack_seen = pack

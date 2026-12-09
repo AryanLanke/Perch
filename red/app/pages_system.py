@@ -22,16 +22,16 @@ STATE_COLORS = {"ready": "#2e7d32", "missing": "#b26a00", "unknown": "#6b6b6b", 
 # --- pages ---------------------------------------------------------------------------
 
 class HardwareCheckPage(QWidget):
-    """What this PC has, and the model Perch would pick for it."""
+    """What this PC has, and the model Red would pick for it."""
 
-    NAMES = ("CPU", "GPU", "VRAM", "RAM", "Perch's pick", "Tier")
+    NAMES = ("CPU", "GPU", "VRAM", "RAM", "Red's pick", "Tier")
 
     def __init__(self, *, hardware=None, home=None, parent=None):
         super().__init__(parent)
         self._rows = hardware or (lambda: status.hardware_rows(home=home))
         layout = QVBoxLayout(self)
         layout.addWidget(_title("Hardware Check"))
-        layout.addWidget(_hint("Perch only looks here. Nothing is installed or changed."))
+        layout.addWidget(_hint("Red only looks here. Nothing is installed or changed."))
         grid = QGridLayout()
         grid.setHorizontalSpacing(16)
         grid.setVerticalSpacing(10)

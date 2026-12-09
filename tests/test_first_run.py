@@ -49,7 +49,7 @@ def make_wizard(settings, tmp_path, **kw):
     from red.app import model_cards
     pc = model_cards.PcFacts("Test GPU", 6.0, 16.0)
     wizard = FirstRunWizard(settings, hardware=lambda: [("CPU", "Test CPU"), ("GPU", "Test GPU"), ("VRAM", "6 GB"),
-                                                        ("RAM", "16 GB"), ("Perch's pick", "qwen3.5-4b")],
+                                                        ("RAM", "16 GB"), ("Red's pick", "qwen3.5-4b")],
                             devices=lambda: [(0, "Built-in Mic"), (2, "USB Mic")], monitor_factory=Monitor,
                             voice_preview=lambda v, t: wav, play=played.append,
                             model_catalog=lambda: (pc, model_cards.catalog(
@@ -63,7 +63,7 @@ def test_the_wizard_has_its_pages_in_order(app, settings, tmp_path):
     w = make_wizard(settings, tmp_path)
     titles = [w.page(i).title() for i in w.pageIds()]
     assert titles == ["Hello", "Your PC", "Faster answers or a lighter PC?", "Brain and ears", "Microphone",
-                      "How should I listen?", "Who is Perch for you?", "Download Perch's brain and voice", "All set"]
+                      "How should I listen?", "Who is Red for you?", "Download Red's brain and voice", "All set"]
     assert w.character.companion.count() == 5
     assert not w.grab().isNull()
 
@@ -104,7 +104,7 @@ def test_an_untouched_wizard_writes_almost_nothing(app, settings, tmp_path):
     env = (settings.home / "config" / ".env")
     text = env.read_text(encoding="utf-8") if env.exists() else ""
     for key in ("RED_KEEP_LOADED", "RED_MIC_MODE", "RED_DICTATION_HOTKEY"):
-        assert not any(line.startswith(key + "=") for line in text.splitlines())   # defaults stay Perch's own
+        assert not any(line.startswith(key + "=") for line in text.splitlines())   # defaults stay Red's own
 
 
 def test_what_you_do_and_want_help_with_go_into_the_profile(app, settings, tmp_path):
@@ -135,7 +135,7 @@ def test_profile_fields_replace_their_own_line(tmp_path):
 def test_keep_the_brain_loaded_in_plain_words(app, settings, tmp_path):
     w = make_wizard(settings, tmp_path)
     page = w.light
-    assert page.choice.currentData() == "" and page.values() == {}       # Perch picks for the PC
+    assert page.choice.currentData() == "" and page.values() == {}       # Red picks for the PC
     labels = [page.choice.itemText(i) for i in range(page.choice.count())]
     assert labels[0].endswith("(recommended)") and any("lightest" in t for t in labels)
     page.choice.setCurrentIndex(page.choice.findData("talking"))
@@ -203,7 +203,7 @@ def test_the_download_page_runs_setup_and_shows_its_output(app, settings, tmp_pa
     wait_for(app, lambda: not page.running())
     app.processEvents()
     assert page.finished_ok and "Downloading model 1 of 2" in page.log.toPlainText()
-    assert "Everything Perch needs is here" in page.status.text()
+    assert "Everything Red needs is here" in page.status.text()
     failing = make_wizard(settings, tmp_path, download_command=[sys.executable, "-c", "raise SystemExit(3)"])
     failing.downloads.start()
     wait_for(app, lambda: not failing.downloads.running())
@@ -228,7 +228,7 @@ def test_after_the_downloads_the_speed_test_picks_the_tier(app, settings, tmp_pa
     slow.downloads.start()
     wait_for(app, lambda: not slow.downloads.running())
     app.processEvents()
-    # The models are there, so the page is done; Perch starts with the hardware's pick.
+    # The models are there, so the page is done; Red starts with the hardware's pick.
     assert slow.downloads.finished_ok and "speed test didn't finish" in slow.downloads.status.text()
 
 

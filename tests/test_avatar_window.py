@@ -105,7 +105,7 @@ def test_a_model_without_top_corner_frames_hangs_from_the_top_edge(app, tmp_path
         w.place("top-left")
         w.tick()
         assert w.hanging and w.frame_name.startswith("top_")       # the top edge's frames, in the corner
-        assert w.x_center == pytest.approx(area.left() + w.perch_size[0] / 2)
+        assert w.x_center == pytest.approx(area.left() + w.settle_size[0] / 2)
     finally:
         overlay.close()
 
@@ -395,8 +395,8 @@ def test_the_mic_button_sits_against_the_body(window):
         w.tick()
         w.grab()
         r = w.mic_rect.width() / 2.3
-        sprite_left = w.sprite_left(w.perch_size[0])
-        body_left, body_right = sprite_left, sprite_left + w.perch_size[0]     # the test pictures are solid
+        sprite_left = w.sprite_left(w.settle_size[0])
+        body_left, body_right = sprite_left, sprite_left + w.settle_size[0]     # the test pictures are solid
         c = w.mic_rect.center()
         if side == "left":
             assert c.x() == pytest.approx(body_right + 0.75 * r, abs=1.5)

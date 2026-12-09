@@ -1,4 +1,4 @@
-"""The pages of the Perch app: hardware, models, audio, voice, general and memory."""
+"""The pages of the Red app: hardware, models, audio, voice, general and memory."""
 
 from __future__ import annotations
 

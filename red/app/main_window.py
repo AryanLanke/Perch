@@ -1,4 +1,4 @@
-"""The Perch app: one window, nine pages, one Save button."""
+"""The Red app: one window, nine pages, one Save button."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ _OFF = {"", "off", "none", "0", "no", "false", "disabled"}
 TITLES = ("Hardware Check", "System Check", "Models", "Audio Setup", "Voice Settings", "General Settings",
           "Companions", "Memory", "Plugins")
 
-# What each setting is called when the Save line lists what changed. Perch reads config\.env when it starts,
+# What each setting is called when the Save line lists what changed. Red reads config\.env when it starts,
 # so these take effect after a restart; the companion's own look, size and place (the Companions page) are
 # picked up by the running companion at once.
 SETTING_NAMES = {
@@ -68,17 +68,17 @@ class MainWindow(QMainWindow):
         super().__init__(parent)
         self.settings = settings
         self._save = save
-        self.setWindowTitle("Perch — Setup & Settings")
+        self.setWindowTitle("Red — Setup & Settings")
         self.resize(780, 600)
         self.setMinimumSize(640, 480)
 
         central = QWidget()
         layout = QVBoxLayout(central)
         layout.setContentsMargins(18, 14, 18, 14)
-        heading = QLabel("Perch")
+        heading = QLabel("Red")
         heading.setStyleSheet("font-size: 22px; font-weight: 700;")
         layout.addWidget(heading)
-        subtitle = QLabel("Everything Perch needs to sound good and act right — no .env archaeology.")
+        subtitle = QLabel("Everything Red needs to sound good and act right — no .env archaeology.")
         subtitle.setWordWrap(True)
         subtitle.setStyleSheet("color: #6b6b6b;")
         layout.addWidget(subtitle)
@@ -162,7 +162,7 @@ class MainWindow(QMainWindow):
             self.status.setText(f"Couldn't save your settings: {e}")
             return False
         self.status.setStyleSheet("color: #2e7d32;")
-        needs = (f" Perch uses the new {', '.join(changed)} after it restarts." if changed
+        needs = (f" Red uses the new {', '.join(changed)} after it restarts." if changed
                  else " Nothing here needs a restart.")
         self.status.setText(f"Saved to {path}.{needs} The companion's look, size and place apply right away.")
         return True

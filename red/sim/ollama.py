@@ -1,4 +1,4 @@
-"""Finding the hidden Perch's Ollama and making a client for it. The sim never starts a second Ollama."""
+"""Finding the hidden Red's Ollama and making a client for it. The sim never starts a second Ollama."""
 
 from __future__ import annotations
 
@@ -69,7 +69,7 @@ def client(port: int | None = None, model: str = DEFAULT_MODEL, num_ctx: int | N
     """
     port = port or find_port()
     if port is None:
-        raise RuntimeError("Perch's Ollama isn't running (the sim never starts a second one)")
+        raise RuntimeError("Red's Ollama isn't running (the sim never starts a second one)")
     text = model + TEXT_SUFFIX
     vision = None
     if not model.endswith(TEXT_SUFFIX) and text in listed(port):

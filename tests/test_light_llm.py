@@ -1,4 +1,4 @@
-"""Light on the PC (docs/archive/plan-v1.md A2c step 2): the text-only entry, Perch's own Ollama options and runner settings."""
+"""Light on the PC (docs/archive/plan-v1.md A2c step 2): the text-only entry, Red's own Ollama options and runner settings."""
 
 from __future__ import annotations
 

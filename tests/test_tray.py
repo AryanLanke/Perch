@@ -57,12 +57,12 @@ def test_the_tray_menu_is_the_companions_menu(app, window, tmp_path):
     w.actions = FakeActions(tmp_path).real
     w.on_settings = lambda: None
     icon = tray_mod.TrayIcon(w, tray_class=FakeTray)
-    assert icon.tray.menu is icon.menu and icon.tray.tip == "Perch"
+    assert icon.tray.menu is icon.menu and icon.tray.tip == "Red"
     assert menu_labels(icon.menu) == menu_labels(w.build_menu())
-    assert "Talk" in menu_labels(icon.menu) and "Quit Perch" in menu_labels(icon.menu)
+    assert "Talk" in menu_labels(icon.menu) and "Quit Red" in menu_labels(icon.menu)
     w.muted = True
     icon.rebuild()
-    assert icon.tray.tip == "Perch (microphone off)"
+    assert icon.tray.tip == "Red (microphone off)"
     assert "Microphone on" in menu_labels(icon.menu)             # always current when it opens
 
 

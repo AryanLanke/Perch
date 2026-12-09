@@ -21,12 +21,12 @@ from .pages import AudioSetupPage, HardwareCheckPage, _hint, assistant_check, vo
 
 
 # How long the language model stays loaded after the last words (docs/archive/plan-v1.md 1g). RED_KEEP_LOADED; not
-# set means the tier's own default (15 minutes with a graphics card, 5 without), read by Perch itself.
+# set means the tier's own default (15 minutes with a graphics card, 5 without), read by Red itself.
 KEEP_LOADED_CHOICES = {
-    "": ("Let Perch choose for this PC (recommended)",
+    "": ("Let Red choose for this PC (recommended)",
          "15 minutes after we last talked if this PC has a graphics card, 5 minutes if it doesn't."),
     "always": ("Always ready: the fastest answers",
-               "My brain stays in memory the whole time Perch runs, so I answer at once, but your games and "
+               "My brain stays in memory the whole time Red runs, so I answer at once, but your games and "
                "other apps have less memory to use."),
     "15m": ("Ready for 15 minutes after we talk",
             "Quick answers through a conversation and a little after; then the memory is given back."),
@@ -38,7 +38,7 @@ KEEP_LOADED_CHOICES = {
 }
 
 
-# How Perch listens (docs/archive/plan-v1.md 1, stage 1). RED_MIC_MODE; "name" is the default.
+# How Red listens (docs/archive/plan-v1.md 1, stage 1). RED_MIC_MODE; "name" is the default.
 MIC_MODES = {
     "name": ("By name (recommended)",
              "Say \"Hey Milo\" to call me when I'm hidden. Once I'm on screen, just say my name."),
@@ -49,7 +49,7 @@ MIC_MODES = {
 }
 
 
-# Dictation (docs/archive/plan-v1.md 1c): hold to talk and Perch types what you say into the app in front; double-tap to
+# Dictation (docs/archive/plan-v1.md 1c): hold to talk and Red types what you say into the app in front; double-tap to
 # keep typing. RED_DICTATION_HOTKEY, in the same form as the other hotkeys; "<ctrl>+<cmd>" (Ctrl+Win)
 # is the default.
 DICTATION_HOTKEYS = {
@@ -74,7 +74,7 @@ class IntroPage(QWizardPage):
         super().__init__()
         self.setTitle("Hello")
         layout = QVBoxLayout(self)
-        layout.addWidget(_hint("Perch is a friend that lives on this PC: it hears you, remembers you and does your "
+        layout.addWidget(_hint("Red is a friend that lives on this PC: it hears you, remembers you and does your "
                                "work. Everything stays on this computer. A few questions first; skip any of them."))
         form = QFormLayout()
         self.name = QLineEdit()
@@ -87,7 +87,7 @@ class IntroPage(QWizardPage):
         self.about.setPlaceholderText("Anything else you'd like me to know from the start, one thing per line.")
         self.about.setFixedHeight(90)
         self.assistant = QLineEdit()
-        self.assistant.setPlaceholderText("Optional: Perch, or a name of your own, like Nova")
+        self.assistant.setPlaceholderText("Optional: Red, or a name of your own, like Nova")
         self.assistant.setMaxLength(16)
         self.assistant.setAccessibleName("What do you want to call your assistant")
         self.assistant_note = _hint("")
@@ -109,12 +109,12 @@ class IntroPage(QWizardPage):
                                           else "color: #6b6b6b;")
 
     def assistant_name(self) -> str:
-        """The name Perch will answer to ("" when none was typed, or it can't be used)."""
+        """The name Red will answer to ("" when none was typed, or it can't be used)."""
         return assistant_check(self.assistant.text())[0]
 
 
 class LightPage(QWizardPage):
-    """Faster answers or a lighter PC: how long Perch's brain (the language model) stays loaded."""
+    """Faster answers or a lighter PC: how long Red's brain (the language model) stays loaded."""
 
     def __init__(self, settings):
         super().__init__()
@@ -131,7 +131,7 @@ class LightPage(QWizardPage):
         layout.addWidget(self.choice)
         self.explain = _hint("")
         layout.addWidget(self.explain)
-        layout.addWidget(_hint("You can change this any time in Perch's settings."))
+        layout.addWidget(_hint("You can change this any time in Red's settings."))
         layout.addStretch(1)
         self.choice.currentIndexChanged.connect(lambda *_: self.show_choice())
         self.show_choice()
@@ -140,13 +140,13 @@ class LightPage(QWizardPage):
         self.explain.setText(KEEP_LOADED_CHOICES[self.choice.currentData()][1])
 
     def values(self) -> dict[str, str]:
-        """RED_KEEP_LOADED, only when it isn't Perch's own choice."""
+        """RED_KEEP_LOADED, only when it isn't Red's own choice."""
         value = self.choice.currentData()
         return {"RED_KEEP_LOADED": value} if value else {}
 
 
 class ListeningPage(QWizardPage):
-    """How Perch listens (mic mode) and the dictation hotkey."""
+    """How Red listens (mic mode) and the dictation hotkey."""
 
     def __init__(self, settings):
         super().__init__()
@@ -208,7 +208,7 @@ class ModelsPage(QWizardPage):
         super().__init__()
         self.setTitle("Brain and ears")
         layout = QVBoxLayout(self)
-        layout.addWidget(_hint("Perch thinks and hears with models that run on this PC. The ones that suit it are "
+        layout.addWidget(_hint("Red thinks and hears with models that run on this PC. The ones that suit it are "
                                "picked; change them if you like. Nothing is downloaded until the step after "
                                "next."))
         self.picker = ModelPicker(settings, catalog=catalog, downloads=False, prefer_best=True)
@@ -227,7 +227,7 @@ class PcPage(QWizardPage):
         super().__init__()
         self.setTitle("Your PC")
         layout = QVBoxLayout(self)
-        layout.addWidget(_hint("This is what Perch found, and what it will run on. A short speed test after the "
+        layout.addWidget(_hint("This is what Red found, and what it will run on. A short speed test after the "
                                "downloads picks the tier."))
         self.page = HardwareCheckPage(hardware=hardware, home=home)
         layout.addWidget(self.page)
@@ -251,14 +251,14 @@ class MicPage(QWizardPage):
 
 
 class CharacterPage(QWizardPage):
-    """Who Perch is for you: the companion, its voice, and a little personality."""
+    """Who Red is for you: the companion, its voice, and a little personality."""
 
     def __init__(self, settings, voice_preview, play):
         super().__init__()
         self.settings = settings
         self.voice_preview = voice_preview
         self.play = play
-        self.setTitle("Who is Perch for you?")
+        self.setTitle("Who is Red for you?")
         self.packs = companions.load_all(settings.home)
         self.picture_ids: set[str] = set()
         try:
@@ -268,7 +268,7 @@ class CharacterPage(QWizardPage):
             pass
         layout = QVBoxLayout(self)
         layout.addWidget(_hint("Pick who is on duty, how they sound and how they talk. You can change all of it later "
-                               "in Perch's settings, on the Companions tab."))
+                               "in Red's settings, on the Companions tab."))
         form = QFormLayout()
         self.companion = QComboBox()
         for cid, comp in self.packs.items():
