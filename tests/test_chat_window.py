@@ -10,7 +10,8 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from red import chat_window as cw  # noqa: E402
+from red import chat_window as cw
+from red import chat_window_qt  # noqa: E402
 from red.chat import Chat  # noqa: E402
 from red.executor import Executor  # noqa: E402
 from red.router import Route  # noqa: E402
@@ -155,7 +156,7 @@ def test_the_window_has_no_edge_line(qapp):
 
 
 def test_old_bubbles_go(qapp, monkeypatch):
-    monkeypatch.setattr(cw, "MAX_MESSAGES", 5)
+    monkeypatch.setattr(chat_window_qt, "MAX_MESSAGES", 5)
     window = cw.window_class()()
     for i in range(8):
         window.add(cw.Line("you", f"line {i}"))

@@ -27,80 +27,23 @@ import logging
 import os
 import sys
 import time
-from dataclasses import dataclass, field
-from typing import Callable, Protocol
+from typing import Callable
+
+from .windows_targets import (  # noqa: F401 - still read from here by the tests and other modules
+    BROWSERS, Desktop, FrontOps, Target, Window, _PROG_IDS, _SECOND_LEVEL, _URL_CHOICE, _assoc_https_exe,
+    _https_prog_ids, app_target, browser_target, default_browser_exe, folder_target, site_name
+)
+from .windows_watch import (  # noqa: F401 - still read from here by the tests and other modules
+    CHANGED_AFTER_SECONDS, POLL_SECONDS, WAIT_SECONDS, Watcher, _NoWatch
+)
+from .windows_foreground import (  # noqa: F401 - still read from here by the tests and other modules
+    BROWSER_COMPOSE_TITLE, BROWSER_MAIL, CALL_APP_TITLES, CALL_EXES, CALL_TITLE, DESKTOP_CLASSES, EDITOR_EXES,
+    ForegroundApp, GAME_EXES, GAME_FOLDERS, KINDS, MAIL_COMPOSE_TITLE, MAIL_EXES, NOT_GAMES, SHELL_CLASSES,
+    TERMINAL_EXES, classify, covers_monitor
+)
+
 
 log = logging.getLogger(__name__)
-
-WAIT_SECONDS = 5.0
-POLL_SECONDS = 0.1
-# A browser window whose title changed but doesn't name the site yet is
-# fronted after this long (some pages never put the site's name in the title).
-CHANGED_AFTER_SECONDS = 2.5
-
-BROWSERS = frozenset({"msedge.exe", "chrome.exe", "firefox.exe", "brave.exe", "opera.exe",
-                      "vivaldi.exe", "iexplore.exe", "arc.exe"})
-# The default browser's ProgId prefix (UserChoice) -> its program.
-_PROG_IDS = (("MSEdge", "msedge.exe"), ("ChromeHTML", "chrome.exe"), ("Firefox", "firefox.exe"),
-             ("BraveHTML", "brave.exe"), ("Opera", "opera.exe"), ("Vivaldi", "vivaldi.exe"),
-             ("IE.HTTP", "iexplore.exe"))
-
-
-@dataclass(frozen=True)
-class Window:
-    hwnd: int
-    pid: int
-    exe: str          # lower case, e.g. "msedge.exe"
-    title: str
-    # Where it is on the screen, in physical pixels (left, top, right, bottom): the visible frame
-    # (DWM's extended frame bounds, without the invisible resize border), or GetWindowRect.
-    rect: tuple[int, int, int, int] | None = None
-    minimised: bool = False
-    maximised: bool = False
-    cls: str = ""     # the window class, e.g. "Chrome_WidgetWin_1"
-
-
-@dataclass
-class Target:
-    """What the launched thing's window looks like. Any one of these is enough."""
-
-    exes: frozenset[str] = frozenset()
-    pids: set[int] = field(default_factory=set)
-    titles: tuple[str, ...] = ()      # lower case words expected in the title
-    browser: bool = False             # the page may open as a tab in an existing window
-
-    def matches(self, w: Window) -> bool:
-        title = w.title.lower()
-        return (w.pid in self.pids or w.exe in self.exes
-                or any(t and t in title for t in self.titles))
-
-    def shows_page(self, w: Window) -> bool:
-        """Browsers: the title has the site's name (or the search words)."""
-        title = w.title.lower()
-        return any(t and t in title for t in self.titles)
-
-
-class Desktop(Protocol):
-    def windows(self) -> list[Window]: ...      # visible top-level windows, topmost first
-    def front(self, hwnd: int) -> bool: ...
-
-
-class FrontOps(Protocol):
-    """The plain Win32 calls that wake a window. Win32Desktop is one; tests use a fake."""
-
-    def is_visible(self, hwnd: int) -> bool: ...
-    def is_iconic(self, hwnd: int) -> bool: ...
-    def show(self, hwnd: int, command: int) -> None: ...
-    def update(self, hwnd: int) -> None: ...
-    def redraw(self, hwnd: int) -> None: ...
-    def foreground(self) -> int: ...
-    def thread_of(self, hwnd: int) -> int: ...
-    def current_thread(self) -> int: ...
-    def attach(self, mine: int, other: int, on: bool) -> bool: ...
-    def bring_to_top(self, hwnd: int) -> None: ...
-    def set_foreground(self, hwnd: int) -> None: ...
-    def press_alt(self) -> None: ...
-    def release_alt(self) -> None: ...
 
 
 # A restored, background-throttled Chrome can come to the front before it has
@@ -164,177 +107,6 @@ def _activate(ops: FrontOps, hwnd: int) -> bool:
     return ops.foreground() == hwnd
 
 
-def app_target(exe: str | None = None, title: str = "", pid: int | None = None) -> Target:
-    exes = frozenset({os.path.basename(exe).lower()}) if exe else frozenset()
-    return Target(exes=exes, pids={pid} if pid else set(),
-                  titles=(title.strip().lower(),) if title.strip() else ())
-
-
-def folder_target(name: str) -> Target:
-    """A File Explorer window showing the folder `name`."""
-    return Target(titles=(name.strip().lower(),))
-
-
-def browser_target(exe: str | None = None, page: tuple[str, ...] | str = ()) -> Target:
-    """A browser window showing a page.
-
-    exe is the browser Milo started ("chrome.exe"); None means the Windows
-    default (or any browser, if Windows doesn't say which). page is the words
-    the page's title should have: the site's name ("youtube") or the search.
-    """
-    exe = exe or default_browser_exe()
-    words = (page,) if isinstance(page, str) else page
-    return Target(exes=frozenset({exe.lower()}) if exe else BROWSERS,
-                  titles=tuple(t.strip().lower() for t in words if t.strip()), browser=True)
-
-
-# Second-level names under a country domain: bbc.co.uk -> bbc.
-_SECOND_LEVEL = {"co", "com", "org", "net", "ac", "gov", "edu"}
-
-
-def site_name(host: str) -> str:
-    """'www.youtube.com' -> 'youtube', 'en.wikipedia.org' -> 'wikipedia', 'bbc.co.uk' -> 'bbc'.
-
-    Empty when it's too short to recognise in a title ('x.com').
-    """
-    labels = [p for p in host.lower().strip(".").split(".") if p]
-    if len(labels) >= 3 and len(labels[-1]) == 2 and labels[-2] in _SECOND_LEVEL:
-        labels = labels[:-1]
-    name = labels[-2] if len(labels) >= 2 else (labels[0] if labels else "")
-    return name if len(name) >= 3 else ""
-
-
-_URL_CHOICE = r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https"
-
-
-def default_browser_exe(assoc: Callable[[], str | None] | None = None,
-                        prog_ids: Callable[[], list[str]] | None = None) -> str | None:
-    """The program Windows opens https links with, e.g. "chrome.exe".
-
-    Asks the shell first (AssocQueryStringW), which knows the real answer.
-    Otherwise the registry: newer Windows 11 builds keep the choice in
-    UserChoiceLatest\\ProgId and leave the old UserChoice key stale. On the
-    developer's PC UserChoice still said Edge while links opened in Chrome,
-    so Milo fronted an idle Edge window over the YouTube it had opened.
-    """
-    if sys.platform != "win32" and assoc is None and prog_ids is None:
-        return None
-    exe = (assoc or _assoc_https_exe)()
-    if exe:
-        name = os.path.basename(exe).lower()
-        if name in BROWSERS:
-            return name
-    for prog_id in (prog_ids or _https_prog_ids)():
-        for prefix, name in _PROG_IDS:
-            if prog_id.startswith(prefix):
-                return name
-    return None
-
-
-def _assoc_https_exe() -> str | None:
-    """The shell's https handler program, through shlwapi's AssocQueryStringW."""
-    try:
-        import ctypes
-        from ctypes import wintypes
-        shlwapi = ctypes.WinDLL("shlwapi")
-        query = shlwapi.AssocQueryStringW
-        query.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR,
-                          wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD)]
-        query.restype = ctypes.c_long
-        ASSOCF_IS_PROTOCOL, ASSOCSTR_EXECUTABLE = 0x1000, 2
-        buf = ctypes.create_unicode_buffer(1024)
-        size = wintypes.DWORD(len(buf))
-        if query(ASSOCF_IS_PROTOCOL, ASSOCSTR_EXECUTABLE, "https", "open", buf,
-                 ctypes.byref(size)) == 0:
-            return buf.value or None
-    except (OSError, AttributeError):
-        pass
-    return None
-
-
-def _https_prog_ids() -> list[str]:
-    """ProgIds for https, the newest place first."""
-    found = []
-    try:
-        import winreg
-    except ImportError:
-        return found
-    for sub in (r"\UserChoiceLatest\ProgId", r"\UserChoice"):
-        try:
-            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _URL_CHOICE + sub) as key:
-                value, _ = winreg.QueryValueEx(key, "ProgId")
-        except OSError:
-            continue
-        if isinstance(value, str) and value:
-            found.append(value)
-    return found
-
-
-class Watcher:
-    """Made just before launching. Calling it waits for the window and fronts it."""
-
-    def __init__(self, target: Target, desktop: Desktop, *, wait: float = WAIT_SECONDS,
-                 clock: Callable[[], float] = time.monotonic, sleep: Callable[[float], None] = time.sleep):
-        self.target = target
-        self._desktop = desktop
-        self._wait, self._clock, self._sleep = wait, clock, sleep
-        # Each window's title before launching: a browser window that shows the
-        # new page has a new title (or is a new window).
-        self._before = {w.hwnd: w.title for w in desktop.windows()}
-        self._changed: set[int] = set()
-
-    def add_pid(self, pid: int | None) -> None:
-        """The launched process, once it exists (open_app with Popen)."""
-        if pid:
-            self.target.pids.add(pid)
-
-    def __call__(self) -> bool:
-        start = self._clock()
-        while True:
-            now = self._desktop.windows()
-            waited = self._clock() - start
-            if self.target.browser:
-                found = self._browser_window(now, waited)
-                if found:
-                    return self._front(*found)
-            else:
-                new = [w for w in now if w.hwnd not in self._before and self.target.matches(w)]
-                if new:
-                    return self._front(new[0], "new")
-            if waited >= self._wait:
-                log.info("No window showed the page for %s; fronting nothing", self.target)
-                return False
-            self._sleep(POLL_SECONDS)
-
-    def _browser_window(self, now: list[Window], waited: float) -> tuple[Window, str] | None:
-        """The browser window showing the page, once it's clear which one that is."""
-        for w in now:
-            if w.exe in self.target.exes and self._before.get(w.hwnd) != w.title:
-                self._changed.add(w.hwnd)          # new, or its title changed: once is enough
-        changed = [w for w in now if w.hwnd in self._changed]       # topmost first
-        page = [w for w in changed if self.target.shows_page(w)]
-        if page:
-            return page[0], "page"
-        if changed and waited >= CHANGED_AFTER_SECONDS:
-            return changed[0], "changed"
-        return None
-
-    def _front(self, w: Window, kind: str) -> bool:
-        ok = self._desktop.front(w.hwnd)
-        log.info("Brought the %s window %r (%s) to the front: %s", kind, w.title[:60], w.exe, ok)
-        return ok
-
-
-class _NoWatch:
-    """Off Windows (or if the desktop can't be read): nothing to do."""
-
-    def add_pid(self, pid) -> None:
-        pass
-
-    def __call__(self) -> bool:
-        return False
-
-
 def watch(target: Target, desktop: Desktop | None = None):
     """Call before launching; pass the result to Tool.finish_later()."""
     if desktop is None:
@@ -360,8 +132,6 @@ SW_RESTORE = 9
 GW_OWNER = 4
 DWMWA_CLOAKED = 14
 DWMWA_EXTENDED_FRAME_BOUNDS = 9
-DESKTOP_CLASSES = frozenset({"Progman", "WorkerW"})        # the desktop's own windows
-SHELL_CLASSES = DESKTOP_CLASSES | {"Shell_TrayWnd", "Shell_SecondaryTrayWnd"}
 DESKTOP_SWITCHDESKTOP = 0x0100
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 VK_MENU = 0x12
@@ -547,125 +317,6 @@ class Win32Desktop:
             return not u.SwitchDesktop(desk)
         finally:
             u.CloseDesktop(desk)
-
-
-# --------------------------------------------------------------------------
-# What's in front: foreground_app() (docs/archive/plan-v1.md B4)
-# --------------------------------------------------------------------------
-# Who uses it: the body hides for a game or full screen, the model is unloaded for a game (A2c),
-# habits and proactive chat wait out calls and serious work (1a), hands treat a terminal as
-# destructive (1f), dictation knows an editor. Only the window's program, title, class and frame
-# are read, never its contents. Best effort: a kind that can't be told is "other".
-
-EDITOR_EXES = frozenset({
-    "code.exe", "code - insiders.exe", "cursor.exe", "windsurf.exe", "zed.exe", "devenv.exe",
-    "pycharm64.exe", "idea64.exe", "webstorm64.exe", "clion64.exe", "rider64.exe", "goland64.exe",
-    "phpstorm64.exe", "rustrover64.exe", "studio64.exe", "sublime_text.exe", "notepad++.exe",
-    "notepad.exe", "winword.exe", "obsidian.exe", "notion.exe", "typora.exe", "gvim.exe",
-    "emacs.exe", "runemacs.exe", "excel.exe", "powerpnt.exe", "onenote.exe", "wordpad.exe",
-})
-TERMINAL_EXES = frozenset({
-    "windowsterminal.exe", "wt.exe", "powershell.exe", "pwsh.exe", "cmd.exe", "conhost.exe",
-    "openconsole.exe", "mintty.exe", "alacritty.exe", "wezterm-gui.exe", "putty.exe",
-})
-CALL_EXES = frozenset({"zoom.exe", "ms-teams.exe", "teams.exe", "skype.exe", "webex.exe",
-                       "ciscocollabhost.exe", "slack.exe", "discord.exe", "whatsapp.exe",
-                       "telegram.exe", "signal.exe"})
-MAIL_EXES = frozenset({"outlook.exe", "olk.exe", "thunderbird.exe", "hxoutlook.exe"})
-# Full screen but not a game: a video, slides, a photo, the browser's F11.
-NOT_GAMES = BROWSERS | EDITOR_EXES | TERMINAL_EXES | CALL_EXES | MAIL_EXES | frozenset({
-    "vlc.exe", "mpc-hc64.exe", "mpc-be64.exe", "potplayermini64.exe", "wmplayer.exe", "video.ui.exe",
-    "microsoft.media.player.exe", "photos.exe", "microsoft.photos.exe", "acrord32.exe", "acrobat.exe",
-    "spotify.exe", "obs64.exe", "explorer.exe", "applicationframehost.exe", "mspaint.exe",
-    "snippingtool.exe", "screenclippinghost.exe", "lockapp.exe",
-})
-# Where games live: a program under one of these folders is a game, full screen or not.
-GAME_FOLDERS = ("\\steamapps\\common\\", "\\epic games\\", "\\xboxgames\\", "\\gog galaxy\\games\\",
-                "\\riot games\\", "\\ea games\\", "\\ubisoft game launcher\\games\\", "\\battle.net\\",
-                "\\minecraft", "\\roblox\\versions\\", "\\windowsapps\\microsoft.minecraft")
-GAME_EXES = frozenset({"javaw.exe"})          # Minecraft Java runs as javaw (checked with the title)
-# A call in any window, a browser tab too: Zoom's "Zoom Meeting", a Google Meet tab ("Meet - abc-defg").
-CALL_TITLE = ("zoom meeting", "google meet", "meet - ", "meet – ", "whereby", "jitsi meet",
-              "webex meeting")
-# A call app's window during a call: Teams' "Meeting with ..." / "Call with ...", a Slack huddle.
-CALL_APP_TITLES = ("meeting", "call", "huddle", "voice connected", "screen share")
-# A mail being written: Outlook's "Untitled - Message (HTML)" (a mail opened in its own window looks
-# the same), Thunderbird's "Write: ...". Gmail's compose box inside the page doesn't change the tab's
-# title, so only its pop-out ("Compose Mail") and Outlook on the web's "New message" are seen.
-MAIL_COMPOSE_TITLE = ("- message (html)", "- message (plain text)", "- message (rich text)",
-                      "untitled - message", "write: ")
-BROWSER_COMPOSE_TITLE = ("compose mail", "new message")
-BROWSER_MAIL = ("gmail", "outlook", "proton mail", "yahoo mail")
-
-
-@dataclass(frozen=True)
-class ForegroundApp:
-    """The window in front, sorted into what Milo needs to know."""
-
-    kind: str                # call, mail_compose, game, editor, terminal, full_screen, browser, desktop,
-                             # other, or none (nothing, or Milo's own window)
-    exe: str = ""            # lower case, e.g. "code.exe"
-    title: str = ""
-    full_screen: bool = False   # it covers its whole monitor (any kind can be, an editor's F11 too)
-    window: Window | None = None
-
-    @property
-    def busy(self) -> bool:
-        """Not a moment for habits, proactive chat or sounds: a call, a game, or anything full screen."""
-        return self.kind in ("call", "game", "full_screen") or self.full_screen
-
-
-KINDS = ("call", "mail_compose", "game", "editor", "terminal", "full_screen", "browser", "desktop",
-         "other", "none")
-
-
-def covers_monitor(rect: tuple[int, int, int, int] | None,
-                   monitor: tuple[int, int, int, int] | None) -> bool:
-    if not rect or not monitor:
-        return False
-    return rect[0] <= monitor[0] and rect[1] <= monitor[1] and rect[2] >= monitor[2] and rect[3] >= monitor[3]
-
-
-def classify(w: Window | None, *, covers: bool = False, path: str = "",
-             mic_busy: bool = False) -> ForegroundApp:
-    """Sort the front window: the first that fits of call, mail_compose, game, editor, terminal,
-    full_screen, browser, desktop, other. `covers`: the window covers its whole monitor; `path` is the
-    program's full path (finds games by their folder); `mic_busy`: another app has the microphone (a
-    call app in front is then in a call)."""
-    if w is None:
-        return ForegroundApp("none")
-    exe, title, path = w.exe.lower(), w.title.lower(), (path or "").lower()
-    # A maximised browser or editor under a taskbar that hides itself covers the monitor too: that's
-    # not full screen. F11, a video and a game are never maximised windows (or are unknown programs).
-    full = covers and w.cls not in SHELL_CLASSES and not (w.maximised and exe in NOT_GAMES)
-
-    def made(kind: str) -> ForegroundApp:
-        return ForegroundApp(kind, exe, w.title, full, w)
-
-    if w.cls in SHELL_CLASSES:
-        return made("desktop")
-    browser = exe in BROWSERS
-    if (browser or exe in CALL_EXES) and any(t in title for t in CALL_TITLE):
-        return made("call")
-    if exe in CALL_EXES and (mic_busy or any(t in title for t in CALL_APP_TITLES)):
-        return made("call")
-    if exe in MAIL_EXES and any(t in title for t in MAIL_COMPOSE_TITLE):
-        return made("mail_compose")
-    if browser and any(m in title for m in BROWSER_MAIL) and any(t in title for t in BROWSER_COMPOSE_TITLE):
-        return made("mail_compose")
-    if any(f in path for f in GAME_FOLDERS) or (exe in GAME_EXES and "minecraft" in title):
-        return made("game")
-    if full and exe and exe not in NOT_GAMES:
-        return made("game")
-    if exe in EDITOR_EXES:
-        return made("editor")
-    if exe in TERMINAL_EXES:
-        return made("terminal")
-    if full:
-        return made("full_screen")
-    if browser:
-        return made("browser")
-    return made("other")
 
 
 def foreground_app(desktop=None, mic_busy: Callable[[], bool] | None = None) -> ForegroundApp:

@@ -1,6 +1,7 @@
 """Overlay tests. Qt runs offscreen, so no window ever appears."""
 
 import os
+import subprocess
 import threading
 import time
 
@@ -194,7 +195,7 @@ class TestNotificationOverlay:
         assert cmd == ov.toast_command()
         assert all(nasty not in part for part in cmd)
         assert kw["env"]["RED_TOAST_BODY"] == nasty
-        assert kw["stdin"] is ov.subprocess.DEVNULL
+        assert kw["stdin"] is subprocess.DEVNULL
 
     def test_runner_failure_is_not_fatal(self):
         def broken(cmd, **kw):
