@@ -10,7 +10,7 @@ from red.downloads import DownloadError, download, safe_extract
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch):
     for name in ("RED_HOME", "RED_LLM_URL", "RED_LLM_MODEL", "RED_LLM_GPU",
-                 "RED_LLM_BACKEND", "RED_LLM_KEEP_ALIVE", "GITHUB_TOKEN"):
+                 "RED_LLM_BACKEND", "RED_LLM_KEEP_ALIVE"):
         monkeypatch.delenv(name, raising=False)
 
 

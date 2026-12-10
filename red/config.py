@@ -95,7 +95,6 @@ class Settings:
     llm_backend: str
     llm_gpu: str
     llm_keep_alive: str
-    github_token: str | None
     # An Ollama tag to chat on instead of the model's own (a local fine-tune); the model above still
     # decides thinking and takes the screenshots. Empty: the model's own tag.
     llm_tag: str = ""
@@ -330,7 +329,6 @@ def load_settings(home: Path | None = None) -> Settings:
         llm_backend=backend,
         llm_gpu=gpu,
         llm_keep_alive=_env("RED_LLM_KEEP_ALIVE") or "5m",
-        github_token=_env("GITHUB_TOKEN"),
         llm_tag=_env("RED_LLM_TAG") or "",
         hotkey=_switchable("RED_HOTKEY", DEFAULT_HOTKEY),
         mic_hotkey=_switchable("RED_MIC_HOTKEY", "<ctrl>+<alt>+m"),

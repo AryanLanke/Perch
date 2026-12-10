@@ -24,7 +24,7 @@ class ScriptedLLM:
 @pytest.fixture
 def env(monkeypatch, tmp_path):
     for name in ("RED_LLM_URL", "RED_LLM_MODEL", "RED_LLM_GPU", "RED_LLM_BACKEND",
-                 "RED_LLM_KEEP_ALIVE", "GITHUB_TOKEN"):
+                 "RED_LLM_KEEP_ALIVE"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("RED_HOME", str(tmp_path))
     downloads = tmp_path / "Downloads"

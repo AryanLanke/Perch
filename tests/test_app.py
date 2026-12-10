@@ -31,8 +31,7 @@ def app():
 @pytest.fixture
 def settings(tmp_path):
     return Settings(home=tmp_path / "home", llm_url=None, llm_model="qwen3.5-4b",
-                    llm_backend="auto", llm_gpu="auto", llm_keep_alive="5m",
-                    github_token=None)
+                    llm_backend="auto", llm_gpu="auto", llm_keep_alive="5m")
 
 
 HARDWARE = [("CPU", "Test CPU"), ("GPU", "Test GPU"), ("VRAM", "6.0 GB"), ("RAM", "16 GB"),
@@ -138,8 +137,7 @@ def write_pinned(folder, files):
 
 def test_model_rows_are_missing_before_setup(tmp_path):
     settings = Settings(home=tmp_path / "empty", llm_url=None, llm_model="qwen3.5-4b",
-                        llm_backend="auto", llm_gpu="auto", llm_keep_alive="5m",
-                        github_token=None)
+                        llm_backend="auto", llm_gpu="auto", llm_keep_alive="5m")
     rows = status.model_rows(settings, tags=lambda: [])
     assert [row.state for row in rows] == [status.MISSING] * 5
     assert all("python -m red setup" in row.detail for row in rows)

@@ -27,7 +27,7 @@ def settings(tmp_path, monkeypatch):
     for key in [k for k in os.environ if k.startswith("RED_")]:
         monkeypatch.delenv(key)
     return Settings(home=tmp_path / "home", llm_url=None, llm_model="qwen3.5-4b", llm_backend="auto",
-                    llm_gpu="auto", llm_keep_alive="5m", github_token=None, whisper_model="small.en")
+                    llm_gpu="auto", llm_keep_alive="5m", whisper_model="small.en")
 
 
 def cards_for(settings, pc=RTX_4050, brains=("qwen3.5-4b",), ears=("small.en",), first_word=None):
