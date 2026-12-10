@@ -54,8 +54,10 @@ class ExchangeMixin:
         anything", and a sentence that isn't for Milo is let go quietly.
         `rejoin`: audio of a whole thought whose first half was cut off (A2g). Answer it without
         recording again, and without another take-back watch: one rejoin at most.
+
+        The turn runs in four steps, each its own method; a step that has settled the turn returns the
+        result, and None means "carry on": _transcribe, _screen, _shortcuts, then _route_and_act.
         """
-        conv = self.conversation
         if rejoin is None:
             self._state("listening", "Listening...")
             if not follow_up:
@@ -65,6 +67,22 @@ class ExchangeMixin:
             if follow_up or conversation:
                 self._echo_guard()
         timer = Timing(self.settings)
+        done, heard, text = self._transcribe(tool, timer, follow_up=follow_up, prefix=prefix,
+                                             conversation=conversation, rejoin=rejoin)
+        if done is not None:
+            return done
+        done, text, settled = self._screen(text, tool, follow_up=follow_up, conversation=conversation)
+        if done is not None:
+            return done
+        done = self._shortcuts(text, heard, settled, tool, follow_up=follow_up, conversation=conversation)
+        if done is not None:
+            return done
+        return self._route_and_act(text, tool, timer, follow_up=follow_up, prefix=prefix,
+                                   conversation=conversation)
+
+    def _transcribe(self, tool, timer, *, follow_up, prefix, conversation, rejoin):
+        """Record (or take the rejoined audio) and turn it into text: (result or None, heard, text)."""
+        conv = self.conversation
         if rejoin is not None:
             audio, early, stats = rejoin, None, {}
         else:
@@ -74,14 +92,14 @@ class ExchangeMixin:
             if conversation and not conv.stop.is_set():
                 conv.end("idle")                       # the 60 s of silence ran out: chime and zip
             if conversation or conv.stop.is_set():
-                return "", tool, False                 # silence, or zipped: no words
+                return ("", tool, False), None, ""     # silence, or zipped: no words
             if follow_up:
                 if self.chat.is_debate:
                     self.chat.end_debate()   # they stopped answering: the debate is over
-                return "", tool, False       # nothing more to do: just go quiet
+                return ("", tool, False), None, ""     # nothing more to do: just go quiet
             last = "I didn't hear anything. Could you say it again?"
             self._say(last)
-            return last, tool, True
+            return (last, tool, True), None, ""
         if rejoin is None:
             self._start_resume_watch(audio)
         self.mic_level.heard(audio)
@@ -94,15 +112,19 @@ class ExchangeMixin:
             text = strip_wake_phrase(text, getattr(self.listener, "wake_personal", frozenset()))
             if not text:
                 # Only "Hey Milo" after all: ask for the command the usual way.
-                return self._exchange(tool, follow_up=follow_up)
+                return self._exchange(tool, follow_up=follow_up), None, ""
         if self._called:
             self._settle_called(text)
         if not text:
             if conversation or conv.stop.is_set():
-                return "", tool, conversation
+                return ("", tool, conversation), None, ""
             last = "Sorry, I didn't catch that. Could you say it again?"
             self._say(last)
-            return last, tool, True
+            return (last, tool, True), None, ""
+        return None, heard, text
+
+    def _screen(self, text, tool, *, follow_up, conversation):
+        """Is this sentence for Milo? (result or None, the text to use, whether the user settled a doubt)."""
         commands_log = logging.getLogger("red.commands")
         held, self._held = self._held, ""
         for_red = False
@@ -111,7 +133,7 @@ class ExchangeMixin:
             answer = for_me_answer(text)
             if answer is False:
                 commands_log.info("%r -> not for me (said so)", held)
-                return "", tool, conversation
+                return ("", tool, conversation), text, False
             if answer is True:
                 commands_log.info("%r -> for me (said yes)", held)
                 text, for_red = held, True
@@ -120,7 +142,7 @@ class ExchangeMixin:
         text, settled, reply = self._settle_doubt(text)
         if reply is not None:
             self._say(reply)
-            return reply, tool, True
+            return (reply, tool, True), text, settled
         if settled:
             for_red = True                         # the answer to "Did you say ...?" is for Milo
         settled = settled or bool(held)
@@ -137,13 +159,22 @@ class ExchangeMixin:
                 self._held = text
                 last = "For me?"
                 self._say(last)
-                return last, tool, True
+                return (last, tool, True), text, settled
             if why:
                 # Milo's own echo, "Claude, ...", or dictation into the editor in front: let it go.
                 commands_log.info("%r -> not for me (%s)", text, why)
                 if why != "echo":
                     events.emit("not_for_me", text=text, reason=why)
-                return "", tool, conversation
+                return ("", tool, conversation), text, settled
+        return None, text, settled
+
+    def _shortcuts(self, text, heard, settled, tool, *, follow_up, conversation):
+        """Things answered without the router: zip, filler, "did you say", goodbye, name, small talk.
+
+        Returns (last reply, tool, keep listening) when one applied, else None.
+        """
+        commands_log = logging.getLogger("red.commands")
+        conv = self.conversation
         kind = end_phrase(text)
         if kind == "zip" or (kind == "end" and conversation):
             # "Zip it", "not now", "that's all": the falling chime and the zipped mouth, no words.
@@ -158,7 +189,7 @@ class ExchangeMixin:
         if is_filler(text):
             # "you know", "hmm": nothing to do. Said first, you're probably
             # still thinking, so listen once more; in a follow-up, go quiet.
-            logging.getLogger("red.commands").info("%r -> filler, ignored", text)
+            commands_log.info("%r -> filler, ignored", text)
             return "", tool, not follow_up
         unsure = None if settled else doubt(heard, text, names=self._expected_names())
         if unsure is not None:
@@ -186,7 +217,7 @@ class ExchangeMixin:
             return last, tool, False
         bye = dismissal_reply(text)
         if bye is not None:
-            logging.getLogger("red.commands").info("%r -> dismissed", text)
+            commands_log.info("%r -> dismissed", text)
             self._say(bye)
             conv.end("said")
             return bye, tool, False
@@ -194,26 +225,30 @@ class ExchangeMixin:
         # action, so a follow-up said right away is never lost (2026-11-14: 23 of 40 replies lost one).
         named = self.chat.take_name(text)          # "call me Ari" (red/memory.py)
         if named is not None:
-            logging.getLogger("red.commands").info("%r -> name", text)
+            commands_log.info("%r -> name", text)
             self._say(named)
             return named, tool, True
         stopped = self._stop_own_song(text)
         if stopped is not None:                    # "stop" after a song Milo put on by itself
-            logging.getLogger("red.commands").info("%r -> stop the idle song", text)
+            commands_log.info("%r -> stop the idle song", text)
             self._say(stopped)
             return stopped, tool, False
         switched = companions.handle_switch(text, self.settings.home)   # "switch to Remy"
         if switched is not None:
-            logging.getLogger("red.commands").info("%r -> switch companion", text)
+            commands_log.info("%r -> switch companion", text)
             self.chat.remember(text, switched)
             self._say(switched)
             return switched, tool, True
         quick = quick_reply(text, name=self.chat.user_name())
         if quick is not None:
-            logging.getLogger("red.commands").info("%r -> small talk", text)
+            commands_log.info("%r -> small talk", text)
             self.chat.remember(text, quick)
             self._say(quick)
             return quick, tool, True
+        return None
+
+    def _route_and_act(self, text, tool, timer, *, follow_up, prefix, conversation):
+        """Work out which tool the sentence means (or that it is plain talk), then run it and speak."""
         self._state("thinking", f"“{text}”")
         one = self._one_call(text)
         talk = self._talk
@@ -270,7 +305,11 @@ class ExchangeMixin:
                 talk = lambda _said, _fallback: said_it      # noqa: E731 - already said (and remembered)
             else:
                 steps = [(text, understood.route)]
-        route = steps[0][1]
+        return self._act(text, steps[0][1], stream, talk, called_one, timer, follow_up=follow_up,
+                         prefix=prefix, conversation=conversation)
+
+    def _act(self, text, route, stream, talk, called_one, timer, *, follow_up, prefix, conversation):
+        """Run one routed command (or the chat), speak the reply and say whether to keep listening."""
         logging.getLogger("red.commands").info("%r -> %s", text, route.to_json())
         tool = route.tool
         if tool == "check_repos":
