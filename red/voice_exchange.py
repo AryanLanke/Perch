@@ -214,8 +214,12 @@ class ExchangeMixin:
             self._say(last)
             return last, tool, False
         if follow_up and is_goodbye(text):
+            just_no = _JUST_NO.fullmatch(text.strip().lower()) is not None
+            if just_no and is_check_in(self._last_said):
+                commands_log.info("%r -> declined check-in, still listening", text)
+                return "", tool, True
             self.chat.end_debate()
-            if conversation and not _JUST_NO.fullmatch(text.strip().lower()):
+            if conversation and not just_no:
                 commands_log.info("%r -> end of the conversation", text)
                 conv.zip("said")                   # "stop", "nothing else", "I'm done": the zip
                 return "", tool, False

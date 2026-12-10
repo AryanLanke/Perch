@@ -37,6 +37,24 @@ def test_check_in_acknowledges_the_user_and_answers_back(world, monkeypatch):
     assert [call["start_timeout"] for call in record.calls[1:]] == [20.0, 20.0, 7.0]
 
 
+@pytest.mark.parametrize("decline", ["No.", "Hmm, no.", "No thanks."])
+def test_declining_a_check_in_keeps_listening_for_a_new_request(world, monkeypatch, decline):
+    story = "A sparrow found its way home by following the stars."
+    world["llm"].replies["Can you tell me a story?"] = {"tool": "none", "args": {"reply": story}}
+    app, speaker, _, record, _ = follow_app(
+        world, monkeypatch, "I'm not fine.", decline, "Can you tell me a story?")
+    app.handle("wakeword")
+    assert speaker.said == ["I'm sorry to hear that. Want to talk about it?", story]
+    assert record.calls[2]["start_timeout"] == 20.0
+
+
+def test_explicit_goodbye_after_a_check_in_stops_listening(world, monkeypatch):
+    app, speaker, _, record, _ = follow_app(world, monkeypatch, "I'm not fine.", "No, that's all.")
+    app.handle("wakeword")
+    assert speaker.said == ["I'm sorry to hear that. Want to talk about it?", "Okay."]
+    assert len(record.calls) == 2
+
+
 def test_check_in_checks_a_possible_transcription_error(world, monkeypatch):
     app, speaker, *_ = follow_app(
         world, monkeypatch, "How are you doing?", "I'm not funny.", "What about you?")
