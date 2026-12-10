@@ -11,6 +11,10 @@ import pytest
 from red import sounds
 from avatar_support import app, window  # noqa: F401  (fixtures)
 
+# Written for several companions with Milo on duty: run in that world (tests/conftest.py with_shelf).
+pytestmark = pytest.mark.usefixtures("with_shelf")
+
+
 ROOT = Path(__file__).resolve().parent.parent
 
 

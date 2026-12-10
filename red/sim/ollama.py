@@ -60,12 +60,12 @@ def listed(port: int) -> set[str]:
 
 
 def client(port: int | None = None, model: str = DEFAULT_MODEL, num_ctx: int | None = None) -> OllamaClient:
-    """A client that talks to the hidden Milo's model exactly as Milo does, so nothing reloads.
+    """A client that talks to the hidden Perch's model exactly as Perch does, so nothing reloads.
 
     Any other context size or batch makes Ollama load the model again (10 to 40 s on this GPU, for the
-    user's Milo too), so everyone sends the size the model is loaded with now (else the one the voice
-    loop would pick, `red_context`) and Milo's own options. A vision model is used through its
-    text-only entry ("-text", red/llm.py text_only_tag) when Ollama lists it, as the hidden Milo does.
+    user's Perch too), so everyone sends the size the model is loaded with now (else the one the voice
+    loop would pick, `red_context`) and Perch's own options. A vision model is used through its
+    text-only entry ("-text", red/llm.py text_only_tag) when Ollama lists it, as the hidden Perch does.
     """
     port = port or find_port()
     if port is None:

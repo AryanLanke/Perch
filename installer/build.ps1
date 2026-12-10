@@ -124,6 +124,8 @@ Step "Red's own files"
 $skip = @("__pycache__", "*.pyc")
 robocopy "$root\red" "$stage\app\red" /E /XD __pycache__ /XF *.pyc /NFL /NDL /NJH /NJS /NP | Out-Null
 robocopy "$root\companions" "$stage\app\companions" /E /XD __pycache__ /NFL /NDL /NJH /NJS /NP | Out-Null
+# The shelved companions' text: an upgrade from 1.0.0 with Milo chosen then falls back to Perch (red/companions.py shelved).
+robocopy "$root\shelf\companions" "$stage\app\shelf\companions" /E /XD __pycache__ /NFL /NDL /NJH /NJS /NP | Out-Null
 foreach ($f in ".env.example", "allowlist.example.toml", "repos.example.toml", "contacts.example.toml",
                "LICENSE", "README.md", "pyproject.toml") {
     Copy-Item "$root\$f" "$stage\app\$f"

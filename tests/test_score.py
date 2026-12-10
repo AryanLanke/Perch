@@ -7,6 +7,10 @@ import pytest
 from red import replay, score
 from test_replay import RouteLLM
 
+# Written for several companions with Milo on duty: run in that world (tests/conftest.py with_shelf).
+pytestmark = pytest.mark.usefixtures("with_shelf")
+
+
 
 def test_the_table_has_every_measure_of_the_plan():
     keys = [m.key for m in score.measures()]

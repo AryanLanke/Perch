@@ -15,6 +15,10 @@ from red.tools.sources import (Evidence, Gather, best_passages, default_sources,
                                page_paragraphs, read_top_pages, relevant, search_url, searxng,
                                topic_words)
 
+# Written for several companions with Milo on duty: run in that world (tests/conftest.py with_shelf).
+pytestmark = pytest.mark.usefixtures("with_shelf")
+
+
 LOCAL = "http://127.0.0.1:8888"
 
 

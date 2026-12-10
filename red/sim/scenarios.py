@@ -6,7 +6,7 @@
     tags = ["user-failure", "regress"] # "regress" puts it in the fixed regression set
     companion = "red"                  # a companion id, a list of ids, or "*" (all of them)
     memory = ["The user's name is Aryan."]      # facts in the temporary memory (optional)
-    confirm = "no"                     # what the user answers when Milo asks "Shut down?"
+    confirm = "no"                     # what the user answers when Perch asks "Shut down?"
     turns = [
       { say = "It's on you, whatever song you wanna play", expect = { tool = "play_online" } },
       { say = "switch to Rennel", heard = "Switch to Rennel.", expect = { companion = "remy" } },
@@ -109,10 +109,13 @@ def load(path: Path | str | None = None) -> list[Scenario]:
 
 
 def expand(scenarios: list[Scenario], every_companion: list[str]) -> list[tuple[Scenario, str]]:
-    """(scenario, companion id) pairs: "*" runs the scenario once per companion."""
+    """(scenario, companion id) pairs: "*" runs the scenario once per companion. A companion on the shelf
+    (red/companions.py) is left out; a scenario written only for shelved ones runs with the default (Perch)."""
+    from red import companions
     pairs = []
     for sc in scenarios:
         ids = every_companion if "*" in sc.companions else list(sc.companions)
+        ids = [cid for cid in ids if not companions.shelved(cid)] or [companions.DEFAULT_ID]
         pairs += [(sc, cid) for cid in ids]
     return pairs
 

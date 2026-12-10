@@ -13,6 +13,10 @@ from red.tts_kokoro import (DEFAULT_VOICE, KOKORO_FILES, MODEL_FILE, PAUSE_SECON
                             speakable, trim)
 from tests.voice_fakes import FakePlayer, FakeVoice
 
+# Written for several companions with Milo on duty: run in that world (tests/conftest.py with_shelf).
+pytestmark = pytest.mark.usefixtures("with_shelf")
+
+
 
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch):

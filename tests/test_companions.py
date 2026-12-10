@@ -8,7 +8,11 @@ import pytest
 from red import chat as chatmod
 from red import companions, events
 
-SHIPPED = ["asha", "bruno", "red", "remy", "winston"]
+# Written for several companions with Milo on duty: run in that world (tests/conftest.py with_shelf).
+pytestmark = pytest.mark.usefixtures("with_shelf")
+
+
+SHIPPED = ["asha", "bruno", "perch", "red", "remy", "winston"]     # Perch and the shelf (with_shelf)
 
 
 @pytest.fixture(autouse=True)
@@ -77,8 +81,9 @@ def test_red_is_the_man_remy_and_asha_have_their_looks_bruno_and_winston_are_tex
 
 def test_the_five_voices_and_personas_differ(tmp_path):
     loaded = companions.load_all(tmp_path)
-    assert len({c.voice_id for c in loaded.values()}) == 5
-    assert len({c.persona for c in loaded.values()}) == 5
+    shelved = [c for cid, c in loaded.items() if cid != "perch"]     # Perch's voice is a placeholder for now
+    assert len({c.voice_id for c in shelved}) == len(shelved) == 5
+    assert len({c.persona for c in loaded.values()}) == 6
 
 
 # --- schema ---------------------------------------------------------------------------------
@@ -225,8 +230,8 @@ def test_history_lines_carry_the_companions_name(tmp_path):
     chat = chatmod.Chat(None, persona=lambda: companions.load("remy", tmp_path))
     chat.remember("hi", "Hey you.")
     prompt = chat.prompt("what's up")
-    assert "Remy: Hey you." in prompt and "Milo: Hey you." not in prompt
-    assert "Milo: Hey you." in chat.history(), "the router's context keeps the stored role"
+    assert "Remy: Hey you." in prompt and "Perch: Hey you." not in prompt
+    assert "Perch: Hey you." in chat.history(), "the router's context keeps the stored role"
 
 
 def test_switching_changes_the_next_prompt(tmp_path):

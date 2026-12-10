@@ -9,6 +9,10 @@ from red import chat as chatmod
 from red import companions, speech, taste
 from red.chat import Chat, LEVELS, MAX_SENTENCES, invented_life
 
+# Written for several companions with Milo on duty: run in that world (tests/conftest.py with_shelf).
+pytestmark = pytest.mark.usefixtures("with_shelf")
+
+
 SHIPPED = ["red", "remy", "asha", "bruno", "winston"]
 MAIN = ["red", "remy", "asha"]
 

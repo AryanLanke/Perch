@@ -7,6 +7,10 @@ from red.config import load_settings
 from voice_support import (Audio, FakeListener, FakeOverlay, FakeSpeaker, FakeTranscriber, follow_app,  # noqa: F401
                             make_app, world)   # world is a fixture
 
+# Written for several companions with Milo on duty: run in that world (tests/conftest.py with_shelf).
+pytestmark = pytest.mark.usefixtures("with_shelf")
+
+
 
 @pytest.fixture(autouse=True)
 def _clean_events():

@@ -10,6 +10,7 @@ from red.router import Router
 from voice_support import ANSWER, Broken, StreamingLLM, log_lines, make_app, streaming_app, world  # noqa: F401
 
 
+
 def test_vocabulary_has_apps_and_contacts(world):
     home = world["home"]
     (home / "config").mkdir(exist_ok=True)
@@ -27,7 +28,7 @@ def test_vocabulary_starts_with_your_name_and_the_companions(world):
     home = world["home"]
     Memory(home).set_name("Aryan")
     words = cli.vocabulary(load_settings(home))
-    assert words.startswith("Aryan, Asha, Bruno, Milo, Remy, Winston, Hey Copilot")
+    assert words.startswith("Aryan, Perch, Hey Copilot")           # the others are on the shelf
     assert "Downloads" in words and "Documents" in words
 
 
@@ -67,7 +68,7 @@ def test_hey_red_while_talking_stops_and_listens(world, monkeypatch):
 
     def cut_in(text):
         if text.startswith("First"):
-            holder["app"].interrupt()                # as the listener would on "Hey Milo"
+            holder["app"].interrupt()                # as the listener would on "Hey Perch"
     app, speaker, overlay, record = streaming_app(world, monkeypatch, llm, "Open my downloads.",
                                                   on_say=cut_in)
     holder["app"] = app
@@ -122,7 +123,7 @@ def test_typed_run_does_several_commands_too(world, capsys):
     executor = Executor(world["registry"], ask=FakeAsk())
     cli._run(router, executor, "Open my downloads and check my repos.")
     printed = capsys.readouterr().out
-    assert "Milo: Opening Downloads. 1 of 2 repos needs attention." in printed
+    assert "Perch: Opening Downloads. 1 of 2 repos needs attention." in printed
     assert printed.count("  -> ") == 2
 
 

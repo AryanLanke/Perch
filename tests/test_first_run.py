@@ -7,6 +7,10 @@ import time
 
 import pytest
 
+# Written for several companions with Milo on duty: run in that world (tests/conftest.py with_shelf).
+pytestmark = pytest.mark.usefixtures("with_shelf")
+
+
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 QtWidgets = pytest.importorskip("PySide6.QtWidgets")
@@ -64,7 +68,7 @@ def test_the_wizard_has_its_pages_in_order(app, settings, tmp_path):
     titles = [w.page(i).title() for i in w.pageIds()]
     assert titles == ["Hello", "Your PC", "Faster answers or a lighter PC?", "Brain and ears", "Microphone",
                       "How should I listen?", "Who is Perch for you?", "Download Perch's brain and voice", "All set"]
-    assert w.character.companion.count() == 5
+    assert w.character.companion.count() == 6        # Perch and the shelf (with_shelf)
     assert not w.grab().isNull()
 
 
@@ -163,7 +167,7 @@ def test_the_last_page_says_how_to_call_the_companion_you_picked(app, settings, 
     w.character.companion.setCurrentIndex(w.character.companion.findData("asha"))
     w.done.initializePage()
     text = w.done.text.text()
-    assert "\"Hey Milo\" calls Asha; then just say \"Asha\"" in text
+    assert "\"Hey Perch\" calls Asha; then just say \"Asha\"" in text
     assert "hold Ctrl + Windows key and talk" in text
     assert "microphone button" in done_text("Remy", "button", None) and "hold" not in done_text("Remy", "button")
 

@@ -11,6 +11,10 @@ from voice_support import (
     Audio, FakeListener, FakeTranscriber, GpuEars, WakeListener, log_lines, make_app, world
 )  # noqa: F401
 
+# Written for several companions with Milo on duty: run in that world (tests/conftest.py with_shelf).
+pytestmark = pytest.mark.usefixtures("with_shelf")
+
+
 
 def test_command_flow_states_and_reply(world):
     app, speaker, overlay, asked, out = make_app(world, "Open my downloads.")
@@ -228,14 +232,14 @@ def test_listener_gets_settings(world):
     assert listener.wakeword == "hey_red" and listener.threshold == 0.5
     assert listener.model_dir == world["home"] / "models" / "wakeword"
     assert app.notice == ""
-    assert app.ready_text() == 'Press Ctrl+Alt+R or say "Hey Milo", then speak.'
+    assert app.ready_text() == 'Press Ctrl+Alt+R or say "Hey Perch", then speak.'
 
 
 def test_wakeword_failure_means_hotkey_only(world):
     app, *_ = make_app(world, fail_wakeword=True)
     listener = app.start_listener()
     assert listener.started and listener.wakeword is None and listener.hotkey
-    assert "Hey Milo" in app.notice and "only the hotkey" in app.notice
+    assert "Hey Perch" in app.notice and "only the hotkey" in app.notice
     assert app.ready_text() == "Press Ctrl+Alt+R, then speak."
 
 
@@ -254,5 +258,5 @@ def test_run_starts_and_stops_everything(world):
     app.run(stop)
     listener = FakeListener.instances[-1]
     assert listener.started and listener.stopped and speaker.stopped
-    assert overlay.states[0][0] == "idle" and "Hey Milo" in overlay.states[0][1]
+    assert overlay.states[0][0] == "idle" and "Hey Perch" in overlay.states[0][1]
     assert any(line.startswith("Ready.") for line in out)

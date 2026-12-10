@@ -9,6 +9,10 @@ from red import voice_setup as vs
 from red.smalltalk import DISMISS_REPLY, RUDE_REPLY, dismissal_reply
 from red.wakeword import MAX_CLIP_SECONDS, HeyRedDetector, load_profile, match_score
 
+# Written for several companions with Milo on duty: run in that world (tests/conftest.py with_shelf).
+pytestmark = pytest.mark.usefixtures("with_shelf")
+
+
 NOW = datetime(2026, 11, 9, 10, 0)
 
 

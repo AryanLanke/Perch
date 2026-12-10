@@ -8,6 +8,11 @@ import numpy as np
 from red import wake_corpus
 from red.audio import SAMPLE_RATE
 from red.config import load_settings
+import pytest
+
+# Written for several companions with Milo on duty: run in that world (tests/conftest.py with_shelf).
+pytestmark = pytest.mark.usefixtures("with_shelf")
+
 
 
 class FakeMic:
@@ -92,7 +97,7 @@ def test_replay_counts_hits_misses_and_false_wakes(tmp_path):
     assert summary["hey-red"] == [3, 4]
     assert summary["hey-red-cmd"] == [1, 1]
     assert summary["false_wakes"] == 2
-    assert "\"Hey Milo\": 3/4 woke Milo (75%)" in text
+    assert "\"Hey Perch\": 3/4 woke Perch (75%)" in text
     assert "missed hey-red-04: never checked (the microphone heard no speech)" in text
     assert "Normal talk: 2 false wakes" in text
     logged = json.loads((settings.logs_dir / wake_corpus.REPLAY_LOG).read_text().splitlines()[-1])
@@ -127,7 +132,7 @@ def test_learn_adds_how_you_say_it_but_not_what_you_say_anyway(tmp_path):
     # "headed": twice in the takes, never in the talk. "here at": also started a sentence in the talk.
     assert profile["phrases"] == ["headed"]
     text = "\n".join(out)
-    assert 'Milo will now also wake on: "headed"' in text
+    assert 'I\'ll now also wake on: "headed"' in text
     assert 'Left out, because you also said them in normal talk: "here at"' in text
     from red.wakeword import load_profile
     assert load_profile(settings.models_dir / "wakeword")["phrases"] == ["headed"]

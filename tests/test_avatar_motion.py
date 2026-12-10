@@ -12,6 +12,10 @@ from red.avatar import load_sprites
 from red.config import load_settings
 from avatar_support import Clock, _audit, app, flag_frames, make_sprites, window  # noqa: F401
 
+# Written for several companions with Milo on duty: run in that world (tests/conftest.py with_shelf).
+pytestmark = pytest.mark.usefixtures("with_shelf")
+
+
 
 def test_click_opens_chat(window):
     from PySide6.QtCore import QPointF

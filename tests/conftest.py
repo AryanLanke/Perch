@@ -95,3 +95,44 @@ def _no_real_browser(monkeypatch):
     """No test finds (and so starts) a real browser; the Windows-default opener is a fake."""
     import red.browser
     monkeypatch.setattr(red.browser, "find_exe", lambda exe: None)
+
+
+@pytest.fixture(scope="session")
+def _packs_with_shelf(tmp_path_factory):
+    """Perch's pack and the shelved ones (shelf/companions) side by side, copied once per run."""
+    import shutil
+    from red import companions
+    packs = tmp_path_factory.mktemp("packs-with-shelf")
+    for root in (companions.SHIPPED_DIR, companions.SHELF_DIR):
+        for folder in root.iterdir():
+            if folder.is_dir():
+                shutil.copytree(folder, packs / folder.name, ignore=shutil.ignore_patterns("look"))
+    return packs
+
+
+def _shelf_world(monkeypatch, packs) -> None:
+    from red import companions, wakeword
+    monkeypatch.setattr(companions, "SHIPPED_DIR", packs)
+    monkeypatch.setattr(companions, "_NAME_CACHE", {})
+    monkeypatch.setattr(companions, "DEFAULT_ID", "red")
+    monkeypatch.setattr(wakeword, "NAMES", {**wakeword.NAMES, **wakeword.SHELVED_NAMES})
+    monkeypatch.setattr(wakeword, "_MERGED", {**wakeword._MERGED, **wakeword.SHELVED_MERGED})
+    monkeypatch.setattr(wakeword, "DEFAULT_CALLED", "red")
+    monkeypatch.setattr(wakeword, "WAKE_HOTWORDS", "Hey Milo")
+
+
+@pytest.fixture
+def with_shelf(monkeypatch, _packs_with_shelf):
+    """The world before the shelf (2026-12-10): Milo, Remy, Asha, Bruno and Winston shipped (Perch too),
+    Milo on duty and "Hey Milo" the wake phrase. The tests of several companions (switching, names, taste,
+    voices) run here, so that machinery and the shelved packs stay sound until they come back."""
+    _shelf_world(monkeypatch, _packs_with_shelf)
+    return _packs_with_shelf
+
+
+@pytest.fixture(scope="module")
+def with_shelf_module(_packs_with_shelf):
+    """with_shelf for a module-scoped fixture (the replay runs once per module)."""
+    with pytest.MonkeyPatch.context() as mp:
+        _shelf_world(mp, _packs_with_shelf)
+        yield _packs_with_shelf

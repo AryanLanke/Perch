@@ -7,6 +7,10 @@ from pathlib import Path
 
 import pytest
 
+# Written for several companions with Milo on duty: run in that world (tests/conftest.py with_shelf).
+pytestmark = pytest.mark.usefixtures("with_shelf")
+
+
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 QtWidgets = pytest.importorskip("PySide6.QtWidgets")
@@ -170,8 +174,7 @@ def test_bad_edits_are_refused_with_a_message(tmp_path):
 
 def test_the_page_lists_every_companion_and_shows_the_active_one(page):
     names = [page.list.item(i).text() for i in range(page.list.count())]
-    assert [n.split("   ")[0] for n in names] == ["Asha", "Bruno", "Milo", "Remy", "Winston"] or \
-        sorted(n.split("   ")[0] for n in names) == ["Asha", "Bruno", "Milo", "Remy", "Winston"]
+    assert sorted(n.split("   ")[0] for n in names) == ["Asha", "Bruno", "Milo", "Perch", "Remy", "Winston"]
     assert any("text only" in n for n in names)              # Bruno and Winston have no look yet
     assert page.current == "red" and page.voice.currentData() == "am_michael"
     assert page.active_button.text() == "On duty now" and not page.active_button.isEnabled()

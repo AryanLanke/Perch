@@ -12,6 +12,10 @@ from red.config import load_settings
 from red.voice_setup import run_setup
 from red.wakeword import HeyRedDetector
 
+# Written for several companions with Milo on duty: run in that world (tests/conftest.py with_shelf).
+pytestmark = pytest.mark.usefixtures("with_shelf")
+
+
 FIXTURES = Path(__file__).parent / "fixtures" / "voice"
 
 

@@ -1,4 +1,4 @@
-"""The simulated world around Milo's real turn loop.
+"""The simulated world around Perch's real turn loop.
 
 `SimWorld.say("open Edge")` runs one turn through `VoiceApp._exchange`, the same method a spoken
 command goes through: clean-up of fillers, small talk, switching companions, the gate, the router,
@@ -71,7 +71,7 @@ class FakeTranscriber:
 
 
 class FakeSpeaker:
-    """Records each piece Milo says, with the time it was handed over (= the first word)."""
+    """Records each piece Perch says, with the time it was handed over (= the first word)."""
 
     speaking = False
 
@@ -140,21 +140,21 @@ class Turn:
     meant: str                      # what the user meant to say
     heard: str                      # what Whisper made of it (the same, unless the scenario misheard it)
     companion: str                  # who was on duty when it was said
-    reply: str = ""                 # what Milo answered (the last reply of the turn)
+    reply: str = ""                 # what Perch answered (the last reply of the turn)
     spoken: list[str] = field(default_factory=list)
     tool: str = "none"              # the tool that ran ("none": talk), several joined with "+"
     args: dict = field(default_factory=dict)
     calls: list[dict] = field(default_factory=list)       # every tool call this turn: {tool, args}
     via: str = ""                   # quick | switch | dismissed | name | filler | gate | fast | router | stop
     status: str = ""
-    asked: list[str] = field(default_factory=list)        # confirmation questions Milo asked
+    asked: list[str] = field(default_factory=list)        # confirmation questions Perch asked
     confirmed: bool | None = None
-    first_word: float = 0.0         # seconds from the transcript to Milo's first word
+    first_word: float = 0.0         # seconds from the transcript to Perch's first word
     total: float = 0.0              # seconds until the reply was complete
     router_calls: int = 0
     chat_calls: int = 0
     companion_after: str = ""
-    again: bool = False             # Milo keeps listening (asked something back, or a debate)
+    again: bool = False             # Perch keeps listening (asked something back, or a debate)
     error: str = ""
 
     def to_dict(self) -> dict:
@@ -184,9 +184,9 @@ def _canned(tool: str, args: dict) -> str:
 
 
 class SimWorld:
-    """One user sitting at one PC with Milo. Make one per conversation (it has its own memory)."""
+    """One user sitting at one PC with Perch. Make one per conversation (it has its own memory)."""
 
-    def __init__(self, llm, *, real_home: Path | None = None, companion: str = "red",
+    def __init__(self, llm, *, real_home: Path | None = None, companion: str | None = None,
                  memory_facts: list[str] | None = None, confirm: str = "no",
                  keep_home: bool = False):
         import os
@@ -198,7 +198,7 @@ class SimWorld:
         self._seed_home()
         self.settings = load_settings(self.home)
         self.tap = Tap(llm)
-        self.confirm_answer = confirm            # what the user says when Milo asks "Shut down?"
+        self.confirm_answer = confirm            # what the user says when Perch asks "Shut down?"
         self.calls: list[dict] = []
         self.asked: list[str] = []
         self.speaker = FakeSpeaker()
@@ -222,6 +222,7 @@ class SimWorld:
         self.chat.learner = None
         self._tool = None                                 # the last tool of the conversation (the gate looks at it)
         self._again = False
+        companion = companion or companions.DEFAULT_ID
         self.companion = companion
         self.set_companion(companion)
         for fact in memory_facts or ():
@@ -232,7 +233,7 @@ class SimWorld:
     # --- set up -----------------------------------------------------------------
 
     def _seed_home(self) -> None:
-        """Copy what Milo reads (allowlist, contacts, personality, the user's companion edits). Never
+        """Copy what Perch reads (allowlist, contacts, personality, the user's companion edits). Never
         the memory, logs, models or the .env."""
         for rel in ("config/allowlist.toml", "config/contacts.toml", "config/personality.txt"):
             src = self.real_home / rel
@@ -288,7 +289,7 @@ class SimWorld:
         heard = meant if heard is None else heard
         one = getattr(self.chat, "one", None)
         if one is not None and getattr(self.settings, "one_call", False):
-            # Between turns the real Milo's keeper (VoiceApp._keep_cache) reads the one-call prompt
+            # Between turns the real Perch's keeper (VoiceApp._keep_cache) reads the one-call prompt
             # back into the model's cache; the sim does the same, outside the turn's timing.
             one.prime()
         turn = Turn(meant=meant, heard=heard, companion=self.active())

@@ -10,6 +10,10 @@ from red.sim.harness import SimWorld
 from red.sim.judge import Judge, Verdict, agreement, load_gold
 from red.sim.simuser import SimUser, clean_line
 
+# Written for several companions with Milo on duty: run in that world (tests/conftest.py with_shelf).
+pytestmark = pytest.mark.usefixtures("with_shelf")
+
+
 
 class ScriptedModel:
     """Routes by the sentence, chats with a fixed reply. Looks like an LLM client (complete_json only)."""

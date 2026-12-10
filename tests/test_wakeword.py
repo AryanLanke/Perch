@@ -5,6 +5,10 @@ from red.audio import SAMPLE_RATE, to_int16
 from red.wakeword import HeyRedDetector, match_score, strip_wake_phrase
 from voice_fakes import noise, tone
 
+# Written for several companions with Milo on duty: run in that world (tests/conftest.py with_shelf).
+pytestmark = pytest.mark.usefixtures("with_shelf")
+
+
 
 @pytest.mark.parametrize("text, expected", [
     ("Hey Milo", 1.0),

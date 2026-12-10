@@ -4,6 +4,10 @@ import pytest
 
 from red import companions
 
+# Written for several companions with Milo on duty: run in that world (tests/conftest.py with_shelf).
+pytestmark = pytest.mark.usefixtures("with_shelf")
+
+
 
 @pytest.mark.parametrize("heard, who", [
     ("Remy", "remy"), ("Remmy", "remy"), ("Remi", "remy"), ("Rémy", "remy"), ("Rennel", "remy"),

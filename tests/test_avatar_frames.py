@@ -13,6 +13,10 @@ from red.avatar import BLINK_EVERY, BLINK_LENGTH, Look, MouthMeter, MouthPlayer,
 from red.config import load_settings
 from avatar_support import AWAKE, Clock, FakeSpeaker, make_sprites  # noqa: F401
 
+# Written for several companions with Milo on duty: run in that world (tests/conftest.py with_shelf).
+pytestmark = pytest.mark.usefixtures("with_shelf")
+
+
 
 # --- frames on disk -------------------------------------------------------------------------------
 

@@ -1,8 +1,11 @@
-"""Companion packs: who Milo is, and who else can be there instead (docs/archive/plan-v1.md 0.2).
+"""Companion packs: who Perch is, and who else can be there instead (docs/archive/plan-v1.md 0.2).
 
 A companion is data, not code: a folder `companions/<id>/` with `companion.toml` (name, wake
 names, voice, look, humour, chattiness, temper, likes, idle switches) and `persona.md` (who they
-are, how they talk, example exchanges). Milo ships five (red, remy, asha, bruno, winston).
+are, how they talk, example exchanges). Perch ships one, `perch`. The other five (red = Milo, remy,
+asha, bruno, winston) are on the shelf, `shelf/companions/`, until they come back (2026-12-10): a
+shelved id is never offered, the user's old edits of it are skipped, and a saved choice of it falls
+back to Perch. Moving a folder back from the shelf to `companions/` brings that companion back.
 
 The user's edits live in `RED_HOME\\companions\\<id>\\` and win **field by field**: a
 `companion.toml` there that only says `humour = "cheeky"` changes only that (and `[voice]` or
@@ -10,7 +13,7 @@ The user's edits live in `RED_HOME\\companions\\<id>\\` and win **field by field
 id there is a companion of its own.
 
 The active companion is `RED_COMPANION`, else the `"companion"` key of `RED_HOME\\cache\\companion.json`
-(the avatar writes it too), else Milo. `set_active()` saves the choice and emits the
+(the avatar writes it too), else Perch. `set_active()` saves the choice and emits the
 `companion(id)` event; chat, the voice (red/tts) and the avatar follow it.
 """
 
@@ -29,7 +32,7 @@ from . import events
 
 log = logging.getLogger(__name__)
 
-DEFAULT_ID = "red"
+DEFAULT_ID = "perch"
 ID_PATTERN = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 HUMOUR = ("off", "light", "normal", "cheeky")
 CHATTINESS = ("quiet", "friendly", "chatty", "companion")
@@ -40,6 +43,7 @@ TASTE_KINDS = ("music", "hates", "artists", "games", "films", "anime", "food", "
 MOODS = ("calm", "focus", "chill", "hype", "sad", "drive")
 MAX_PERSONA = 3500                       # characters of persona.md that go into the prompt
 SHIPPED_DIR = Path(__file__).resolve().parents[1] / "companions"
+SHELF_DIR = Path(__file__).resolve().parents[1] / "shelf" / "companions"     # packs kept for later
 
 
 @dataclass(frozen=True)
@@ -216,8 +220,14 @@ def _clean_layer(layer: dict, cid: str) -> dict:
     return cleaned
 
 
+def shelved(companion_id: str, shipped: Path | None = None) -> bool:
+    """A companion put on the shelf (shelf/companions/<id>) and not shipped: kept, but not offered."""
+    cid = (companion_id or "").strip().lower()
+    return bool(cid) and (SHELF_DIR / cid).is_dir() and not ((shipped or SHIPPED_DIR) / cid).is_dir()
+
+
 def available(home: Path | str | None = None, shipped: Path | None = None) -> list[str]:
-    """Every companion id: the shipped ones first, then the user's own."""
+    """Every companion id: the shipped ones first, then the user's own (not their edits of a shelved one)."""
     ids: list[str] = []
     for root in (shipped or SHIPPED_DIR, user_dir(home)):
         try:
@@ -225,6 +235,8 @@ def available(home: Path | str | None = None, shipped: Path | None = None) -> li
         except OSError:
             continue
         for folder in folders:
+            if root != (shipped or SHIPPED_DIR) and shelved(folder.name, shipped):
+                continue
             if ID_PATTERN.fullmatch(folder.name) and folder.name not in ids and (
                     (folder / "companion.toml").is_file() or (folder / "persona.md").is_file()):
                 ids.append(folder.name)
@@ -298,15 +310,16 @@ def state_path(home: Path | str | None = None) -> Path:
 
 
 def active_id(home: Path | str | None = None, environ=None) -> str:
-    """RED_COMPANION, else the saved choice (RED_HOME\\cache\\companion.json), else Milo."""
+    """RED_COMPANION, else the saved choice (RED_HOME\\cache\\companion.json), else Perch. A shelved
+    companion (Milo, saved before the shelf) is Perch too."""
     env = (environ if environ is not None else os.environ).get("RED_COMPANION", "").strip().lower()
-    if env and ID_PATTERN.fullmatch(env):
+    if env and ID_PATTERN.fullmatch(env) and not shelved(env):
         return env
     try:
         saved = json.loads(state_path(home).read_text(encoding="utf-8")).get("companion")
     except (OSError, ValueError, AttributeError):
         saved = None
-    if isinstance(saved, str) and ID_PATTERN.fullmatch(saved.lower()):
+    if isinstance(saved, str) and ID_PATTERN.fullmatch(saved.lower()) and not shelved(saved):
         return saved.lower()
     return DEFAULT_ID
 
@@ -322,6 +335,8 @@ def set_active(companion_id: str, home: Path | str | None = None) -> Companion:
     cid = companion_id.strip().lower()
     if not ID_PATTERN.fullmatch(cid):
         raise ValueError(f"{companion_id!r} isn't a companion id")
+    if shelved(cid):
+        raise ValueError(f"{companion_id!r} is on the shelf for now")
     path = state_path(home)
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -400,7 +415,7 @@ def name_similarity(heard: str, name: str) -> float:
 def _name_table(home, shipped) -> list[tuple[str, set[str], set[str]]]:
     """(id, names, alias keys) for every companion; re-read at most every few seconds."""
     import time
-    cache_key = (str(home), str(shipped))
+    cache_key = (str(home), str(shipped or SHIPPED_DIR))
     hit = _NAME_CACHE.get(cache_key)
     if hit and time.monotonic() - hit[0] < _NAME_CACHE_SECONDS:
         return hit[1]

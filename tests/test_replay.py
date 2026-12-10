@@ -8,11 +8,15 @@ import pytest
 from red import replay
 from red.tools import default_registry
 
+# Written for several companions with Milo on duty: run in that world (tests/conftest.py with_shelf).
+pytestmark = pytest.mark.usefixtures("with_shelf")
+
+
 LINES = replay.load()
 
 
 @pytest.fixture(scope="module")
-def results():
+def results(with_shelf_module):
     return replay.run_offline(LINES)
 
 
