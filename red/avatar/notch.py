@@ -2,8 +2,10 @@
 
 Perch sits upright at the top centre of the screen, its pocket's raised corners against the top edge, its
 eyes always out between them (the owner's choices, 2026-12-11). Calm first: mostly the eyes rest.
-- They blink rarely and softly: the lid slides down and back up (every 6-12 s), never a jump to another
-  shape. Only now and then they glide to look left, right or up (every 25-60 s).
+- They blink about once a minute, slowly: a pale lid slides down and back up, never a jump to another shape.
+  Only now and then they glide to look left, right or up (every 25-60 s).
+- After a minute with nothing going on, Perch tucks itself away: it slides up into the top edge, leaving a
+  thin strip of the pocket. The mouse on that strip, or anything from the voice loop, brings it back down.
 - The mouse resting on Perch (half a second; passing by does nothing) makes it watch the cursor: the eyes
   follow it anywhere on the screen while it is on Perch and for a few seconds after it leaves, then go back
   to resting.
@@ -34,8 +36,8 @@ LOOK_EVERY = (25.0, 60.0)     # seconds between glances while resting: rare, so 
 LOOK_FOR = 1.8                # how long a glance lasts
 GLANCES = ("look_left", "look_right", "look_up")
 EMOTION_HOLD = 4.0            # a feeling from the reply stays this long after Perch stops talking
-BLINK_EVERY = (6.0, 12.0)     # seconds between blinks
-BLINK_CLOSE, BLINK_HOLD, BLINK_OPEN = 0.10, 0.04, 0.16   # the lid's way down, shut, and back up
+BLINK_EVERY = (50.0, 70.0)    # seconds between blinks: about once a minute (the owner's choice)
+BLINK_CLOSE, BLINK_HOLD, BLINK_OPEN = 0.22, 0.08, 0.32   # the lid's way down, shut, and back up
 BLINK_LID = 396.0             # the lid line when shut: just over the pocket's rim, so it shows as a line
 WATCH_DWELL = 0.5             # the mouse must rest on Perch this long before it watches (passing by: nothing)
 WATCH_AFTER = 4.0             # seconds the eyes keep following the cursor after it leaves Perch
@@ -45,6 +47,8 @@ GLIDE = 0.14                  # seconds: the time constant of the lids, size and
 GLIDE_LOOK = 0.22             # the pupils: a little slower, so a glance is a glide
 SPRING, DAMPING = 220.0, 22.0 # the height's spring
 MAX_STEP = 0.05               # longer gaps (a busy PC, a test's clock) are taken as this
+TUCK_AFTER = 60.0             # seconds with nothing going on before Perch tucks itself away
+TUCK_SECONDS = 0.45           # how long the slide up or down takes
 
 TALK_POSE = {None: "talk_1", "happy": "happy_talk_1", "laugh": "laugh", "sad": "sad_talk",
              "angry": "angry_talk", "surprised": "surprised", "shy": "shy"}
@@ -103,11 +107,14 @@ class Eyes:
         self.goal = REST                      # the target of the last step
         self.rise_v = 0.0
         self.last = now
+        self.last_activity = now              # the voice loop or the mouse; quiet for TUCK_AFTER: tuck away
+        self.tuck_pos = 0.0                   # 0 out .. 1 tucked away, moving at a steady pace
 
     # --- what happens ------------------------------------------------------------
 
     def set_state(self, state: str, text: str = "") -> None:
         now = self.clock()
+        self.last_activity = now
         if state == "speaking":
             feeling = emotion_from_text(text)
             self.emotion = "happy" if feeling == "greeting" else feeling
@@ -126,11 +133,27 @@ class Eyes:
         """The mouse came onto Perch (on) or left it. Rested there long enough, it watches the cursor, and
         keeps watching a few seconds after it leaves."""
         now = self.clock()
+        self.last_activity = now
         if on and not self.hovered:
             self.hover_since = now
         elif not on and self.hovered and now - self.hover_since >= WATCH_DWELL:
             self.watch_until = now + WATCH_AFTER
         self.hovered = on
+
+    def busy(self, now: float) -> bool:
+        """Something is going on: the voice loop, a feeling, the mouse."""
+        return (self.state != "idle" or self.hovered or now < self.emotion_until or now < self.watch_until)
+
+    def tucked_target(self, now: float) -> float:
+        if self.busy(now):
+            self.last_activity = now
+            return 0.0
+        return 1.0 if now - self.last_activity >= TUCK_AFTER else 0.0
+
+    def tuck(self) -> float:
+        """How far Perch is tucked away right now: 0 out .. 1 away, eased."""
+        x = self.tuck_pos
+        return x * x * (3 - 2 * x)
 
     def watching(self, now: float | None = None) -> bool:
         now = self.clock() if now is None else now
@@ -159,6 +182,10 @@ class Eyes:
             self.glance = None
             self.pose_name = "watch"
             return at_notch(replace(IDLE, look=self.watch_look))
+        if self.tuck_pos > 0:                  # tucking away or away: no glances, nobody sees them
+            self.glance = None
+            self.pose_name = "idle"
+            return REST
         if self.glance and now >= self.glance_until:
             self.glance = None
             self.next_glance = now + self.rng.uniform(*LOOK_EVERY)
@@ -176,6 +203,11 @@ class Eyes:
         dt = max(0.0, min(MAX_STEP, now - self.last))
         self.last = now
         goal = self.goal = self.target(now)
+        tuck_goal = self.tucked_target(now)
+        if dt > 0 and self.tuck_pos != tuck_goal:
+            move = dt / TUCK_SECONDS
+            self.tuck_pos = min(tuck_goal, self.tuck_pos + move) if tuck_goal > self.tuck_pos \
+                else max(tuck_goal, self.tuck_pos - move)
         if dt > 0:
             rise = self.cur.rise
             self.rise_v += (SPRING * (goal.rise - rise) - DAMPING * self.rise_v) * dt
@@ -226,9 +258,16 @@ class Eyes:
 
     def still(self) -> bool:
         """At the last target and not moving (only a blink can change what is drawn)."""
-        return abs(self.rise_v) < 0.5 and settled(self.cur, self.goal) and not self.blinking(self.clock(), lead=0.06)
+        now = self.clock()
+        return (abs(self.rise_v) < 0.5 and settled(self.cur, self.goal)
+                and (self.away() or not self.blinking(now, lead=0.06))
+                and self.tuck_pos == self.tucked_target(now))
+
+    def away(self) -> bool:
+        """Tucked away all the way, and staying there."""
+        return self.tuck_pos == 1.0
 
 
 __all__ = ["Eyes", "at_notch", "look_toward", "REST", "NOTCH_TOP", "EMOTION_HOLD", "WATCH_AFTER", "WATCH_DWELL",
-           "BLINK_EVERY",
+           "BLINK_EVERY", "TUCK_AFTER", "TUCK_SECONDS",
            "LOOK_EVERY", "LOOK_FOR"]

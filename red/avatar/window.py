@@ -2,7 +2,9 @@
 notch. It sits upright, the pocket's two raised corners against the screen's top edge.
 
 Only the eyes are alive (since 2026-12-11; everything else starts again from scratch). They are always
-out and mostly rest; the mouse on Perch makes it watch the cursor anywhere on the screen for a few seconds
+out and mostly rest (a slow blink about once a minute); the mouse resting on Perch makes it watch the cursor
+anywhere on the screen for a few seconds. After a minute with nothing going on it tucks itself away, slid up
+into the top edge with a sliver showing; the mouse on the sliver, or the voice loop, brings it back
 (red/avatar/notch.py decides; the eyes are drawn live by red/avatar/perch_draw.py, so they glide instead of
 jumping between pictures). The pocket is a picture (notch_pocket.png); the whole is
 drawn at the companion's opacity, pale and see-through.
@@ -36,7 +38,9 @@ from .frames import _PIXMAPS, _pixmap, forget_pixmaps, Frames  # noqa: F401 - th
 log = logging.getLogger(__name__)
 
 MOVING_MS = 16                # the frame rate while the eyes move or watch the cursor (60 a second)
-UP_MS = 50                    # the eyes still: often enough for a blink
+UP_MS = 50                    # the eyes still: often enough to start a blink on time
+AWAY_MS = 250                 # tucked away and still: only watching for news
+SLIVER = 5                    # pixels of the pocket left showing when tucked away (the mouse brings it back)
 EYES_X, EYES_Y = 351.5, 362.0  # between the eyes, in icon units: where Perch looks from
 CHECK_MS = 2000               # full-screen app in front? a new size from the app?
 
@@ -56,7 +60,7 @@ def fullscreen_app_in_front() -> bool:
 def _window_class():
     from PySide6.QtCore import QPoint, QPointF, QRectF, QTimer, Qt, Signal
     from PySide6.QtGui import QCursor, QGuiApplication, QImage, QPainter
-    from .perch_draw import draw_blush, draw_eyes
+    from .perch_draw import SOFT_LID, draw_blush, draw_eyes
     from PySide6.QtWidgets import QMenu, QWidget
     from . import dialogs
 
@@ -176,10 +180,21 @@ def _window_class():
             if pose != self.drawn:
                 self.drawn = pose
                 self.update()
-            interval = UP_MS if self.eyes.still() and not watching else MOVING_MS
+            offset = self.tuck_offset()
+            if offset != getattr(self, "_offset", None):
+                self._offset = offset
+                self.update()
+            if self.eyes.still() and not watching:
+                interval = AWAY_MS if self.eyes.away() else UP_MS
+            else:
+                interval = MOVING_MS
             timer = getattr(self, "timer", None)          # not yet made while __init__ loads the pictures
             if timer is not None and timer.interval() != interval:
                 timer.setInterval(interval)
+
+        def tuck_offset(self) -> int:
+            """How many pixels Perch is slid up into the top edge (tucked away: all but a sliver)."""
+            return round(self.eyes.tuck() * max(0, self.height() - SLIVER))
 
         def _tick_pictures(self, now: float) -> None:
             self.look.mouth = self.meter.level() if self.look.state == "speaking" else 0.0
@@ -208,10 +223,11 @@ def _window_class():
             q.setRenderHint(QPainter.RenderHint.Antialiasing)
             q.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
             pose = self.drawn or self.eyes.cur
+            q.translate(0, -self.tuck_offset())           # tucked away: slid up into the top edge
             q.save()
             q.scale(self.scale, self.scale)
             q.translate(-self.notch["left"], -self.notch["top"])
-            draw_eyes(q, pose)
+            draw_eyes(q, pose, SOFT_LID)
             q.restore()
             pocket = _pixmap(self.sprites.folder / self.notch["pocket"], self.scale, dpr)
             q.drawPixmap(QPointF(0, 0), pocket)
@@ -258,6 +274,7 @@ def _window_class():
                 self.click()
 
         def click(self) -> None:
+            self.eyes.last_activity = self.clock()
             if self.on_click is None:
                 return
             try:
@@ -286,6 +303,7 @@ def _window_class():
             return screen.availableGeometry() if screen is not None else self.geometry()
 
         def show_menu(self):
+            self.eyes.last_activity = self.clock()
             self.dialogs = self.live_dialogs()
             for old in self.dialogs:
                 if type(old).__name__ == "MenuCard":
@@ -391,7 +409,12 @@ def _window_class():
             self._save()
 
         def summon(self) -> None:
-            """The summon/hide hotkey: showing, it goes away; hidden, it comes back (not over a game)."""
+            """The summon/hide hotkey: tucked away, it comes out; showing, it goes away; hidden, it comes
+            back (not over a game)."""
+            if self.isVisible() and self.eyes.tuck_pos > 0:
+                self.eyes.last_activity = self.clock()
+                self.tick()
+                return
             if self.isVisible():
                 self.hide()
                 return

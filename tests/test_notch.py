@@ -13,7 +13,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from red.avatar import SIZES, blinking  # noqa: E402
 from red.avatar.notch import (BLINK_EVERY, EMOTION_HOLD, LOOK_EVERY, LOOK_FOR, NOTCH_TOP, REST,  # noqa: E402
-                              WATCH_AFTER, WATCH_DWELL, Eyes, at_notch, look_toward)
+                              TUCK_AFTER, TUCK_SECONDS, WATCH_AFTER, WATCH_DWELL, Eyes, at_notch,
+                              look_toward)
 from red.avatar.perch_draw import EYE_CENTRE, EYE_TOP, POSES, Pose, blend, settled  # noqa: E402
 from avatar_support import Clock, FakeActions, app, menu_labels, window  # noqa: E402,F401
 
@@ -55,6 +56,7 @@ def test_glances_are_rare(eyes):
     last = None
     while eyes.clock_.t < t_end:
         eyes.clock_.t += 0.25
+        eyes.last_activity = eyes.clock_.t                # out on screen the whole time (no tucking away)
         eyes.step()
         if eyes.glance and eyes.glance != last:
             seen += 1
@@ -185,7 +187,7 @@ def test_a_blink_is_the_lid_sliding_down_and_up_never_a_jump(eyes):
     eyes.next_glance = float("inf")
     eyes.blink_at = eyes.clock_.t + 0.1
     lids, shapes = [], set()
-    for _ in range(40):
+    for _ in range(60):
         eyes.clock_.t += 0.016
         pose = eyes.step()
         shapes.add(pose.closed)
@@ -193,20 +195,62 @@ def test_a_blink_is_the_lid_sliding_down_and_up_never_a_jump(eyes):
     assert shapes == {None}                                  # the eye keeps its shape: no swap to a line
     assert max(lids) > 390                                   # shut for a moment...
     assert lids[0] == lids[-1] == 280.0                      # ...open before and after
-    assert max(abs(a - b) for a, b in zip(lids, lids[1:])) < 50   # in steps, not one jump
+    assert max(abs(a - b) for a, b in zip(lids, lids[1:])) < 25   # in small steps, not one jump
 
 
 def test_blinks_are_rare(eyes):
-    assert BLINK_EVERY[0] >= 5
+    assert BLINK_EVERY[0] >= 45                              # about once a minute (the owner's choice)
     eyes.next_glance = float("inf")
     starts, was = 0, False
-    for _ in range(round(120 / 0.02)):
+    for _ in range(round(300 / 0.02)):
         eyes.clock_.t += 0.02
         now = eyes.blinking(eyes.clock_.t)
         eyes.step()
         starts += now and not was
         was = now
-    assert 120 / BLINK_EVERY[1] - 2 <= starts <= 120 / BLINK_EVERY[0] + 1
+    assert 300 / BLINK_EVERY[1] - 1 <= starts <= 300 / BLINK_EVERY[0] + 1
+
+
+# --- tucking away --------------------------------------------------------------------------------------
+
+def test_a_quiet_minute_tucks_it_away_smoothly(eyes):
+    eyes.next_glance = float("inf")
+    run(eyes, eyes.clock_, TUCK_AFTER - 1, step=0.25)
+    assert eyes.tuck() == 0
+    run(eyes, eyes.clock_, 0.99)
+    assert eyes.tuck() == 0
+    steps = []
+    for _ in range(round(TUCK_SECONDS / 0.016) + 5):
+        before = eyes.tuck()
+        run(eyes, eyes.clock_, 0.016)
+        steps.append(eyes.tuck() - before)
+    assert eyes.tuck() == 1 and eyes.away()
+    assert max(steps) < 0.1                                  # a slide, not a jump
+    assert steps[0] < steps[len(steps) // 2]                 # eased: slow at the start
+
+
+def test_the_mouse_brings_it_back_and_holds_it(eyes):
+    run(eyes, eyes.clock_, TUCK_AFTER + 2, step=0.25)
+    assert eyes.away()
+    eyes.hover(True)
+    run(eyes, eyes.clock_, TUCK_SECONDS + 0.1)
+    assert eyes.tuck() == 0
+    run(eyes, eyes.clock_, TUCK_AFTER + 5, step=0.25)
+    assert eyes.tuck() == 0                                  # never tucks while the mouse is on it
+    eyes.hover(False)                                        # it watches the cursor a few seconds more...
+    run(eyes, eyes.clock_, TUCK_AFTER + WATCH_AFTER - 2, step=0.25)
+    assert eyes.tuck() == 0                                  # ...then a fresh minute
+    run(eyes, eyes.clock_, 3)
+    assert eyes.away()
+
+
+@pytest.mark.parametrize("state", ["listening", "speaking", "thinking"])
+def test_the_voice_loop_brings_it_back(eyes, state):
+    run(eyes, eyes.clock_, TUCK_AFTER + 2, step=0.25)
+    assert eyes.away()
+    eyes.set_state(state, "Hi")
+    run(eyes, eyes.clock_, TUCK_SECONDS + 0.1)
+    assert eyes.tuck() == 0
 
 
 # --- the window ---------------------------------------------------------------------------------------
@@ -301,6 +345,25 @@ def test_hovering_makes_the_eyes_follow_the_cursor_on_the_screen(app, window):
         window.clock.t += 0.016
         w.tick()
     assert w.eyes.pose_name == "idle" and w.eyes.cur.look[0] > -1       # back to normal
+
+
+def test_tucked_away_it_leaves_a_sliver_at_the_top(app, window):
+    w = window.window
+    window.clock.t += TUCK_AFTER + 1
+    for _ in range(60):
+        window.clock.t += 0.016
+        w.tick()
+    assert w.eyes.away() and w.tuck_offset() == w.height() - 5
+    assert w.timer.interval() == 250                                    # away and still: hardly any work
+    image = w.grab().toImage()
+    mid = image.width() // 2
+    assert image.pixelColor(mid, 2).alpha() > 60                        # the pocket's bottom, still there
+    assert max(image.pixelColor(mid, y).alpha() for y in range(8, image.height())) == 0   # the rest is gone
+    w.summon()                                                          # the hotkey brings it out
+    for _ in range(60):
+        window.clock.t += 0.016
+        w.tick()
+    assert w.tuck_offset() == 0 and w.isVisible()
 
 
 def test_a_click_opens_the_chat(app, window):

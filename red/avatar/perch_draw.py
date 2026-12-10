@@ -19,7 +19,8 @@ EYE_TOP = 305.0               # the top of an eye at rise 0, scale 1
 POCKET_RIM = 402.0            # the pocket's straight top edge, between the two raised corners
 OPEN_LID = 280.0              # a lid line this high covers nothing: the eye is fully open
 INK = "#141414"
-LID = "#2b2b2b"
+LID = "#2b2b2b"                # a lid in the pictures (peek_*): dark
+SOFT_LID = "#c9ced6"           # a lid at the notch: pale like the eye, so a blink never looks like the eye going out
 
 
 @dataclass(frozen=True)
@@ -170,7 +171,7 @@ def _lid_region(right: bool, lid: tuple[float, float]):
     return p
 
 
-def _open_eye(p, right: bool, pose: Pose) -> None:
+def _open_eye(p, right: bool, pose: Pose, lid_colour: str = LID) -> None:
     from PySide6.QtCore import QPointF, Qt
     from PySide6.QtGui import QBrush, QColor, QRadialGradient
     shape = eye_path(right)
@@ -178,7 +179,7 @@ def _open_eye(p, right: bool, pose: Pose) -> None:
     covered = lid[0] > EYE_TOP - 8 or lid[1] > EYE_TOP - 8
     visible = shape.intersected(_lid_region(right, lid)) if covered else shape
     if covered:
-        p.fillPath(shape, QColor(LID))              # the lid: whatever of the eye the lid covers
+        p.fillPath(shape, QColor(lid_colour))       # the lid: whatever of the eye the lid covers
     p.save()
     p.setClipPath(visible)
     p.fillPath(shape, QColor("#ffffff"))
@@ -229,7 +230,7 @@ def _closed_eye(p, right: bool, kind: str) -> None:
     p.drawPath(path)
 
 
-def draw_eyes(p, pose: Pose) -> None:
+def draw_eyes(p, pose: Pose, lid_colour: str = LID) -> None:
     """Both eyes for `pose`, in icon units, on a painter with antialiasing on."""
     for right in (False, True):
         p.save()
@@ -237,7 +238,7 @@ def draw_eyes(p, pose: Pose) -> None:
         if pose.closed:
             _closed_eye(p, right, pose.closed)
         else:
-            _open_eye(p, right, pose)
+            _open_eye(p, right, pose, lid_colour)
         p.restore()
 
 
