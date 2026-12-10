@@ -18,6 +18,13 @@ def test_an_action_keeps_listening_for_a_follow_up(world, monkeypatch):
     assert overlay.names[-1] == "idle"
 
 
+def test_perch_answers_whats_up_once_without_a_model_reply(world, monkeypatch):
+    app, speaker, _, record, _ = follow_app(world, monkeypatch, "What's up?")
+    app.handle("wakeword")
+    assert speaker.said == ["I'm good, thanks. How about you?"]
+    assert record.timeouts == [{}, {"start_timeout": 7.0}]
+
+
 def test_chat_keeps_listening_and_stops_on_silence(world, monkeypatch):
     app, speaker, overlay, record, out = follow_app(world, monkeypatch, "Banana.")
     app.handle("wakeword")

@@ -33,6 +33,8 @@ _RED = r"(?: (?:perch|milo))?"   # "thanks perch", "hi perch" (and the old "milo
 
 _RULES: list[tuple[str, Reply]] = [
     (rf"(?:hi|hello|hey|hey there|hiya|yo){_RED}", hello),
+    (rf"(?:hey )?(?:what'?s up|how are you(?: doing)?|how'?s it going){_RED}",
+     lambda now: "I'm good, thanks. How about you?"),
     (rf"good ?night{_RED}",
      lambda now: "Night! Sleep well."),
     (r"who are you|what is your name|what's your name|whats your name|what are you",

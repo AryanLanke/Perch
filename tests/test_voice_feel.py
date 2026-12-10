@@ -30,6 +30,9 @@ NIGHT = datetime(2026, 11, 9, 22, 37)
     ("Thanks, Perch.", "Anytime!"),
     ("What’s your name?", "I'm Perch. I live on your PC: part friend, part helper."),
     ("Are you there?", "Yep, right here."),
+    ("How are you?", "I'm good, thanks. How about you?"),
+    ("What\u2019s up, Perch?", "I'm good, thanks. How about you?"),
+    ("Hey, what's up?", "I'm good, thanks. How about you?"),
     ("Good night", "Night! Sleep well."),
 ])
 def test_small_talk_gets_an_instant_reply(said, expected):
@@ -53,6 +56,7 @@ def test_small_talk_never_sounds_like_a_help_desk():
 @pytest.mark.parametrize("said", [
     "Hey, open my downloads folder.",
     "What time is it?",
+    "What's up with my microphone?",
     "What are you doing tomorrow at 3 pm, remind me",
     "Shut down in 2 hours.",
     "Thanks, now open YouTube.",
@@ -68,9 +72,8 @@ def test_normalize():
     assert normalize("How are you, please?") == "how are you"
 
 
-def test_how_are_you_goes_to_the_conversation_not_a_canned_line():
-    # The friend persona (red.chat) answers these, so they're not quick replies any more.
-    for said in ("How are you?", "What are you doing right now?", "What's going on in your mind?"):
+def test_open_ended_questions_go_to_the_conversation():
+    for said in ("What are you doing right now?", "What's going on in your mind?"):
         assert quick_reply(said, MORNING) is None
 
 

@@ -48,7 +48,7 @@ def world(model, home, **kw):
 def test_talk_goes_to_chat_and_is_graded(home):
     model = ScriptedModel(reply="You good?")
     with world(model, home) as w:
-        turn = w.say("What's up?")
+        turn = w.say("What's going on in your mind right now?")
     assert turn.tool == "none"
     assert turn.reply == "You good?"
     assert turn.via == "gate"
