@@ -28,7 +28,7 @@ NIGHT = datetime(2026, 11, 9, 22, 37)
     ("Hey Perch!", "Morning! What's up?"),
     ("Good evening", "Good evening! What's up?"),   # mirrors your word
     ("Thanks, Perch.", "Anytime!"),
-    ("What’s your name?", "I'm Perch. I live on your PC: part friend, part helper."),
+    ("What’s your name?", "I'm Perch. I help you get things done on your PC."),
     ("Are you there?", "Yep, right here."),
     ("How are you?", "I'm good, thanks. How about you?"),
     ("What\u2019s up, Perch?", "I'm good, thanks. How about you?"),

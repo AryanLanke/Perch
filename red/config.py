@@ -142,7 +142,7 @@ class Settings:
     voice_match: bool = False
     voice_match_threshold: float | None = None    # None: voice-setup's own pick
     # How often Red speaks unasked (red/greeter.py): quiet, friendly (greetings) or chatty.
-    chattiness: str = "friendly"
+    chattiness: str = "quiet"
     # Opens and hides the chat window (red/chat_window.py); None turns the hotkey off.
     chat_hotkey: str | None = "<ctrl>+<alt>+<space>"
     summon_hotkey: str | None = "<ctrl>+<alt>+h"          # show the companion (it waves) or hide it
@@ -314,9 +314,9 @@ def load_settings(home: Path | None = None) -> Settings:
             raise ValueError(f"RED_VOICE_MATCH_THRESHOLD must be between 0 and 1, got {match_threshold!r}")
 
     # Like the search engine: an unknown value means the default, not an error.
-    chattiness = (_env("RED_CHATTINESS") or "friendly").lower()
+    chattiness = (_env("RED_CHATTINESS") or "quiet").lower()
     if chattiness not in ("quiet", "friendly", "chatty", "companion"):
-        chattiness = "friendly"
+        chattiness = "quiet"
 
     # Keep model caches under RED_HOME for this process only.
     # This doesn't change any system or user environment variables.

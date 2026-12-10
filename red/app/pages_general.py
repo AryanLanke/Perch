@@ -65,11 +65,11 @@ class GeneralSettingsPage(QWidget):
 
         grid.addWidget(QLabel("Chattiness"), 5, 0)
         self.chattiness = QComboBox()
-        self.chattiness.addItem("Quiet: only answers", "quiet")
-        self.chattiness.addItem("Friendly: says hello (default)", "friendly")
-        self.chattiness.addItem("Chatty: hellos and the odd one-liner", "chatty")
-        index = self.chattiness.findData(getattr(settings, "chattiness", "friendly"))
-        self.chattiness.setCurrentIndex(index if index >= 0 else 1)
+        self.chattiness.addItem("Quiet (default)", "quiet")
+        self.chattiness.addItem("Friendly", "friendly")
+        self.chattiness.addItem("Chatty", "chatty")
+        index = self.chattiness.findData(settings.chattiness)
+        self.chattiness.setCurrentIndex(max(index, 0))
         grid.addWidget(self.chattiness, 5, 1)
         grid.addWidget(_hint("Never meetings, mail or to-dos unless you ask, and never over a "
                              "full-screen game or app."), 6, 1)

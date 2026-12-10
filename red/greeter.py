@@ -11,8 +11,8 @@ up, while another app is using the microphone (a call), and while Perch is busy
 with a command.
 
 Chattiness (RED_CHATTINESS):
-- quiet: Perch only answers.
-- friendly (default): the greetings above.
+- quiet (Perch's default): Perch only answers.
+- friendly: the greetings above.
 - chatty (and companion, which also lets a companion with music play a song of its own, red/idle.py): greetings, plus a one-liner at most once an hour when there's
   something worth saying ("It's 2 AM, you're still at it?").
 
@@ -395,7 +395,7 @@ def attach_greeter(app) -> Greeter | None:
     try:
         settings = app.settings
         greeter = Greeter(settings.home, app.greet, name=app.chat.user_name,
-                          chattiness=getattr(settings, "chattiness", DEFAULT_CHATTINESS))
+                          chattiness=app.chat.level())
         greeter.start()
         return greeter
     except Exception:  # noqa: BLE001 - Perch works fine without hellos

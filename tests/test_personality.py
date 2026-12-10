@@ -24,9 +24,9 @@ class ChatLLM:
         return json.dumps({"reply": self.reply})
 
 
-def test_the_character_is_a_friend_not_a_help_desk():
-    for line in ("not an assistant", "Opinions", "react to what they actually said", "Honest about limits",
-                 "tease lightly"):
+def test_the_character_gets_work_done_and_speaks_plainly():
+    for line in ("get their work done", "Opinions", "Give the answer or result first", "Honest about limits",
+                 "Report completed work briefly and accurately"):
         assert line in CHAT_SYSTEM
     # Examples are other people's chats, so the model doesn't take them for this user's history.
     # The shared prompt keeps two that show the rules; each companion's voice is in its persona.

@@ -121,7 +121,7 @@ def needs_router(text: str) -> bool:
     if not words:
         return True
     if _ABOUT_US.search(words) and not _NAMES_RE.search(words) and not re.search(
-            r"\b(?:open|play|remind|search|look ?up|turn (?:on|off)|shut ?down|restart|screen)\b", words):
+            r"\b(?:open|launch|write|fix|build|play|remind|search|look ?up|turn (?:on|off)|shut ?down|restart|screen)\b", words):
         return False
     if _COMMAND_RE.search(words) or _NAMES_RE.search(words) or _NUMBER.search(words):
         return True

@@ -47,8 +47,7 @@ def test_an_answer_is_spoken_while_the_model_is_still_writing(world, monkeypatch
     with caplog.at_level("INFO"):
         app.handle("wakeword")
     assert llm.waited_ok is True                    # sentence 1 was spoken before sentence 2 was written
-    assert speaker.said == ["First sentence here.", "Second sentence here.", "Third one.",
-                            "Anything more you want to know about it?"]
+    assert speaker.said == ["First sentence here.", "Second sentence here.", "Third one."]
     assert any("first word at" in r.getMessage() for r in caplog.records)
     assert len(record.calls) == 2                    # then it listens for more
 

@@ -300,7 +300,7 @@ class Chat:
 
     def _ask_name(self) -> str:
         """Once, ever: "What should I call you?" when Perch doesn't know the name yet."""
-        if self.memory is None or self.is_debate or self.user_name():
+        if self.memory is None or self.is_debate or self.level() == "quiet" or self.user_name():
             return ""
         try:
             if self.memory.asked_name():

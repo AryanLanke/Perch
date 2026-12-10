@@ -205,8 +205,8 @@ def test_chatty_notices_a_long_stretch(tmp_path):
 
 def test_chattiness_setting(tmp_path, monkeypatch):
     from red.config import load_settings
-    for value, expected in (("chatty", "chatty"), ("QUIET", "quiet"), ("loud", "friendly"),
-                            ("", "friendly")):
+    for value, expected in (("chatty", "chatty"), ("QUIET", "quiet"), ("loud", "quiet"),
+                            ("", "quiet")):
         monkeypatch.setenv("RED_CHATTINESS", value)
         assert load_settings(tmp_path).chattiness == expected
 
@@ -229,12 +229,14 @@ def test_voice_app_greet_skips_when_busy():
     holder.join()
 
 
-def test_attach_greeter_uses_the_settings(tmp_path):
+def test_attach_greeter_uses_the_effective_chattiness(tmp_path):
     from types import SimpleNamespace
-    app = SimpleNamespace(settings=SimpleNamespace(home=tmp_path, chattiness="chatty"),
-                          greet=lambda text: True, chat=SimpleNamespace(user_name=lambda: "Aryan"))
+    app = SimpleNamespace(settings=SimpleNamespace(home=tmp_path, chattiness="friendly"),
+                          greet=lambda text: True,
+                          chat=SimpleNamespace(user_name=lambda: "Aryan", level=lambda: "quiet"))
     greeter = gr.attach_greeter(app)
-    assert greeter.chattiness == "chatty" and greeter._name() == "Aryan"
+    assert greeter.chattiness == "quiet" and greeter._name() == "Aryan"
+    assert greeter._thread is None
 
 
 def test_idle_seconds_reads_windows():

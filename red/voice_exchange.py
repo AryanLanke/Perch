@@ -435,8 +435,9 @@ class ExchangeMixin:
         threading.Thread(target=self.chat.prime, name="red-prime", daemon=True).start()
 
     def _follow_up_question(self, answer: str) -> str:
-        """'Anything more you want to know about it?', or "" when the answer already asks something."""
-        if asks_back(answer) or self.settings.follow_up_seconds <= 0 or self.chat.is_debate:
+        """Offer more detail at conversational chattiness levels."""
+        if (self.chat.level() == "quiet" or asks_back(answer)
+                or self.settings.follow_up_seconds <= 0 or self.chat.is_debate):
             return ""
         question = FOLLOW_UP_QUESTIONS[self._next_question % len(FOLLOW_UP_QUESTIONS)]
         self._next_question += 1

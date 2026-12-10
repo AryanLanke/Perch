@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Perch is a local companion for Windows: a friend with a personality that lives on the PC, remembers the user, and does their work (apps, files, mail, code), growing through plugins. A local LLM turns a command into one JSON tool call, and Perch validates it before anything runs. Work happens on `main`.
+Perch is a quiet local companion for Windows. Its main job is to carry out the user's requests (apps, files, mail, code), using plugins as its capabilities grow. It gives brief answers and reports what each tool did. A local LLM turns a command into one JSON tool call, and Perch validates it before anything runs. Work happens on `main`.
 
 **Names and licence:** the product is called **Perch** (user-facing text, installer `Perch-Setup.exe`, window titles). The code keeps its old names on purpose: the `red` package, `python -m red`, `RED_HOME` and the `RED_*` settings, the install folder `%LOCALAPPDATA%\Red`, the folder name `red` inside the repo (on GitHub the repo is `AryanLanke/Perch`), and the companion id `red` (Milo). Perch is GPL-3.0-or-later (`LICENSE`), because the installer bundles GPL-3.0 `piper-tts`.
 

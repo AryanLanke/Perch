@@ -235,7 +235,17 @@ def test_the_follow_up_question_is_never_the_same_twice_in_a_row(world, monkeypa
 
 def test_an_answer_that_already_asks_gets_no_second_question(world, monkeypatch):
     answer_world(world, reply="Do you mean the mountain or the film?")
+def test_quiet_perch_answers_once_and_keeps_listening(world, monkeypatch):
+    monkeypatch.delenv("RED_CHATTINESS", raising=False)
+    answer_world(world)
+    app, speaker, _, record, _ = follow_app(world, monkeypatch, "How tall is Everest?")
+    app.handle("wakeword")
+    assert speaker.said == ["Mount Everest is 8,849 metres tall."]
+    assert record.timeouts == [{}, {"start_timeout": 7.0}]
+
+
     app, speaker, overlay, record, out = follow_app(world, monkeypatch, "How tall is Everest?")
+    monkeypatch.setenv("RED_CHATTINESS", "friendly")
     app.handle("wakeword")
     assert speaker.said == ["Do you mean the mountain or the film?"]
     assert len(record.calls) == 2
@@ -245,6 +255,7 @@ def test_an_answer_that_already_asks_gets_no_second_question(world, monkeypatch)
 def test_no_after_the_question_ends_it(world, monkeypatch, bye):
     answer_world(world)
     app, speaker, overlay, record, out = follow_app(world, monkeypatch, "How tall is Everest?", bye)
+    monkeypatch.setenv("RED_CHATTINESS", "friendly")
     app.handle("wakeword")
     assert speaker.said[-1] == "Okay."
     assert len(record.calls) == 2

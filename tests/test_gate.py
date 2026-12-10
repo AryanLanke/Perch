@@ -60,6 +60,8 @@ def test_empty_is_routed():
 def test_talk_about_us_with_a_command_is_routed():
     assert needs_router("how are you, and open YouTube")
     assert needs_router("I'm bored, play some music")
+    assert needs_router("I'm feeling stuck, could you write a Python script to sort these rows?")
+    assert needs_router("How are you? Launch my browser.")
     assert needs_router("you're crazy, turn off the PC")
 
 

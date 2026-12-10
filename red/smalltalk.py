@@ -38,7 +38,7 @@ _RULES: list[tuple[str, Reply]] = [
     (rf"good ?night{_RED}",
      lambda now: "Night! Sleep well."),
     (r"who are you|what is your name|what's your name|whats your name|what are you",
-     lambda now: "I'm Perch. I live on your PC: part friend, part helper."),
+     lambda now: "I'm Perch. I help you get things done on your PC."),
     (rf"(?:thank you|thanks|thanks a lot|thank you so much|thank you very much){_RED}",
      lambda now: "Anytime!"),
     (rf"(?:are you there|you there|can you hear me){_RED}",
