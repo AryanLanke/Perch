@@ -4,7 +4,13 @@ All notable changes to Perch are listed here. Versions follow [Semantic Versioni
 
 ## [Unreleased]
 
-Nothing yet.
+### Changed
+- **Perch is now the companion.** A small creature peeking out of the pocket from the app icon, pale and
+  see-through on your desktop, with eyes that look around, blink, bob when it talks and curve when it's happy.
+- The wake phrase is now **"Hey Perch"**. If you taught Perch how you say "Hey Milo" (voice setup), run it
+  again for "Hey Perch".
+- Milo, Remy, Asha, Bruno and Winston are resting for now. They will come back in a later version; your edits
+  to them are kept. Every feature stays.
 
 ## [1.0.0] - 2026-12-09
 

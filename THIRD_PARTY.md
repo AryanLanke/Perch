@@ -88,7 +88,7 @@ installer.
 | Piper voices (`en_US-lessac-medium` and the others pinned in `red/tts.py`) | the fallback voice | each voice's own licence on its model card (mostly CC BY 4.0 or public domain) | https://huggingface.co/rhasspy/piper-voices |
 | openWakeWord phrase models `hey_mycroft`, `hey_rhasspy`, `alexa` | **optional** alternative wake phrases (`RED_WAKEWORD`) | **CC BY-NC-SA 4.0** (openWakeWord's pretrained models; non-commercial, share-alike) | https://github.com/dscripka/openWakeWord |
 
-The default wake phrase, **"Hey Milo"**, uses no openWakeWord model: it is Whisper `base.en` on a voice
+The default wake phrase, **"Hey Perch"**, uses no openWakeWord model: it is Whisper `base.en` on a voice
 activity detector (`red/wakeword.py`). openWakeWord's models are downloaded only if you ask for one of the
 other phrases.
 
@@ -106,7 +106,8 @@ with Kokoro-82M and credited as such.
 
 | Asset | Used for | Licence | Credit / source |
 |---|---|---|---|
-| The companion text (`companion.toml`, `persona.md`: Milo, Remy, Asha, Bruno, Winston) | personality and voice choice | MIT, part of this repository | this repository |
+| Perch's pictures (`companions/perch/look/`, drawn by `scripts/perch_render/render.py` from the Perch app icon) | the character on screen | GPL-3.0-or-later, part of this repository | this repository |
+| The companion text (`companion.toml`, `persona.md`: Perch; on the shelf: Milo, Remy, Asha, Bruno, Winston) | personality and voice choice | MIT, part of this repository | this repository |
 | The rendered picture frames (`models\companion\<id>\`, made by `scripts/avatar_render`) | the character on screen | rendered from VRoid Studio's sample models (`AvatarSample_A` Remy, `AvatarSample_B` Asha, `AvatarSample_C` Milo); their model licence allows use, changes and redistribution without credit — **check it on each model's VRoid Hub page** | VRoid Studio / VRoid Hub, pixiv |
 | Bruno and Winston | personalities only (no picture frames rendered yet) | MIT | this repository |
 

@@ -1,7 +1,13 @@
 # Perch: what is next
 
 Perch 1.0.0 is released. The product is **Perch**, licensed GPL-3.0-or-later; the code package is still called `red`.
-The wake phrase is "Hey Milo"; Perch never calls a cloud model; Windows only.
+The wake phrase is "Hey Perch"; Perch never calls a cloud model; Windows only.
+
+**The redirect (2026-12-10):** Perch is the only companion; Milo, Remy, Asha, Bruno and Winston are on the shelf
+(`shelf/`) until a later version. Every feature stays. Still to come from the owner: Perch's story (persona,
+tastes, songs), its voice (samples in `D:\Perch\voice-samples`; `af_heart` until then), and the drop-down
+effects. The store texts (`docs/accounts.md`, `docs/release/sourceforge.md`) still describe 1.0.0 and change with
+the next release.
 
 **Open work:** the 1.1 backlog, [docs/backlog-1.1.md](docs/backlog-1.1.md). Pick a part there, do one at a time.
 

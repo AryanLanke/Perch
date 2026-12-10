@@ -1,7 +1,7 @@
 # Perch
 
 **Perch is a companion for Windows.** A small character lives at the edge of your screen; say
-**"Hey Milo"** or press **Ctrl+Alt+R**, ask for what you need, and Perch does it: opens a folder or an app,
+**"Hey Perch"** or press **Ctrl+Alt+R**, ask for what you need, and Perch does it: opens a folder or an app,
 finds a file, writes or fixes code, sets a reminder, plays a song, drafts an email. It answers out loud,
 tells you what it did and where the result is, and asks before anything that can't be undone.
 
@@ -12,7 +12,7 @@ local, Perch never calls a cloud model, and it needs no account and no subscript
 
 ## What Perch does
 
-- **Listens** when you press **Ctrl+Alt+R** or say **"Hey Milo"**, and answers out loud.
+- **Listens** when you press **Ctrl+Alt+R** or say **"Hey Perch"**, and answers out loud.
 - **Opens things:** folders, apps (Notepad, Calculator, File Explorer, Word, Excel, PowerPoint, Outlook,
   VS Code and the ones you add), websites, and Windows Settings pages.
 - **Finds files** by name on your PC and opens the one you pick.
@@ -34,8 +34,8 @@ local, Perch never calls a cloud model, and it needs no account and no subscript
 - **Looks after the PC:** closes and snaps windows, takes screenshots, locks, sleeps, shuts down and
   restarts (with a delay), and empties the Recycle Bin.
 - **Checks your Git repos** against GitHub: what's unpushed, behind or uncommitted.
-- **Five companions:** Milo (the default), Remy, Asha, Bruno and Winston, each with its own voice and
-  personality. Switch any time from the tray menu or the settings window.
+- **Perch, your companion:** a little creature that peeks out of its pocket at the edge of your screen,
+  pale enough not to get in the way. More companions will come back in a later version.
 
 Perch runs on Windows only.
 
@@ -105,7 +105,7 @@ The wizard takes a couple of minutes and writes nothing until you press Finish:
 4. **Brain and ears.** The language and speech models, with a card for each: its size, what it adds, and
    whether it fits your PC. The ones that suit your PC are already chosen.
 5. **Microphone.** Which microphone, with a level meter.
-6. **How Perch listens.** By name ("Hey Milo"), all the time, or from the button, and the dictation key.
+6. **How Perch listens.** By name ("Hey Perch"), all the time, or from the button, and the dictation key.
 7. **Who is Perch to you.** The companion and the voice (with a sample to play), plus how chatty it is.
 8. **Downloads.** The model runtime and the models, each verified against its SHA-256, then a short test
    of how fast this PC is.
@@ -115,7 +115,7 @@ The wizard takes a couple of minutes and writes nothing until you press Finish:
 
 ## Talking to Perch
 
-Press **Ctrl+Alt+R** (or say "Hey Milo"), wait for the short beep, then speak. Perch stops listening about a
+Press **Ctrl+Alt+R** (or say "Hey Perch"), wait for the short beep, then speak. Perch stops listening about a
 second after you finish and answers out loud.
 
 - **The screen:** while Perch works, a small character sits at the edge of your screen and shows what it's
@@ -125,18 +125,18 @@ second after you finish and answers out loud.
   companion, move it, change its size, sleep, quiet mode — and for Settings.
 - **Settings:** every page in one window, including System Check (is Perch running and does everything it
   needs work, with fixes) and Models.
-- **"Hey Milo" not waking it?** Run `python -m red wake-test` (source install) or open Settings →
+- **"Hey Perch" not waking it?** Run `python -m red wake-test` (source install) or open Settings →
   Listening and use the wake test: it prints what the microphone hears and whether it is too quiet. If
   the wake word can't start at all, Perch says so once and keeps working with the shortcut.
-- **Your voice only:** run `python -m red voice-setup` and say "Hey Milo" ten times. Then set
+- **Your voice only:** run `python -m red voice-setup` and say "Hey Perch" ten times. Then set
   `RED_VOICE_MATCH=on` and Perch answers only your voice; the shortcut always works. Only the words it
   heard and numbers describing your voice are saved, never the recordings.
-- **Cutting in:** say "Hey Milo" (or press the hotkey) while Perch is speaking and it stops to listen.
+- **Cutting in:** say "Hey Perch" (or press the hotkey) while Perch is speaking and it stops to listen.
 - **Conversation:** click the microphone on the companion, or pick "Talk to me", and everything you say
   is for Perch until you click again, say "that's all" or "zip it", or go quiet for a minute.
 - **Quiet mode** (in the menu) stops the unasked comments and the idle chatter; commands still work.
   "Zip it" or "not now" makes Perch deaf to conversation mode until you click the microphone again or say
-  "Hey Milo".
+  "Hey Perch".
 
 ---
 
@@ -299,7 +299,7 @@ Ollama is already running on your PC, Perch uses that instead.
 From a source install:
 
 ```powershell
-python -m red                          # voice: Ctrl+Alt+R or "Hey Milo", then speak
+python -m red                          # voice: Ctrl+Alt+R or "Hey Perch", then speak
 python -m red --typed                  # type commands instead; 'quit' to stop
 python -m red --dry-run                # type commands and only see what Perch would do
 python -m red run "open Downloads"     # run one command

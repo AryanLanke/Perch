@@ -2,7 +2,9 @@
 
 Perch is a local companion for Windows: a friend with a personality that lives on the PC, remembers the user, and does their work (apps, files, mail, code), growing through plugins. A local LLM turns a command into one JSON tool call, and Perch validates it before anything runs. Work happens on `main`.
 
-**Names and licence:** the product is called **Perch** (user-facing text, installer `Perch-Setup.exe`, window titles). The code keeps its old names on purpose: the `red` package, `python -m red`, `RED_HOME` and the `RED_*` settings, the install folder `%LOCALAPPDATA%\Red`, the folder name `red` inside the repo (on GitHub the repo is `AryanLanke/Perch`), and the companion character named Red. Perch is GPL-3.0-or-later (`LICENSE`), because the installer bundles GPL-3.0 `piper-tts`.
+**Names and licence:** the product is called **Perch** (user-facing text, installer `Perch-Setup.exe`, window titles). The code keeps its old names on purpose: the `red` package, `python -m red`, `RED_HOME` and the `RED_*` settings, the install folder `%LOCALAPPDATA%\Red`, the folder name `red` inside the repo (on GitHub the repo is `AryanLanke/Perch`), and the companion id `red` (Milo). Perch is GPL-3.0-or-later (`LICENSE`), because the installer bundles GPL-3.0 `piper-tts`.
+
+**Perch is the companion (since 2026-12-10).** `companions/perch/` is the only shipped pack and the default; its pictures ship in `companions/perch/look/` (drawn by `scripts/perch_render/render.py` from the app icon, pale and see-through). Milo, Remy, Asha, Bruno and Winston are **on the shelf**, not deleted: `shelf/companions/` (see `shelf/README.md`). A shelved id is never offered, the user's old edits of it are skipped, and a saved choice of it falls back to Perch (`companions.shelved`). Tests written for several companions run with the shelf put back (`with_shelf` in `tests/conftest.py`); Perch's own world is `tests/test_perch.py`. Every feature stays; only the companions moved.
 
 **Where things are** (read only what the task needs; every one of these is large):
 - [plan.md](plan.md): what is next for Perch. Read it when choosing the next task, not every session.
@@ -27,7 +29,7 @@ python -m red doctor                  # read-only checks with fixes
 python -m red                         # voice loop with the overlay (Ctrl+C quits)
 python -m red --typed                 # typed loop that runs actions; --dry-run only shows tool calls
 python -m red run "open Downloads"    # run one command; `route` prints the tool call instead
-python -m red wake-test               # 30 s of live "Hey Red" checks
+python -m red wake-test               # 30 s of live "Hey Perch" checks
 python -m red plugins list            # plugins, on or off, and why one was skipped
 python -m red score | bench | footprint | mcp | startup on|off   # see `python -m red --help` and docs/architecture.md
 python scripts\voice_bakeoff.py check|fetch|run
@@ -58,7 +60,7 @@ The flow in `red/__main__.py`: `load_settings()` → `llm.connect(settings)` →
 - `destructive = True` tools (shutdown, restart, anything that changes files) must get a clear yes, typed or spoken, before they run (`confirm.is_clear_yes`: "yes", or "yeah, go ahead" with no no-word in it). A no-word anywhere ("no", "don't", "stop", "cancel"), an unclear answer like "okay", or 30 seconds with no answer cancels. Harmless tools never ask, even for "can you ...?". `cancel_shutdown` never asks.
 - The `window` tool closes with `WM_CLOSE` and asks nothing (the user's decision, 2026-11-20). Never terminate a process, never touch the desktop or taskbar, and press only its fixed keys (Win+Left, Win+Right, Win+D).
 - Tests must never open windows, use the microphone or speakers, hook the keyboard, or schedule a real shutdown. Inject fakes through constructors and follow the existing patterns: `FakeLLM` in `tests/test_router.py`; `FakeRunner`, `FakeStartfile`, `FakePopen`, `FakeAsk` in `tests/fakes.py`; the voice fakes in `tests/voice_fakes.py`; `monkeypatch` to clear `RED_*` variables with `load_settings(tmp_path)`; `monkeypatch` on `llm.start_ollama` / `llm.start_llama_server`.
-- The wake phrase is "Hey Milo" (`RED_WAKEWORD=hey_red`; the model folder keeps its old name). Never use "Jarvis" as a wake word, default, prompt or user-facing text.
+- The wake phrase is "Hey Perch" (it was "Hey Milo" until 2026-12-10; `RED_WAKEWORD=hey_red`, the model folder keeps its old name). A voice profile learned for another phrase is ignored (`wakeword.profile_phrases`). Never use "Jarvis" as a wake word, default, prompt or user-facing text.
 - Perch never calls a cloud model. Voice, screen and the AI stay on the PC. Perch talks only to accounts the user signs into through Perch: Google (mail and calendar) and plugins such as Spotify or other mail. Each service gets only what it needs. Tokens are encrypted with DPAPI and never go into git. Trading and financial automation are out of scope.
 - Windows Smart App Control blocks unsigned binaries. Exit code `0xC0E90002` from llama-server means it was blocked; Ollama is the default for this reason.
 - Conversation mode: every sentence is for Perch until a click, "that's all", "zip it" or `RED_CONVERSATION_IDLE`; what only sounds like dictation gets "For me?" and is never dropped silently (details: docs/architecture.md §17).
