@@ -79,11 +79,10 @@ class QColorDarker:
 
 
 @functools.cache
-def _classes():
-    from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
+def _card_base():
+    from PySide6.QtCore import QPointF, QRectF, Qt
     from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPolygonF
-    from PySide6.QtWidgets import (QCheckBox, QDialog, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton,
-                                   QScrollArea, QVBoxLayout, QWidget)
+    from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout
 
     class Card(QDialog):
         WIDTH = 340
@@ -206,6 +205,13 @@ def _classes():
 
         def focus_first(self) -> None:
             pass
+    return Card
+
+
+@functools.cache
+def _reminder_card():
+    from PySide6.QtWidgets import QHBoxLayout, QLineEdit, QPushButton
+    Card = _card_base()
 
     class ReminderCard(Card):
         def __init__(self, actions, on_done=None, accent=None, now: Callable[[], datetime] | None = None):
@@ -287,6 +293,13 @@ def _classes():
                 self.adjustSize()
                 return
             self.finish(line)
+    return ReminderCard
+
+
+@functools.cache
+def _task_card():
+    from PySide6.QtWidgets import QLineEdit
+    Card = _card_base()
 
     class TaskCard(Card):
         def __init__(self, actions, on_done=None, accent=None):
@@ -314,6 +327,13 @@ def _classes():
                 self.error.show()
                 return
             self.finish(f"Added to your list: {task.text}")
+    return TaskCard
+
+
+@functools.cache
+def _todo_card():
+    from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLineEdit, QPushButton, QScrollArea, QVBoxLayout, QWidget
+    Card = _card_base()
 
     class TodoCard(Card):
         MAX_ROWS_HEIGHT = 260
@@ -406,6 +426,14 @@ def _classes():
         def clear_done(self) -> None:
             self.actions.clear_done()
             self.refresh()
+    return TodoCard
+
+
+@functools.cache
+def _menu_card():
+    from PySide6.QtCore import Qt, QTimer
+    from PySide6.QtWidgets import QGridLayout, QPushButton, QVBoxLayout, QWidget
+    Card = _card_base()
 
     class MenuCard(Card):
         """The right-click menu as grouped tiles (W5 step 3). It is built from the same QMenu the window
@@ -533,22 +561,21 @@ def _classes():
         def _fire(self, action, *_) -> None:
             self.close()
             action.trigger()
-
-    return ReminderCard, TaskCard, TodoCard, MenuCard
+    return MenuCard
 
 
 def menu_card(model, accent=None, titles=()):
     """The right-click menu as tiles, built from `model` (a QMenu with the actions)."""
-    return _classes()[3](model, accent, titles)
+    return _menu_card()(model, accent, titles)
 
 
 def reminder_dialog(actions, on_done=None, accent=None):
-    return _classes()[0](actions, on_done, accent)
+    return _reminder_card()(actions, on_done, accent)
 
 
 def task_dialog(actions, on_done=None, accent=None):
-    return _classes()[1](actions, on_done, accent)
+    return _task_card()(actions, on_done, accent)
 
 
 def todo_dialog(actions, on_done=None, accent=None):
-    return _classes()[2](actions, on_done, accent)
+    return _todo_card()(actions, on_done, accent)
