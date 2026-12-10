@@ -121,8 +121,6 @@ with Kokoro-82M and credited as such.
   needed. Not used.
 - **Mixamo animation files:** their licence forbids standalone redistribution. No animation file is
   bundled; every movement is procedural.
-- **A fine-tuned Qwen LoRA from the training scripts:** only if the user runs the training themselves; not
-  shipped.
 
 ## Licences that must be settled before publishing
 

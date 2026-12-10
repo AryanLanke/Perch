@@ -58,7 +58,7 @@ The full v1 plan (the 10 days, every finished part with its numbers, the design 
 - [ ] **A4** "Hey Red" hidden / names visible, the three mic modes, the misheard-clip loop.
 - [ ] **A5** rewrite the 3 personas with the user (Red code and games, Remy music, Asha nature and books), separate mind each, memory of the user.
 - [ ] **A6** dictation (`red/dictation.py`, §1c), real work with clear feedback; **A6b** hands (§1f: typing into an app, keys, at a set time); **A6c** *(cuttable)* click by name, OCR.
-- [ ] **A7** training run and eval gate (§4); **A7b** training the ears (§4b).
+- [ ] **A7b** training the ears (§4b). (The Red-voice LoRA tooling was removed; it is in git history before the "remove the LoRA training tooling" commit.)
 - [ ] **W6** companion roster, personality specs and the silent noisy one; **W7** instant voice cues, dictation, hands; **W8** MCP (server step 1 exists in `red/mcp_server.py`; the client half is open); **W10** UI actions by control name; **W12** routines and agent mode.
 
 **Body, app and shipping (track B):**

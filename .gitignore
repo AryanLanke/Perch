@@ -36,8 +36,6 @@ bin/
 *.exe
 *.dll
 
-# --- Training data (your own chats: never committed) ---
-training/data/
 .ipynb_checkpoints/
 
 # --- Audio ---
