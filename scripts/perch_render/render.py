@@ -49,14 +49,21 @@ def eye_path(right: bool) -> QPainterPath:
     return p
 
 
-def pocket_path() -> QPainterPath:
+def pocket_path(flat: bool = False) -> QPainterPath:
+    """The pocket. flat: square bottom corners down to the picture's edge, for the notch, where that side
+    (flipped to the top) sits flush against the top of the screen."""
     p = QPainterPath()
     p.moveTo(45, 351)
-    for x, y in ((107, 351), (125, 402), (578, 402), (596, 351), (658, 351), (658, 573)):
+    for x, y in ((107, 351), (125, 402), (578, 402), (596, 351), (658, 351)):
         p.lineTo(x, y)
-    p.arcTo(QRectF(488, 488, 170, 170), 0, -90)        # A85 85 to (573, 658)
-    p.lineTo(130, 658)
-    p.arcTo(QRectF(45, 488, 170, 170), 270, -90)       # to (45, 573)
+    if flat:
+        p.lineTo(658, TOP + HEIGHT)
+        p.lineTo(45, TOP + HEIGHT)
+    else:
+        p.lineTo(658, 573)
+        p.arcTo(QRectF(488, 488, 170, 170), 0, -90)    # A85 85 to (573, 658)
+        p.lineTo(130, 658)
+        p.arcTo(QRectF(45, 488, 170, 170), 270, -90)   # to (45, 573)
     p.closeSubpath()
     return p
 
@@ -114,6 +121,9 @@ POSES: dict[str, Pose] = {
     "stretch": Pose(rise=30, look=(-4, -24), scale=1.04),
     "bored": Pose(look=(36, 6), lid=HALF),
 }
+# The notch (top_*, red/avatar/window.py) shows only the eyes: no sleep, wave, yawn or stretch (2026-12-11).
+NOT_AT_THE_NOTCH = {"sleep", "sleepy", "wave_1", "wave_2", "wave_3", "yawn", "stretch", "bored"}
+NOTCH_GAZE = 20             # at the notch the pupils sit lower in the eye, looking down at the user
 BODY: dict[str, Pose] = {
     "drag_1": Pose(look=(0, 18), rise=10, scale=1.06, pupil=38, tilt=-4),
     "drag_2": Pose(look=(-6, 20), rise=12, scale=1.06, pupil=38, tilt=0),
@@ -174,7 +184,7 @@ def _lid_region(right: bool, lid: tuple[float, float]) -> QPainterPath:
     return p
 
 
-def _draw_open_eye(p: QPainter, right: bool, pose: Pose) -> None:
+def _draw_open_eye(p: QPainter, right: bool, pose: Pose, flip: bool = False) -> None:
     shape = eye_path(right)
     visible = shape if pose.lid is None else shape.intersected(_lid_region(right, pose.lid))
     p.fillPath(shape, QColor("#2b2b2b"))          # the lid: whatever of the eye the lid covers
@@ -185,7 +195,9 @@ def _draw_open_eye(p: QPainter, right: bool, pose: Pose) -> None:
     # The pupil: the icon's radial gradient (lit from the lower left).
     centre = PUPIL[right] + QPointF(*pose.look)
     r = pose.pupil
-    grad = QRadialGradient(centre.x() - r + 0.56 * r, centre.y() - r + 1.6 * r, 1.5 * r)
+    # Flipped afterwards (the notch): light it from above now, so it is lit from below once turned over.
+    lit_y = centre.y() + (r - 1.6 * r if flip else -r + 1.6 * r)
+    grad = QRadialGradient(centre.x() - r + 0.56 * r, lit_y, 1.5 * r)
     for at, colour in ((0, "#767676"), (0.35, "#4a4a4a"), (0.75, "#232323"), (1, "#161616")):
         grad.setColorAt(at, QColor(colour))
     p.save()
@@ -193,7 +205,8 @@ def _draw_open_eye(p: QPainter, right: bool, pose: Pose) -> None:
     p.setPen(Qt.PenStyle.NoPen)
     p.setBrush(QBrush(grad))
     p.drawEllipse(centre, r, r)
-    s = centre + SHINE * (r / 46.5)
+    shine = QPointF(SHINE.x(), -SHINE.y()) if flip else SHINE          # top-right once turned over
+    s = centre + shine * (r / 46.5)
     p.setBrush(QColor("#fdf9ef"))
     p.drawEllipse(s, 19.5 * r / 46.5, 19.5 * r / 46.5)
     p.restore()
@@ -211,16 +224,18 @@ def _draw_open_eye(p: QPainter, right: bool, pose: Pose) -> None:
         p.restore()
 
 
-def _draw_closed_eye(p: QPainter, right: bool, kind: str) -> None:
+def _draw_closed_eye(p: QPainter, right: bool, kind: str, flip: bool = False) -> None:
     c = EYE_CENTRE[right]
     side = 1 if right else -1
     path = QPainterPath()
     if kind == "line":           # a shut eye: a soft downward curve, sitting just over the pocket
-        path.moveTo(c.x() - 78, 372)
-        path.quadTo(c.x(), 398, c.x() + 78, 372)
+        end, bend = (398, 372) if flip else (372, 398)      # drawn upside down when the picture is turned over
+        path.moveTo(c.x() - 78, end)
+        path.quadTo(c.x(), bend, c.x() + 78, end)
     elif kind == "happy":        # ^ : an upward arc
-        path.moveTo(c.x() - 74, 388)
-        path.quadTo(c.x(), 318, c.x() + 74, 388)
+        end, bend = (318, 388) if flip else (388, 318)
+        path.moveTo(c.x() - 74, end)
+        path.quadTo(c.x(), bend, c.x() + 74, end)
     else:                        # squeeze: > on the left eye, < on the right
         tip = c.x() - side * 50
         path.moveTo(c.x() + side * 50, 336)
@@ -231,16 +246,16 @@ def _draw_closed_eye(p: QPainter, right: bool, kind: str) -> None:
     p.drawPath(path)
 
 
-def _eye_layer(pose: Pose) -> QImage:
+def _eye_layer(pose: Pose, flip: bool = False) -> QImage:
     img = _image()
     p = _painter(img)
     for right in (False, True):
         p.save()
         p.setTransform(_eye_transform(right, pose), True)
         if pose.closed:
-            _draw_closed_eye(p, right, pose.closed)
+            _draw_closed_eye(p, right, pose.closed, flip)
         else:
-            _draw_open_eye(p, right, pose)
+            _draw_open_eye(p, right, pose, flip)
         p.restore()
     p.end()
     return img
@@ -279,10 +294,10 @@ def _eye_shading(pose: Pose) -> Image.Image | None:
     return out
 
 
-def _pocket_layer(blush: bool) -> Image.Image:
+def _pocket_layer(blush: bool, flat: bool = False) -> Image.Image:
     img = _image()
     p = _painter(img)
-    pocket = pocket_path()
+    pocket = pocket_path(flat)
     p.fillPath(pocket, INK)
     p.save()
     p.setClipPath(pocket)
@@ -328,12 +343,16 @@ def _blush_over(layer: Image.Image) -> Image.Image:
     return Image.alpha_composite(layer, blush)
 
 
-def render(pose: Pose, opacity: float) -> Image.Image:
-    frame = _to_pil(_eye_layer(pose))
+def render(pose: Pose, opacity: float, flip: bool = False) -> Image.Image:
+    """One frame. flip: Perch at the notch, hanging from the top of the screen with its eyes peeking down:
+    drawn upright (pupils lower in the eye, lighting and closed eyes upside down), then turned over."""
+    if flip:
+        pose = replace(pose, look=(pose.look[0], -pose.look[1] - NOTCH_GAZE))
+    frame = _to_pil(_eye_layer(pose, flip))
     shade = _eye_shading(pose)
     if shade is not None:            # the grey only on the white, never over the pupil, shine or rim
         frame = Image.alpha_composite(frame, _shade_under_ink(shade, frame))
-    frame = Image.alpha_composite(frame, _pocket_layer(pose.blush))
+    frame = Image.alpha_composite(frame, _pocket_layer(pose.blush, flat=flip))
     if pose.tilt:                    # a little smaller first, so the turned corners stay in the picture
         small = frame.resize((round(WIDTH * 0.93), round(HEIGHT * 0.93)), Image.LANCZOS)
         frame = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
@@ -342,6 +361,8 @@ def render(pose: Pose, opacity: float) -> Image.Image:
     if opacity < 1:
         a = frame.getchannel("A").point(lambda v: round(v * opacity))
         frame.putalpha(a)
+    if flip:
+        frame = frame.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
     return frame
 
 
@@ -369,11 +390,13 @@ def write(out: Path, opacity: float, sheet: bool) -> None:
     meta = {"model": "perch-icon", "name": NAME, "voice": VOICE, "accent": ACCENT, "pxPerMetre": PX_PER_METRE,
             "opacity": opacity, "sets": {}}
     pictures = []
-    for set_name, poses in (("peek", POSES), ("body", BODY)):
+    notch = {k: v for k, v in POSES.items() if k not in NOT_AT_THE_NOTCH}
+    # "body" (carried, dropped) is not drawn: Perch has no drag effects now (2026-12-11); BODY stays for later.
+    for set_name, poses in (("peek", POSES), ("top", notch)):
         frames = []
         for pose_name, pose in poses.items():
             name = f"{set_name}_{pose_name}"
-            img = render(pose, opacity)
+            img = render(pose, opacity, flip=set_name == "top")
             img.save(out / f"{name}.png", optimize=True)
             pictures.append((name, img))
             frames.append({"name": name, "state": pose_name, "emotion": None,

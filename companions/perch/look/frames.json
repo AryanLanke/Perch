@@ -494,20 +494,20 @@
     }
    ]
   },
-  "body": {
+  "top": {
    "size": [
     633,
     443
    ],
    "frames": [
     {
-     "name": "body_drag_1",
-     "state": "drag_1",
+     "name": "top_idle",
+     "state": "idle",
      "emotion": null,
      "marks": {
       "head": [
        316,
-       70
+       80
       ],
       "neck": [
        316,
@@ -516,13 +516,13 @@
      }
     },
     {
-     "name": "body_drag_2",
-     "state": "drag_2",
+     "name": "top_idle_blink",
+     "state": "idle_blink",
      "emotion": null,
      "marks": {
       "head": [
        316,
-       68
+       80
       ],
       "neck": [
        316,
@@ -531,13 +531,13 @@
      }
     },
     {
-     "name": "body_drag_3",
-     "state": "drag_3",
+     "name": "top_look_left",
+     "state": "look_left",
      "emotion": null,
      "marks": {
       "head": [
        316,
-       70
+       80
       ],
       "neck": [
        316,
@@ -546,13 +546,13 @@
      }
     },
     {
-     "name": "body_drag_fun",
-     "state": "drag_fun",
+     "name": "top_look_right",
+     "state": "look_right",
      "emotion": null,
      "marks": {
       "head": [
        316,
-       64
+       80
       ],
       "neck": [
        316,
@@ -561,13 +561,298 @@
      }
     },
     {
-     "name": "body_drop",
-     "state": "drop",
+     "name": "top_look_up",
+     "state": "look_up",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       74
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "top_listen",
+     "state": "listen",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       66
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "top_listen_blink",
+     "state": "listen_blink",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       66
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "top_think",
+     "state": "think",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       76
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "top_think_blink",
+     "state": "think_blink",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       76
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "top_talk_1",
+     "state": "talk_1",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       73
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "top_talk_2",
+     "state": "talk_2",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       65
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "top_talk_3",
+     "state": "talk_3",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       59
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "top_happy",
+     "state": "happy",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       74
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "top_happy_talk_1",
+     "state": "happy_talk_1",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       67
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "top_happy_talk_2",
+     "state": "happy_talk_2",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       61
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "top_laugh",
+     "state": "laugh",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       60
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "top_laugh_2",
+     "state": "laugh_2",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       71
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "top_sad",
+     "state": "sad",
      "emotion": null,
      "marks": {
       "head": [
        316,
        86
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "top_sad_talk",
+     "state": "sad_talk",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       77
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "top_angry",
+     "state": "angry",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       80
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "top_angry_talk",
+     "state": "angry_talk",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       72
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "top_surprised",
+     "state": "surprised",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       54
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "top_shy",
+     "state": "shy",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       94
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "top_notice",
+     "state": "notice",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       58
       ],
       "neck": [
        316,
