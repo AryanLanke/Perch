@@ -6,7 +6,7 @@ phonemizer; the MIT, BSD, Apache-2.0 and LGPL packages below are all compatible 
 Everything Perch ships, or downloads for you, is listed here with its licence. **Read "Licences that must be
 settled before publishing" at the end before any public release.**
 
-The Python packages are the ones the installer bundles (`installer/requirements-lock.txt`, 51 packages,
+The Python packages are the ones the installer bundles (`installer/requirements-lock.txt`, 54 packages,
 hash-pinned, wheels only). Each licence is the one its own wheel declares (`*.dist-info\METADATA`); the
 files stay in `python\Lib\site-packages` inside the installed copy, so the text travels with the package.
 `installer/NOTICES.md` says what the installer puts there and how (CPython, the wheels, Inno Setup).
@@ -24,6 +24,7 @@ files stay in `python\Lib\site-packages` inside the installed copy, so the text 
 | click | BSD-3-Clause | |
 | cloudpickle | BSD-3-Clause | |
 | colorama | BSD-3-Clause | |
+| comtypes | MIT | Windows COM for the microphone guard |
 | ctranslate2 | MIT | Whisper's runtime |
 | faster-whisper | MIT | |
 | filelock | MIT | |
@@ -47,6 +48,8 @@ files stay in `python\Lib\site-packages` inside the installed copy, so the text 
 | pillow | MIT-CMU (HPND) | |
 | **piper-tts** | **GPL-3.0-or-later** | **bundles espeak-ng (GPL-3.0); see the warning at the end** |
 | protobuf | BSD-3-Clause | |
+| psutil | BSD-3-Clause | identifies the owner of a capture session |
+| pycaw | MIT | Windows Core Audio capture sessions |
 | pycparser | BSD-3-Clause | |
 | pynput | LGPL-3.0 | global hotkey; unmodified wheel, replaceable |
 | PySide6-Essentials | LGPL-3.0 (Qt for Python also offers GPL-3.0 and a commercial licence) | unmodified wheels, shipped as separate files next to Perch so they can be replaced |

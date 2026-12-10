@@ -9,6 +9,7 @@ charset-normalizer==3.5.2 --hash=sha256:87e50a3e7cb90af586b6c5faf23e302a970415ac
 click==8.5.1 --hash=sha256:8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37   # click-8.5.1-py3-none-any.whl
 cloudpickle==3.1.2 --hash=sha256:9acb47f6afd73f60dc1df93bb801b472f05ff42fa6c84167d25cb206be1fbf4a   # cloudpickle-3.1.2-py3-none-any.whl
 colorama==0.4.6 --hash=sha256:4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6   # colorama-0.4.6-py2.py3-none-any.whl
+comtypes==1.5.0 --hash=sha256:c648ed3b243b1eb3b7cb893a873d1b35104ca1c8922061f4b1efafeb255bacb5   # comtypes-1.5.0-py3-none-any.whl
 ctranslate2==4.8.5 --hash=sha256:cb918ee10fd228c2aa2a5fde3e62999a4617cb11dae51644d5286a1b6d6783dd   # ctranslate2-4.8.5-cp311-cp311-win_amd64.whl
 faster-whisper==1.2.1 --hash=sha256:79a66ad50688c0b794dd501dc340a736992a6342f7f95e5811be60b5224a26a7   # faster_whisper-1.2.1-py3-none-any.whl
 filelock==4.2.10 --hash=sha256:9479aaeb4db20b5a53e3da28493edd24720b66b8a0b84030aa56ccdf243d6857   # filelock-4.2.10-py3-none-any.whl
@@ -32,6 +33,8 @@ pathvalidate==3.3.1 --hash=sha256:5263baab691f8e1af96092fa5137ee17df5bdfbd6cff1f
 pillow==13.0.0 --hash=sha256:d7710eb676e9bb68965cb045be0d333b4c0d7f9dfbaa7fbf121385b1588683d3   # pillow-13.0.0-cp311-cp311-win_amd64.whl
 piper-tts==1.8.0 --hash=sha256:5da9bfdb05dfe15da3536859d422e605483ffa6d2b3ec2c5b9593bae6b5aa6a4   # piper_tts-1.8.0-cp39-abi3-win_amd64.whl
 protobuf==7.36.2 --hash=sha256:a300819d441e078a5608c0d3c709796bb548136058fda017ae51d425b44fd353   # protobuf-7.36.2-cp310-abi3-win_amd64.whl
+psutil==7.2.2 --hash=sha256:eb7e81434c8d223ec4a219b5fc1c47d0417b12be7ea866e24fb5ad6e84b3d988   # psutil-7.2.2-cp37-abi3-win_amd64.whl
+pycaw==20251023 --hash=sha256:ef06d234a2fe3c175925a2a8c7ed8824e450851014fdb7d900af1b56ce422d4e   # pycaw-20251023-py3-none-any.whl
 pycparser==3.12 --hash=sha256:a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e   # pycparser-3.12-py3-none-any.whl
 pynput==1.8.2 --hash=sha256:8cc38cf13a6ab2749cb375678be8a0fd705d7ce49c8001ff5db4007a723bbef1   # pynput-1.8.2-py2.py3-none-any.whl
 PySide6_Essentials==6.11.3 --hash=sha256:ea61687d2c27f8cc7a851c259481be1001dbffa3bebacea4491d9905e7a5d0cf   # pyside6_essentials-6.11.3-cp310-abi3-win_amd64.whl

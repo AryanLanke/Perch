@@ -11,4 +11,7 @@ onnxruntime==1.31.1         # Piper and openWakeWord
 openwakeword==0.6.0         # wake word, ONNX models only (no tflite on Windows)
 scipy==1.17.1               # openWakeWord dependency
 scikit-learn==1.9.1         # openWakeWord dependency
+comtypes==1.5.0             # Windows Core Audio COM interfaces
+psutil==7.2.2               # pycaw dependency
+pycaw==20251023             # active microphone sessions
 pynput==1.8.2               # global hotkey

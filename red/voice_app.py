@@ -174,7 +174,7 @@ class VoiceApp(EarsMixin, ExchangeMixin):
 
     def interrupt(self) -> None:
         """Hey Perch (or the hotkey) while Perch is talking: stop talking and listen."""
-        if not self._interruptible:
+        if not self._interruptible or self.conversation.paused:
             return
         log.info("Interrupted while speaking")
         self._interrupted = True
@@ -282,7 +282,11 @@ class VoiceApp(EarsMixin, ExchangeMixin):
         listener = self.listener
         if getattr(self.settings, "mic_guard", False) and hasattr(listener, "pause") and hasattr(listener, "resume"):
             # Another app has the microphone (Wispr Flow, voice typing, a call): don't listen in.
-            self.mic_guard = OtherAppGuard(self.conversation, listener.pause, listener.resume).start()
+            def pause_for_other_app():
+                listener.pause(wait=False)
+                self._stop_talking()
+
+            self.mic_guard = OtherAppGuard(self.conversation, pause_for_other_app, listener.resume).start()
         self.reminders = (self._attach or attach_reminders)(self.announce)
         if self.notice:
             self.out(self.notice)
@@ -439,7 +443,8 @@ class VoiceApp(EarsMixin, ExchangeMixin):
         """One conversation: a command, then follow-ups until you say you're done. In conversation mode
         (the mic button), every sentence is for Perch, turn after turn, until it ends."""
         conv = self.conversation
-        conv.stop.clear()
+        if not conv.prepare_session():
+            return
         if source == "conversation":
             conv.begin("button")
         elif source in ("wakeword", "hotkey"):
@@ -516,6 +521,9 @@ class VoiceApp(EarsMixin, ExchangeMixin):
 
     def _speaking(self, text: str) -> None:
         """The first streamed sentence is on its way: show it, and let you cut in."""
+        if self.conversation.paused:
+            self._stop_talking()
+            return
         self._allow_interrupt(True)
         self._state("speaking", text)
 
@@ -549,6 +557,8 @@ class VoiceApp(EarsMixin, ExchangeMixin):
         events.emit("state", name=state, text=text)
 
     def _speak(self, text: str, interruptible: bool = False) -> None:
+        if self.conversation.paused:
+            return
         if interruptible:
             self._allow_interrupt(True)
         try:

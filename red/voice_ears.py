@@ -59,15 +59,13 @@ class EarsMixin:
         """Another app has the microphone: conversation mode waits (the idle clock stops). False when it
         ended meanwhile."""
         conv = self.conversation
-        if not conv.paused:
-            return True
-        self._state("idle", "Paused: another app is using the microphone.")
-        while conv.paused and conv.active:
+        if conv.paused:
+            self._state("idle", "Paused: another app is using the microphone.")
+        while conv.active:
+            if conv.resume_recording():
+                return True
             time.sleep(0.25)
-        if conv.active:
-            conv.stop.clear()
-            conv.heard()
-        return conv.active
+        return False
 
     def _switch_to_called(self) -> None:
         """Woken as "Hey Asha" (or "Remy, ..."): that companion takes over.
@@ -247,6 +245,8 @@ class EarsMixin:
         watch, self._resume_watch = self._resume_watch, None
         watch.wait(timeout=watch.max_seconds + watch.hold + 2.0)
         watch.expire()
+        if self.conversation.paused or self.conversation.stop.is_set():
+            return "", tool, False
         if drop_chat:
             self.chat.drop_last()
         if drop_one and self.chat.one is not None:

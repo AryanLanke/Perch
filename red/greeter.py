@@ -145,10 +145,8 @@ def _own_exes() -> set[str]:
     return names
 
 
-def mic_in_use_by_others() -> bool:
-    """Another app has the microphone open right now (a call, a recording)."""
-    if sys.platform != "win32":
-        return False
+def _mic_in_consent_store() -> bool:
+    """Microphone use reported by Windows' privacy settings."""
     import winreg
     own = _own_exes()
 
@@ -188,6 +186,63 @@ def mic_in_use_by_others() -> bool:
     try:
         return walk(_MIC_KEY)
     except Exception:  # noqa: BLE001 - unknown means "not in a call"
+        return False
+
+
+def _wispr_capturing() -> bool:
+    """Detect Wispr Flow recording even when its consent-store entry is missing."""
+    try:
+        from comtypes import CLSCTX_ALL, COMError, CoInitialize, CoUninitialize
+        from pycaw.api.audiopolicy import IAudioSessionControl2, IAudioSessionManager2
+        from pycaw.constants import AudioSessionState, DEVICE_STATE, EDataFlow
+        from psutil import Error as ProcessError, Process
+        from pycaw.utils import AudioUtilities
+    except ImportError:
+        return False
+
+    CoInitialize()
+    try:
+        enumerator = AudioUtilities.GetDeviceEnumerator()
+        inputs = enumerator.EnumAudioEndpoints(EDataFlow.eCapture.value, DEVICE_STATE.ACTIVE.value)
+        for index in range(inputs.GetCount()):
+            # The endpoint can disappear while Windows is enumerating sessions.
+            try:
+                device = inputs.Item(index)
+                interface = device.Activate(IAudioSessionManager2._iid_, CLSCTX_ALL, None)
+                manager = interface.QueryInterface(IAudioSessionManager2)
+                sessions = manager.GetSessionEnumerator()
+                count = sessions.GetCount()
+            except COMError:
+                continue
+            for session_index in range(count):
+                try:
+                    session = sessions.GetSession(session_index)
+                    if session.GetState() == AudioSessionState.Active:
+                        pid = session.QueryInterface(IAudioSessionControl2).GetProcessId()
+                        if pid and Process(pid).name().casefold() in {
+                            "wispr flow.exe", "wispr flow helper.exe"
+                        }:
+                            return True
+                except (COMError, ProcessError):
+                    continue
+        return False
+    except COMError:
+        log.debug("Could not check Windows audio capture sessions", exc_info=True)
+        return False
+    finally:
+        CoUninitialize()
+
+
+def mic_in_use_by_others() -> bool:
+    """Whether a different app has an active microphone session."""
+    if sys.platform != "win32":
+        return False
+    if _mic_in_consent_store():
+        return True
+    try:
+        return _wispr_capturing()
+    except OSError:
+        log.debug("Could not check Windows audio capture sessions", exc_info=True)
         return False
 
 

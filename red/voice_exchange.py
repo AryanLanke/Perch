@@ -58,6 +58,9 @@ class ExchangeMixin:
         The turn runs in four steps, each its own method; a step that has settled the turn returns the
         result, and None means "carry on": _transcribe, _screen, _shortcuts, then _route_and_act.
         """
+        mic_pauses = self.conversation.mic_pauses
+        if self.conversation.paused:
+            return "", tool, False
         if rejoin is None:
             self._state("listening", "Listening...")
             if not follow_up:
@@ -68,7 +71,7 @@ class ExchangeMixin:
                 self._echo_guard()
         timer = Timing(self.settings)
         done, heard, text = self._transcribe(tool, timer, follow_up=follow_up, prefix=prefix,
-                                             conversation=conversation, rejoin=rejoin)
+                                             conversation=conversation, rejoin=rejoin, mic_pauses=mic_pauses)
         if done is not None:
             return done
         done, text, settled = self._screen(text, tool, follow_up=follow_up, conversation=conversation)
@@ -78,9 +81,9 @@ class ExchangeMixin:
         if done is not None:
             return done
         return self._route_and_act(text, tool, timer, follow_up=follow_up, prefix=prefix,
-                                   conversation=conversation)
+                                   conversation=conversation, mic_pauses=mic_pauses)
 
-    def _transcribe(self, tool, timer, *, follow_up, prefix, conversation, rejoin):
+    def _transcribe(self, tool, timer, *, follow_up, prefix, conversation, rejoin, mic_pauses):
         """Record (or take the rejoined audio) and turn it into text: (result or None, heard, text)."""
         conv = self.conversation
         if rejoin is not None:
@@ -88,6 +91,8 @@ class ExchangeMixin:
         else:
             audio, early, stats = self._record(follow_up, prefix, conversation)
         timer.recorded(quick=early is not None, stats=stats)
+        if conv.mic_pauses != mic_pauses:
+            return ("", tool, False), None, ""
         if getattr(audio, "size", 0) == 0:
             if conversation and not conv.stop.is_set():
                 conv.end("idle")                       # the 60 s of silence ran out: chime and zip
@@ -105,6 +110,8 @@ class ExchangeMixin:
         self.mic_level.heard(audio)
         self._state("thinking", "")
         heard = early if early is not None else self._hear(audio)
+        if conv.mic_pauses != mic_pauses:
+            return ("", tool, False), None, ""
         text = self._clean(heard.text)
         timer.mark("transcribe")
         if prefix is not None:
@@ -247,7 +254,7 @@ class ExchangeMixin:
             return quick, tool, True
         return None
 
-    def _route_and_act(self, text, tool, timer, *, follow_up, prefix, conversation):
+    def _route_and_act(self, text, tool, timer, *, follow_up, prefix, conversation, mic_pauses):
         """Work out which tool the sentence means (or that it is plain talk), then run it and speak."""
         self._state("thinking", f"“{text}”")
         one = self._one_call(text)
@@ -273,6 +280,8 @@ class ExchangeMixin:
             last = "Sorry, I didn't understand that. Could you say it another way?"
             self._say(last)
             return last, tool, True
+        if self.conversation.mic_pauses != mic_pauses:
+            return "", tool, False
         if self._cut_off():
             # You carried on talking while Perch was thinking: nothing said or remembered yet.
             return self._rejoin(tool, follow_up=follow_up, prefix=prefix, conversation=conversation)
@@ -295,6 +304,10 @@ class ExchangeMixin:
                 self._say(last)
                 return last, tool, True
             timer.mark("understand")
+            if self.conversation.mic_pauses != mic_pauses:
+                stream.cancel()
+                self._stream = None
+                return "", tool, False
             if self._cut_off():
                 # The half answer may already be streaming: roll it out of both histories.
                 return self._rejoin(tool, follow_up=follow_up, prefix=prefix, conversation=conversation,

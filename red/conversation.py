@@ -12,8 +12,7 @@ to conversation (no follow-ups, no conversation mode) until the button is clicke
 
 **Not for me.** Perch stays quiet when:
 - another app has the microphone (Wispr Flow, Windows voice typing, a call): the wake word and
-  conversation mode pause, and the companion shows "paused" (`OtherAppGuard`, one registry read a
-  second, 0.17 ms each);
+  conversation mode pause, and the companion shows "paused" (`OtherAppGuard`);
 - the sentence starts by naming someone else: "Claude, ...", "Hey ChatGPT", "Copilot", "Siri", "Alexa",
   or one of your contacts (`addressed_elsewhere`);
 - in conversation mode, it sounds like dictation (long instruction prose, "make the button blue", "and
@@ -42,7 +41,7 @@ log = logging.getLogger(__name__)
 
 IDLE_SECONDS = 60.0            # RED_CONVERSATION_IDLE: conversation mode ends after this long with nothing said
 ECHO_GUARD_SECONDS = 0.3       # the microphone opens this long after Perch stops talking (room echo, speaker tail)
-GUARD_EVERY_SECONDS = 1.0      # how often OtherAppGuard looks at who has the microphone
+GUARD_EVERY_SECONDS = 0.25      # how often OtherAppGuard looks at who has the microphone
 
 
 def _norm(text: str) -> str:
@@ -347,6 +346,7 @@ class Conversation:
         self.active = False
         self.zipped = bool(read_state(self.state_path).get("zipped"))
         self.paused = False                 # another app has the microphone
+        self.mic_pauses = 0                 # tracks an interruption even after the other app releases it
         self.last_speech = clock()
         self.started_at = 0.0
         self.end_reason = ""
@@ -365,12 +365,14 @@ class Conversation:
             was_zipped = self.zipped
             self.active, self.zipped, self.end_reason, self.turns = True, False, "", 0
             self.started_at = self.last_speech = self._clock()
-            self.stop.clear()
+            if not self.paused:
+                self.stop.clear()
         if was_zipped:
             write_state(self.state_path, zipped=False)
             events.emit("zipped", on=False)
         log.info("Conversation mode on (%s)", source)
-        self._play("start")
+        if not self.paused:
+            self._play("start")
         events.emit("conversation", on=True, reason=source)
         return True
 
@@ -437,12 +439,31 @@ class Conversation:
 
     # --- another app has the microphone ---
 
+    def prepare_session(self) -> bool:
+        """Clear an earlier stop only when no other app is recording."""
+        with self._lock:
+            if self.paused:
+                return False
+            self.stop.clear()
+            return True
+
+    def resume_recording(self) -> bool:
+        """Resume an active conversation after a mic pause, even a brief one."""
+        with self._lock:
+            if self.paused or not self.active:
+                return False
+            if self.stop.is_set():
+                self.stop.clear()
+                self.last_speech = self._clock()
+            return True
+
     def set_paused(self, on: bool) -> bool:
         with self._lock:
             if on == self.paused:
                 return False
             self.paused = on
             if on:
+                self.mic_pauses += 1
                 self.stop.set()
         log.info("Listening %s: another app %s the microphone", "paused" if on else "resumed",
                  "has" if on else "let go of")
@@ -461,8 +482,8 @@ class Conversation:
 class OtherAppGuard:
     """Pauses the wake word and conversation mode while another app has the microphone.
 
-    `check()` is greeter.mic_in_use_by_others (one registry walk: 0.17 ms, measured 2026-11-14), every
-    `every` seconds on its own thread. `pause()` / `resume()` are the listener's.
+    Checks Windows microphone use every `every` seconds on its own thread. The listener
+    callbacks must return without waiting for the microphone to close.
     """
 
     def __init__(self, conversation: Conversation, pause: Callable[[], None], resume: Callable[[], None], *,
@@ -490,8 +511,7 @@ class OtherAppGuard:
         if busy and not self.paused:
             self.paused = True
             self.conversation.set_paused(True)
-            # On a thread of its own: pause() waits for the wake word's microphone to close.
-            threading.Thread(target=self._pause, name="red-guard-pause", daemon=True).start()
+            self._pause()
         elif not busy and self.paused:
             self.paused = False
             self.conversation.set_paused(False)
@@ -506,14 +526,18 @@ class OtherAppGuard:
 
     def stop(self) -> None:
         self._stop.set()
+        if self._thread is not None:
+            self._thread.join()
         if self.paused:
             self.paused = False
             self.conversation.set_paused(False)
             self._resume()
 
     def _run(self) -> None:
-        while not self._stop.wait(self.every):
+        while not self._stop.is_set():
             self.tick()
+            if self._stop.wait(self.every):
+                break
 
 
 # --- sounds -----------------------------------------------------------------------------------

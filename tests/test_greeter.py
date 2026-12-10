@@ -240,3 +240,33 @@ def test_attach_greeter_uses_the_settings(tmp_path):
 def test_idle_seconds_reads_windows():
     assert gr.idle_seconds() >= 0.0               # a real, read-only Windows call
     assert isinstance(gr.do_not_disturb(), bool)
+
+
+@pytest.mark.parametrize(("state", "process_name", "expected"), [
+    (0, "Wispr Flow.exe", False),
+    (1, "Wispr Flow Helper.exe", True),
+    (1, "Wispr Flow.exe", True),
+    (1, "copilotapphost.exe", False),
+])
+def test_mic_guard_detects_only_active_wispr_capture(monkeypatch, state, process_name, expected):
+    from types import SimpleNamespace
+
+    audio = pytest.importorskip("pycaw.utils")
+    import psutil
+
+    session = SimpleNamespace(GetState=lambda: state, GetProcessId=lambda: 42)
+    session.QueryInterface = lambda interface: session
+    sessions = SimpleNamespace(GetCount=lambda: 1, GetSession=lambda index: session)
+    manager = SimpleNamespace(GetSessionEnumerator=lambda: sessions)
+    endpoint = SimpleNamespace(Activate=lambda *args: SimpleNamespace(QueryInterface=lambda _: manager))
+    endpoints = SimpleNamespace(GetCount=lambda: 1, Item=lambda index: endpoint)
+
+    def capture_endpoints(data_flow, device_state):
+        assert (data_flow, device_state) == (1, 1)  # eCapture, ACTIVE
+        return endpoints
+
+    enumerator = SimpleNamespace(EnumAudioEndpoints=capture_endpoints)
+    monkeypatch.setattr(audio.AudioUtilities, "GetDeviceEnumerator", lambda: enumerator)
+    monkeypatch.setattr(psutil, "Process", lambda pid: SimpleNamespace(name=lambda: process_name))
+    monkeypatch.setattr(gr, "_mic_in_consent_store", lambda: False)
+    assert gr.mic_in_use_by_others() is expected

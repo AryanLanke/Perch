@@ -25,6 +25,38 @@ def test_perch_answers_whats_up_once_without_a_model_reply(world, monkeypatch):
     assert record.timeouts == [{}, {"start_timeout": 7.0}]
 
 
+def test_dictation_starting_during_a_follow_up_discards_the_recording(world, monkeypatch):
+    app, speaker, _, record, _ = follow_app(world, monkeypatch, "What's up?", "Hey Perch, open Downloads.")
+    from red.conversation import OtherAppGuard
+
+    busy = False
+    guard = OtherAppGuard(app.conversation, lambda: None, lambda: None, check=lambda: busy)
+    original = app.voice.record
+
+    def record_with_dictation(**kwargs):
+        nonlocal busy
+        audio = original(**kwargs)
+        if kwargs.get("start_timeout"):
+            busy = True
+            assert guard.tick()
+            busy = False
+            assert not guard.tick()
+        return audio
+
+    monkeypatch.setattr(app.voice, "record", record_with_dictation)
+    busy = True
+    assert guard.tick()
+    app.handle("wakeword")
+    assert not record.calls and not speaker.said
+
+    busy = False
+    assert not guard.tick()
+    app.handle("wakeword")
+    assert speaker.said == ["I'm good, thanks. How about you?"]
+    assert len(record.calls) == 2
+    assert not world["start"].calls
+
+
 def test_chat_keeps_listening_and_stops_on_silence(world, monkeypatch):
     app, speaker, overlay, record, out = follow_app(world, monkeypatch, "Banana.")
     app.handle("wakeword")

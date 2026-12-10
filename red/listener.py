@@ -300,12 +300,12 @@ class Listener:
                     log.warning("Couldn't play the microphone sound", exc_info=True)
         return on
 
-    def pause(self) -> None:
-        """Stop listening for the wake word until resume(). Returns once the mic is closed."""
+    def pause(self, *, wait: bool = True) -> None:
+        """Stop listening for the wake word until resume(), optionally waiting for the mic to close."""
         with self._cond:
             self._pauses += 1
             self._cond.notify_all()
-        if threading.current_thread() is not self._audio_thread:
+        if wait and threading.current_thread() is not self._audio_thread:
             self._mic_closed.wait(timeout=3)
 
     def resume(self) -> None:
@@ -367,7 +367,7 @@ class Listener:
 
     def _fire(self, source: str) -> None:
         """Called from the hotkey or wake word thread. Must return quickly."""
-        if not self._running or self._muted:
+        if not self._running or self._muted or (source == "wakeword" and self.paused):
             return
         if self._busy.is_set():
             # Busy: ignored, unless Perch is talking and you may cut in.
