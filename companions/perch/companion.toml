@@ -1,7 +1,8 @@
 # Perch: the default and, for now, the only companion. A little creature that peeks out of the pocket in
 # the app icon (its pictures are in look\, drawn by scripts\perch_render\render.py).
 # The other companions are on the shelf (shelf\companions\) until they come back.
-# Perch's story, tastes and songs are still to be written; until then it has none of its own.
+# Perch's story is in story.md (for the writers, not loaded); persona.md keeps a short past it rarely talks about.
+# Tastes and songs are still to be written.
 # Edit a copy at RED_HOME\companions\perch\companion.toml; fields there win, field by field.
 id = "perch"
 name = "Perch"

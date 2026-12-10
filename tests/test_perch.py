@@ -16,7 +16,7 @@ def test_perch_is_the_only_companion_offered(tmp_path):
     assert companions.available(tmp_path) == ["perch"]
     perch = companions.load("perch", tmp_path)
     assert perch.name == "Perch" and perch.wake == ("hey perch",) and perch.avatar == "perch"
-    assert perch.persona.startswith("# Perch") and not perch.songs     # its story and songs come later
+    assert perch.persona.startswith("# Perch") and not perch.songs     # songs come later
 
 
 def test_the_shelved_packs_are_kept_whole():
