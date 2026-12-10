@@ -17,6 +17,7 @@ def main(settings=None, *, run: Callable | None = None) -> int:
     try:
         from PySide6.QtWidgets import QApplication
 
+        from red.app_icon import set_application_icon
         from .main_window import MainWindow
     except ImportError as e:
         print(f"The Perch app needs PySide6 ({e}). Install it with: "
@@ -26,6 +27,7 @@ def main(settings=None, *, run: Callable | None = None) -> int:
         from red.config import load_settings
         settings = load_settings()
     app = QApplication.instance() or QApplication(sys.argv[:1])
+    set_application_icon(app)
     if run is not None:
         return run(MainWindow(settings))
     from .single import SingleInstance

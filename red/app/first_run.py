@@ -175,7 +175,9 @@ class FirstRunWizard(QWizard):
 def run_wizard(settings, **kwargs) -> bool:
     """Show the wizard and wait. True when it was finished."""
     from PySide6.QtWidgets import QApplication
+    from red.app_icon import set_application_icon
     app = QApplication.instance() or QApplication(sys.argv[:1])
+    set_application_icon(app)
     wizard = FirstRunWizard(settings, **kwargs)
     wizard.show()
     app.exec()

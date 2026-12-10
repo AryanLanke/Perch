@@ -7,12 +7,13 @@ microphone, settings, hide and quit.
 
 - left click: show the companion (it waves) or hide it
 - double click: open the chat window
-- the icon is drawn here (a red disc with an R); it gets a slash when the microphone is off
+- the black Perch mark is used, with a slash when the microphone is off
 """
 
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 log = logging.getLogger(__name__)
 
@@ -20,21 +21,13 @@ TOOLTIP = "Perch"
 
 
 def draw_icon(muted: bool = False, size: int = 64):
-    """A Qt icon: a red disc with a white R, crossed out when the microphone is off."""
-    from PySide6.QtCore import QPointF, QRectF, Qt
-    from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPen, QPixmap
-    pm = QPixmap(size, size)
-    pm.fill(Qt.GlobalColor.transparent)
+    """Perch's black mark, crossed out when the microphone is off."""
+    from PySide6.QtCore import QPointF, Qt
+    from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
+    source = QPixmap(str(Path(__file__).with_name("assets") / "perch-icon.png"))
+    pm = source.scaled(size, size, Qt.AspectRatioMode.KeepAspectRatio,
+                       Qt.TransformationMode.SmoothTransformation)
     p = QPainter(pm)
-    p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    p.setPen(Qt.PenStyle.NoPen)
-    p.setBrush(QColor("#e5484d"))
-    p.drawEllipse(QRectF(3, 3, size - 6, size - 6))
-    font = QFont("Segoe UI", int(size * 0.42))
-    font.setBold(True)
-    p.setFont(font)
-    p.setPen(QColor("white"))
-    p.drawText(QRectF(0, 0, size, size * 0.96), Qt.AlignmentFlag.AlignCenter, "R")
     if muted:
         p.setPen(QPen(QColor(30, 30, 38), size * 0.1, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
         p.drawLine(QPointF(size * 0.2, size * 0.2), QPointF(size * 0.8, size * 0.8))

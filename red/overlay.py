@@ -75,8 +75,10 @@ def _start_qt(hide_after: float, style: str = "card", settings=None):
     """Return (app, overlay), or raise if Qt can't be used."""
     from PySide6.QtGui import QGuiApplication
     from PySide6.QtWidgets import QApplication
+    from .app_icon import set_application_icon
 
     app = QApplication.instance() or QApplication([sys.argv[0] if sys.argv else "red"])
+    set_application_icon(app)
     if QGuiApplication.primaryScreen() is None:
         raise RuntimeError("no screen")
     app.setQuitOnLastWindowClosed(False)

@@ -32,6 +32,8 @@ OutputBaseFilename=Perch-Setup
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile={#Stage}\app\red\assets\perch.ico
+UninstallDisplayIcon={app}\app\red\assets\perch.ico
 UninstallDisplayName=Red
 LicenseFile={#Stage}\app\LICENSE
 CloseApplications=no
@@ -47,9 +49,9 @@ Source: "{#Stage}\python\*"; DestDir: "{app}\python"; Flags: ignoreversion recur
 Source: "{#Stage}\app\*"; DestDir: "{app}\app"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\Red"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m red.app.launch"; WorkingDir: "{app}\app"; Comment: "Start Red (sets Red up the first time)"
-Name: "{autoprograms}\Red settings"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m red --home ""{app}"" app"; WorkingDir: "{app}\app"; Comment: "Companions, voice and everything else Red can be set to"
-Name: "{autodesktop}\Red"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m red.app.launch"; WorkingDir: "{app}\app"; Tasks: desktopicon
+Name: "{autoprograms}\Red"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m red.app.launch"; WorkingDir: "{app}\app"; IconFilename: "{app}\app\red\assets\perch.ico"; Comment: "Start Red (sets Red up the first time)"
+Name: "{autoprograms}\Red settings"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m red --home ""{app}"" app"; WorkingDir: "{app}\app"; IconFilename: "{app}\app\red\assets\perch.ico"; Comment: "Companions, voice and everything else Red can be set to"
+Name: "{autodesktop}\Red"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m red.app.launch"; WorkingDir: "{app}\app"; IconFilename: "{app}\app\red\assets\perch.ico"; Tasks: desktopicon
 
 [Run]
 ; Start with Windows: the sign-in shortcut Red makes itself (red startup on).
