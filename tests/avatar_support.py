@@ -99,10 +99,10 @@ def app():
 
 @pytest.fixture
 def window(app, tmp_path):
-    """Perch's notch window on test pictures, with a clock the test moves."""
-    from red.avatar import window as win
+    """Perch's notch window on its own shipped pictures, with a clock the test moves."""
+    from red.avatar import shipped_look, window as win
     clock = Clock()
-    sprites = load_sprites(make_sprites(tmp_path / "models" / "companion" / "perch"))
+    sprites = load_sprites(shipped_look("perch"))
     overlay = win.CompanionOverlay(sprites, models_dir=tmp_path / "models", state_file=tmp_path / "spot.json",
                                    clock=clock, check_fullscreen=lambda: False)
     overlay.clock = clock

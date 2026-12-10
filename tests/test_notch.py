@@ -1,41 +1,224 @@
-"""Perch at the notch (2026-12-11): a small pocket at the top centre of the screen, only the eyes alive."""
+"""Perch at the notch (2026-12-11): upright at the top centre of the screen, its corners against the top edge;
+the eyes stay in the pocket until they're needed, then pop up and glide."""
 
 import json
 import os
+import random
 
 import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from red.avatar import SIZES, Look, load_sprites, shipped_look  # noqa: E402
-from red.avatar.window import EMOTION_HOLD, LOOK_EVERY, LOOK_FOR, notch_frame  # noqa: E402
-from avatar_support import AWAKE, FakeActions, app, menu_labels, window  # noqa: E402,F401
+from red.avatar import SIZES, blinking  # noqa: E402
+from red.avatar.notch import (EMOTION_HOLD, HOVER_STAY, LOOK_EVERY, LOOK_FOR, NOTCH_TOP, STAY_UP, SUNK,  # noqa: E402
+                              Eyes, at_notch)
+from red.avatar.perch_draw import EYE_CENTRE, EYE_TOP, POSES, Pose, blend, settled  # noqa: E402
+from avatar_support import Clock, FakeActions, app, menu_labels, window  # noqa: E402,F401
 
+
+def run(eyes, clock, seconds, step=0.016):
+    """Let the eyes move for `seconds` of the fake clock, frame by frame."""
+    for _ in range(round(seconds / step)):
+        clock.t += step
+        eyes.step()
+    return eyes.cur
+
+
+def awake(clock):
+    """Move the clock to a moment that isn't a blink."""
+    while blinking(clock.t):
+        clock.t += 0.05
+
+
+@pytest.fixture
+def eyes():
+    clock = Clock(100.0)
+    e = Eyes(clock, random.Random(3))
+    e.clock_ = clock
+    return e
+
+
+# --- the eyes: up when needed ------------------------------------------------------------------------
+
+def test_the_eyes_start_sunk_in_the_pocket(eyes):
+    assert eyes.cur.rise == SUNK and not eyes.visible()
+    run(eyes, eyes.clock_, 2)
+    assert not eyes.visible() and eyes.resting(eyes.clock_.t)
+
+
+@pytest.mark.parametrize("state", ["listening", "thinking", "speaking", "confirm", "error"])
+def test_they_pop_up_for_the_voice_loop(eyes, state):
+    eyes.set_state(state, "Okay.")
+    run(eyes, eyes.clock_, 0.8)
+    assert eyes.visible() and eyes.cur.rise > -10            # shy (an error) sits a little lower
+
+
+def test_the_pop_has_a_little_spring(eyes):
+    eyes.set_state("listening")
+    goal = at_notch(POSES["listen"]).rise
+    highest = max(run(eyes, eyes.clock_, 0.016).rise for _ in range(60))
+    assert highest > goal                                       # overshoots...
+    run(eyes, eyes.clock_, 1.0)
+    assert abs(eyes.cur.rise - goal) < 0.5                      # ...and settles
+
+
+def test_they_stay_a_moment_then_sink(eyes):
+    eyes.set_state("listening")
+    run(eyes, eyes.clock_, 0.5)
+    eyes.set_state("idle")
+    run(eyes, eyes.clock_, STAY_UP - 0.3)
+    assert eyes.visible()
+    run(eyes, eyes.clock_, 1.5)
+    assert not eyes.visible()
+
+
+def test_a_feeling_keeps_them_up_longer(eyes):
+    eyes.set_state("speaking", "I'm so sorry about that.")
+    assert eyes.emotion == "sad"
+    run(eyes, eyes.clock_, 0.5)
+    eyes.set_state("idle")
+    run(eyes, eyes.clock_, EMOTION_HOLD - 0.5)
+    assert eyes.visible() and eyes.pose_name == "sad"
+    run(eyes, eyes.clock_, 1.5)
+    assert not eyes.visible()
+
+
+def test_a_greeting_is_happy(eyes):
+    eyes.set_state("speaking", "Hey there!")
+    assert eyes.emotion == "happy"
+    eyes.step()
+    assert eyes.pose_name == "happy_talk_1"
+
+
+def test_the_mouse_brings_them_up_and_they_watch_it(eyes):
+    eyes.hover(True, 1.0)
+    run(eyes, eyes.clock_, 0.8)
+    assert eyes.visible() and eyes.pose_name == "watch" and eyes.cur.look[0] > 25
+    eyes.hover(True, -1.0)
+    run(eyes, eyes.clock_, 0.8)
+    assert eyes.cur.look[0] < -25
+    eyes.hover(False)
+    run(eyes, eyes.clock_, HOVER_STAY - 0.2)
+    assert eyes.visible()
+    run(eyes, eyes.clock_, 1.5)
+    assert not eyes.visible()
+
+
+def test_the_voice_bobs_them(eyes):
+    level = [0.0]
+    eyes.level = lambda: level[0]
+    eyes.set_state("speaking", "Okay, here it is.")
+    run(eyes, eyes.clock_, 1.0)
+    quiet = eyes.cur.rise
+    level[0] = 1.0
+    run(eyes, eyes.clock_, 1.0)
+    assert eyes.cur.rise > quiet + 3
+
+
+# --- smooth, and never cut by the screen's edge ------------------------------------------------------
+
+def test_the_eyes_glide_instead_of_jumping(eyes):
+    eyes.hover(True, 0.0)
+    run(eyes, eyes.clock_, 1.0)
+    eyes.hover(True, 1.0)
+    steps = []
+    for _ in range(40):
+        before = eyes.cur.look[0]
+        run(eyes, eyes.clock_, 0.016)
+        steps.append(eyes.cur.look[0] - before)
+    assert max(steps) < 5.0                     # pupils move a few units a frame (34 in all)
+    assert sum(steps) > 25
+
+
+def test_they_glance_around_smoothly_while_up(eyes):
+    eyes.set_state("listening")
+    run(eyes, eyes.clock_, 0.3)
+    eyes.set_state("idle")
+    eyes.up_until = float("inf")                # keep them up, as if something were still going on
+    eyes.next_glance = eyes.clock_.t + 0.1
+    run(eyes, eyes.clock_, 0.3)
+    assert eyes.glance in ("look_left", "look_right", "look_up")
+    run(eyes, eyes.clock_, LOOK_FOR + 0.1)
+    assert eyes.glance is None
+    assert LOOK_EVERY[0] - 0.5 <= eyes.next_glance - eyes.clock_.t <= LOOK_EVERY[1]
+
+
+def test_no_pose_rises_past_the_screen_edge():
+    for name, pose in POSES.items():
+        fitted = at_notch(replace_rise(pose, pose.rise + 16))     # with the voice's bob on top
+        cy = EYE_CENTRE[False][1]
+        top = cy - (cy - EYE_TOP) * fitted.scale - fitted.rise
+        assert top >= NOTCH_TOP + 5, name
+
+
+def replace_rise(pose, rise):
+    from dataclasses import replace
+    return replace(pose, rise=rise)
+
+
+def test_blend_and_settled():
+    a, b = Pose(), Pose(look=(10, 0), lid=(338, 338), blush=1.0)
+    half = blend(a, b, 0.5)
+    assert half.look == (5, 0) and half.lid == (309, 309) and half.blush == 0.5
+    assert not settled(half, b) and settled(blend(a, b, 1.0), b)
+
+
+def test_they_blink_when_up(eyes):
+    eyes.set_state("listening")
+    run(eyes, eyes.clock_, 1.0)
+    t = eyes.clock_.t
+    blink_at = next(t + i / 100 for i in range(1000) if blinking(t + i / 100))
+    eyes.clock_.t = blink_at
+    assert eyes.step().closed == "line"
+    eyes.set_state("idle")
+    eyes.up_until = 0
+    run(eyes, eyes.clock_, 3)
+    eyes.clock_.t = next(eyes.clock_.t + i / 100 for i in range(1000) if blinking(eyes.clock_.t + i / 100))
+    assert eyes.drawn(eyes.clock_.t).closed is None             # sunk: nothing to blink
+
+
+# --- the window ---------------------------------------------------------------------------------------
 
 def screen(app):
     return app.primaryScreen().geometry()
 
 
-# --- where and how big -----------------------------------------------------------------------------
-
-def test_it_hangs_at_the_top_centre_of_the_screen(app, window):
+def test_it_sits_at_the_top_centre_of_the_screen(app, window):
     w = window.window
     geo = screen(app)
-    assert w.isVisible()
-    assert w.y() == geo.y()                                              # flush with the top edge
+    assert w.isVisible() and w.notch
+    assert w.y() == geo.y()                                              # corners against the top edge
     assert abs((w.x() + w.width() / 2) - (geo.x() + geo.width() / 2)) <= 1  # under the camera
+
+
+def test_it_is_upright_corners_up_and_eyes_hidden_until_needed(app, window):
+    w = window.window
+    image = w.grab().toImage()
+    mid = image.width() // 2
+    assert image.pixelColor(3, 1).alpha() > 60                           # a raised corner at the top
+    assert image.pixelColor(mid, 1).alpha() == 0                         # the room between the corners
+    assert image.pixelColor(mid, image.height() - 6).alpha() > 60        # the pocket below
+    assert not w.eyes.visible()
+    w._apply("listening", "")
+    for _ in range(60):
+        window.clock.t += 0.016
+        w.tick()
+    awake(window.clock)
+    w.tick()
+    image = w.grab().toImage()
+    top_rows = [image.pixelColor(x, y).alpha() for x in range(5, image.width() - 5) for y in range(2, 6)]
+    assert max(top_rows) > 60                                            # the eyes are up between them
 
 
 def test_it_is_small_and_each_size_is_bigger_than_the_last(app, window):
     w = window.window
-    assert w.width() == SIZES["medium"] == 60
+    assert w.width() == SIZES["medium"] == 60 and w.height() < w.width()
     widths = []
     for name in ("small", "medium", "large"):
         w.set_size_name(name)
         widths.append(w.width())
-        assert abs((w.x() + w.width() / 2) - (screen(app).x() + screen(app).width() / 2)) <= 1
-    assert widths == sorted(widths) and len(set(widths)) == 3
-    assert max(widths) <= 80
+        assert w.y() == screen(app).y()
+    assert widths == sorted(widths) and len(set(widths)) == 3 and max(widths) <= 80
 
 
 def test_the_size_is_saved_and_comes_back(app, window, tmp_path):
@@ -60,91 +243,26 @@ def test_a_size_picked_in_the_app_is_followed(app, window, tmp_path):
     assert w.size_name == "large" and w.width() == SIZES["large"]
 
 
-def test_perchs_own_pictures_have_the_notch_set():
-    sprites = load_sprites(shipped_look("perch"))
-    assert "top" in sprites.sizes and "body" not in sprites.sizes      # no drag pictures now
-    for name in ("top_idle", "top_idle_blink", "top_talk_1", "top_talk_2", "top_listen", "top_think",
-                 "top_happy", "top_sad", "top_look_left", "top_look_right", "top_look_up"):
-        assert sprites.has(name), name
-    for gone in ("top_sleep", "top_wave_1", "top_yawn"):                # effects not drawn at the notch
-        assert not sprites.has(gone), gone
-
-
-# --- the eyes --------------------------------------------------------------------------------------
-
-def have(*names):
-    return set(names).__contains__
-
-
-def test_notch_frames_come_from_the_top_set():
-    top = have("top_idle", "top_listen", "top_talk_1", "top_happy")
-    assert notch_frame(Look(), AWAKE, top) == "top_idle"
-    assert notch_frame(Look(state="listening"), AWAKE, top) == "top_listen"
-    assert notch_frame(Look(state="sleeping"), AWAKE, top) == "top_idle"           # no sleep at the notch
-    assert notch_frame(Look(state="greeting"), AWAKE, top) == "top_idle"           # no waving either
-    assert notch_frame(Look(dragging=True), AWAKE, top) == "top_idle"
-    assert notch_frame(Look(), AWAKE, have("peek_idle")) == "peek_idle"           # no top set: the peek one
-
-
-def test_it_blinks(app, window):
+def test_it_rests_when_nothing_happens_and_hurries_when_moving(app, window):
     w = window.window
-    from red.avatar import blinking
-    blink_at = next(t / 100 for t in range(1000) if blinking(t / 100))
-    window.clock.t = blink_at
-    w.next_glance = float("inf")
-    w.tick()
-    assert w.frame_name == "top_idle_blink"
-    window.clock.t = AWAKE
-    w.tick()
-    assert w.frame_name == "top_idle"
-
-
-def test_it_glances_around_now_and_then(app, window):
-    w = window.window
-    window.clock.t = 1000.5
-    w.next_glance = 1000.0
-    w.tick()
-    assert w.frame_name in ("top_look_left", "top_look_right", "top_look_up")
-    window.clock.t += LOOK_FOR + 0.01
-    w.tick()
-    assert w.frame_name in ("top_idle", "top_idle_blink")
-    assert LOOK_EVERY[0] <= w.next_glance - window.clock.t <= LOOK_EVERY[1]
-
-
-def test_the_eyes_bob_with_the_voice_and_keep_the_feeling_a_while(app, window):
-    w = window.window
-    window.clock.t = 200.5
-    w._apply("speaking", "I'm so sorry about that.")
-    assert w.look.emotion == "sad"
-    w.meter.level = lambda: 0.9
-    w.tick()
-    assert w.frame_name.startswith("top_sad")
-    w._apply("idle", "")
-    w.tick()
-    assert w.frame_name == "top_sad"                                      # the feeling stays...
-    window.clock.t += EMOTION_HOLD + 0.1
-    w.next_glance = float("inf")
-    w.tick()
-    assert w.frame_name in ("top_idle", "top_idle_blink")                 # ...then goes
-
-
-def test_a_greeting_is_a_happy_look_not_a_wave(app, window):
-    w = window.window
-    window.clock.t = 300.5
-    w._apply("speaking", "Hey there!")
-    assert w.look.emotion == "happy" and w.look.state == "speaking"
-
-
-def test_listening_and_thinking(app, window):
-    w = window.window
-    window.clock.t = 400.5
+    for _ in range(10):
+        window.clock.t += 0.3
+        w.tick()
+    assert w.timer.interval() == 200                                    # sunk and still: hardly any work
     w._apply("listening", "")
-    assert w.frame_name == "top_listen"
-    w._apply("thinking", "")
-    assert w.frame_name == "top_think"
+    window.clock.t += 0.016
+    w.tick()
+    assert w.timer.interval() == 16                                     # popping up: smooth frames
 
 
-# --- click, menu, summon, full screen ------------------------------------------------------------------
+def test_the_mouse_on_it_brings_the_eyes_up(app, window):
+    w = window.window
+    w.eyes.hover(True, 0.5)
+    for _ in range(60):
+        window.clock.t += 0.016
+        w.tick()
+    assert w.eyes.visible()
+
 
 def test_a_click_opens_the_chat(app, window):
     opened = []
@@ -216,7 +334,20 @@ def test_hey_perch_brings_a_hidden_perch_back(app, window):
     w.hide()
     window.set_state("listening")
     app.processEvents()
-    assert w.isVisible()
+    assert w.isVisible() and w.eyes.state == "listening"
+
+
+def test_a_companion_without_a_notch_pocket_shows_its_pictures(app, tmp_path):
+    from avatar_support import make_sprites
+    from red.avatar import load_sprites, window as win
+    sprites = load_sprites(make_sprites(tmp_path / "plain"))
+    w = win._window_class()(sprites, clock=Clock(), check_fullscreen=lambda: False)
+    try:
+        assert w.notch is None and w.frame_name == "peek_idle" and w.width() == SIZES["medium"]
+        w._apply("listening", "")
+        assert w.frame_name == "peek_listen"
+    finally:
+        w.close()
 
 
 def test_a_bad_state_raises_and_close_is_safe_twice(app, window):

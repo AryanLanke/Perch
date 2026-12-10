@@ -72,6 +72,8 @@ class Sprites:
     name: str = ""
     voice: str | None = None     # the Kokoro voice for its pickup clips; None: Perch's voice
     accent: str = DEFAULT_ACCENT  # the companion's own colour ("#rrggbb"): the zip, and later its cards
+    opacity: float = 1.0         # how solid the window draws it (frames.json "opacity"; Perch: 0.6)
+    notch: dict | None = None    # Perch at the notch: its pocket picture and where it sits (frames.json "notch")
 
     def has(self, name: str) -> bool:
         return name in self.frames
@@ -102,7 +104,8 @@ def load_sprites(folder: Path) -> Sprites:
     sprites = Sprites(folder, float(meta["pxPerMetre"]), {},
                       name=meta.get("name") or known.get("name") or cid.title(),
                       voice=meta.get("voice") or known.get("voice"),
-                      accent=meta.get("accent") or known.get("accent") or DEFAULT_ACCENT)
+                      accent=meta.get("accent") or known.get("accent") or DEFAULT_ACCENT,
+                      opacity=float(meta.get("opacity", 1.0)), notch=meta.get("notch"))
     for set_name, block in meta["sets"].items():
         sprites.sizes[set_name] = tuple(block["size"])
         for f in block["frames"]:

@@ -90,7 +90,8 @@ def test_perchs_pictures_ship_with_its_pack(tmp_path):
     assert folder == companions.SHIPPED_DIR / "perch" / "look"
     sprites = load_sprites(folder)
     assert sprites.name == "Perch" and sprites.accent == COMPANIONS["perch"]["accent"]
-    assert sprites.sizes["peek"] == sprites.sizes["top"] and "body" not in sprites.sizes   # no drag pictures
+    assert set(sprites.sizes) == {"peek"}                    # no drag or turned-over pictures now
+    assert sprites.opacity == pytest.approx(0.6) and (folder / sprites.notch["pocket"]).is_file()
     for frame in sprites.frames.values():
         assert frame.path.is_file() and frame.marks["head"] and not frame.cut
 
@@ -106,16 +107,28 @@ def test_a_look_rendered_on_this_pc_wins_over_the_shipped_one(tmp_path):
     ("idle", None, 0.0), ("listening", None, 0.0), ("thinking", None, 0.0), ("confirm", None, 0.0),
     ("speaking", None, 0.3), ("speaking", None, 0.9), ("speaking", "happy", 0.3), ("speaking", "happy", 0.9),
     ("speaking", "sad", 0.9), ("speaking", "angry", 0.9), ("speaking", "laugh", 0.9), ("notice", None, 0.0),
-    ("error", None, 0.0), ("idle", "surprised", 0.0), ("idle", "shy", 0.0),
+    ("sleeping", None, 0.0), ("error", None, 0.0), ("idle", "surprised", 0.0), ("idle", "shy", 0.0),
 ])
-def test_every_look_has_its_own_picture_at_the_notch(tmp_path, state, emotion, mouth):
-    from red.avatar.window import notch_frame
+def test_every_look_has_its_own_picture_not_a_fallback(tmp_path, state, emotion, mouth):
     sprites = load_sprites(companion_folder(tmp_path, "perch"))
     for now in (0.0, 1.0, 2.5):
-        look = Look(state=state, emotion=emotion, mouth=mouth)
-        wanted = "top_" + pick_frame(look, now).split("_", 1)[1]
+        wanted = pick_frame(Look(state=state, emotion=emotion, mouth=mouth), now)
         assert sprites.has(wanted), wanted
-        assert notch_frame(look, now, sprites.has) == wanted
+
+
+def test_the_notch_pocket_is_upright_with_its_corners_at_the_top():
+    from PIL import Image
+    from red.avatar.notch import NOTCH_TOP
+    meta = json.loads((companions.SHIPPED_DIR / "perch" / "look" / "frames.json").read_text())
+    assert meta["notch"]["top"] == NOTCH_TOP                   # the eyes' headroom is measured from there
+    img = Image.open(companions.SHIPPED_DIR / "perch" / "look" / meta["notch"]["pocket"]).convert("RGBA")
+    assert list(img.size) == meta["notch"]["size"]
+    alpha = img.getchannel("A")
+    w = img.width
+    assert alpha.getpixel((40, 0)) == 255 and alpha.getpixel((w - 40, 0)) == 255   # the corners touch the top
+    assert alpha.getpixel((w // 2, 0)) == 0                                        # the eyes' room between them
+    assert alpha.getpixel((w // 2, img.height - 10)) == 255                         # the pocket below
+    assert alpha.getpixel((0, 0)) == 0 or alpha.getpixel((2, img.height - 1)) == 0  # no white square
 
 
 def test_perch_is_pale_see_through_and_has_no_white_square():

@@ -1,15 +1,16 @@
-"""Perch's window (PySide6): a small pocket hanging from the top centre of the screen, just below the
-camera, like a notch. Its eyes peek out from under it.
+"""Perch's window (PySide6): a small pocket at the top centre of the screen, just below the camera, like a
+notch. It sits upright, the pocket's two raised corners against the screen's top edge.
 
-Only the eyes are alive (since 2026-12-11; everything else starts again from scratch):
-- they blink, and now and then look left, right or up;
-- while Perch talks they bob with the voice (MouthMeter), and they show a feeling from the reply
-  (happy, sad, angry, surprised, shy) for a few seconds after it;
-- they listen and think with the voice loop's states.
+Only the eyes are alive (since 2026-12-11; everything else starts again from scratch). They stay sunk in
+the pocket until they're needed and pop up for "Hey Perch", while Perch listens, thinks or talks, and while
+the mouse is on it (red/avatar/notch.py decides; the eyes are drawn live by red/avatar/perch_draw.py, so
+they glide instead of jumping between pictures). The pocket is a picture (notch_pocket.png); the whole is
+drawn at the companion's opacity, pale and see-through.
 
 Click: the chat window opens. Right-click: the menu. Hidden while a full-screen app or game is in front;
 the summon hotkey shows or hides it. No bubbles, marks, mic badge, zip, hearts, sleep, dragging, falling,
 waving or wandering: the old window with all of that is on the shelf (shelf/avatar/, see shelf/README.md).
+A companion without a notch pocket shows its peek pictures instead.
 
 `set_state()` is safe from any thread (a Qt signal), like the other overlays in red/overlay.py.
 Transparent pixels let clicks through to the window below (a Windows layered window).
@@ -25,20 +26,19 @@ import time
 from pathlib import Path
 from typing import Callable
 
-from . import (SIZES, Look, MouthMeter, Sprites, available_companions, companion_folder, emotion_from_text,
-               load_sprites, meter_speaker, pick_frame)
+from . import (SIZES, Look, MouthMeter, Sprites, available_companions, companion_folder, load_sprites,
+               meter_speaker, pick_frame)
+from .notch import Eyes
 from .. import events
 from ..overlay import Overlay, _check_state, _clean
 from .frames import _PIXMAPS, _pixmap, forget_pixmaps, Frames  # noqa: F401 - the tests read them here
 
 log = logging.getLogger(__name__)
 
-TICK_MS = 60                  # the eyes' frame rate
+MOVING_MS = 16                # the frame rate while the eyes move (60 a second)
+UP_MS = 50                    # eyes up and still: often enough for a blink
+REST_MS = 200                 # eyes sunk and still: only watching for news
 CHECK_MS = 2000               # full-screen app in front? a new size from the app?
-LOOK_EVERY = (6.0, 14.0)      # seconds between glances while idle
-LOOK_FOR = 1.2                # how long a glance lasts
-GLANCES = ("look_left", "look_right", "look_up")
-EMOTION_HOLD = 4.0            # a feeling from the reply stays this long after Perch stops talking
 
 
 def fullscreen_app_in_front() -> bool:
@@ -52,23 +52,11 @@ def fullscreen_app_in_front() -> bool:
         return False
 
 
-def notch_frame(look: Look, now: float, available: Callable[[str], bool]) -> str:
-    """The picture for this moment at the notch: pick_frame()'s choice from the top set (the pocket
-    turned over, eyes below). Frames the notch doesn't draw fall back to their open-eyed base, then
-    to top_idle; a companion with no top set uses its peek set."""
-    name = pick_frame(look, now)
-    prefix = "top_" if available("top_idle") else "peek_"
-    rest = name.split("_", 1)[1] if "_" in name else "idle"
-    for candidate in (prefix + rest, prefix + rest.removesuffix("_blink")):
-        if available(candidate):
-            return candidate
-    return prefix + "idle"
-
-
 @functools.cache
 def _window_class():
-    from PySide6.QtCore import QRectF, QTimer, Qt, Signal
-    from PySide6.QtGui import QGuiApplication, QPainter
+    from PySide6.QtCore import QPointF, QRectF, QTimer, Qt, Signal
+    from PySide6.QtGui import QCursor, QGuiApplication, QImage, QPainter
+    from .perch_draw import draw_blush, draw_eyes
     from PySide6.QtWidgets import QMenu, QWidget
     from . import dialogs
 
@@ -94,6 +82,7 @@ def _window_class():
                                 | Qt.WindowType.Tool | Qt.WindowType.WindowDoesNotAcceptFocus)
             self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
             self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+            self.setMouseTracking(True)
             self.setWindowTitle("Perch companion")
             self.clock = clock
             self.meter = meter or MouthMeter()
@@ -103,11 +92,9 @@ def _window_class():
             self.check_fullscreen = check_fullscreen
             self.rng = rng or random.Random()
             self.size_name = size if size in SIZES else "medium"
-            now = clock()
-            self.look = Look(since=now)
-            self.emotion_until = 0.0              # the reply's feeling stays until then (after speaking)
-            self.glance_until = 0.0
-            self.next_glance = now + self.rng.uniform(*LOOK_EVERY)
+            self.eyes = Eyes(clock, self.rng, self.meter.level)
+            self.look = Look(since=clock())       # for a companion without a notch pocket (peek pictures)
+            self.drawn = None                     # the pose last painted
             self.frame_name = ""
             self.muted = False                    # the microphone is off (the menu and the tray say so)
             self.convo = False                    # conversation mode: the menu offers "Zip it"
@@ -133,7 +120,7 @@ def _window_class():
             self.summon_signal.connect(self.summon, Qt.ConnectionType.QueuedConnection)
             self.timer = QTimer(self)
             self.timer.timeout.connect(self.tick)
-            self.timer.start(TICK_MS)
+            self.timer.start(MOVING_MS)
             self.full_timer = QTimer(self)
             self.full_timer.timeout.connect(self._slow_checks)
             self.full_timer.start(CHECK_MS)
@@ -141,25 +128,31 @@ def _window_class():
         # --- pictures and place -------------------------------------------------
 
         def load(self, sprites: Sprites) -> None:
-            """Use these pictures at this size: the picture is SIZES[size] pixels wide."""
+            """Use these pictures at this size: Perch is SIZES[size] pixels wide."""
             self.sprites = sprites
-            set_name = "top" if "top" in sprites.sizes else "peek"
-            w, h = sprites.sizes[set_name]
-            self.scale = SIZES[self.size_name] / w
             screen = self.screen() or QGuiApplication.primaryScreen()
             dpr = screen.devicePixelRatio() if screen is not None else 1.0
+            self.notch = sprites.notch if sprites.notch and (sprites.folder / sprites.notch["pocket"]).is_file() \
+                else None
+            if self.notch:
+                w, h = self.notch["size"]
+            else:
+                w, h = sprites.sizes["peek"]
+            self.scale = SIZES[self.size_name] / w
             self.frames = Frames(sprites, self.scale, dpr)
             forget_pixmaps(lambda key: abs(key[1] - self.scale) < 1e-6)
             self.setFixedSize(round(w * self.scale), round(h * self.scale))
             self.frame_name = ""
+            self.drawn = None
             self.perch()
+            self.eyes.jump()
             self.tick()
 
         def notch_screen(self):
             return QGuiApplication.primaryScreen()
 
         def perch(self) -> None:
-            """At the top centre of the screen, flush with its top edge (under the camera)."""
+            """At the top centre of the screen, its raised corners against the top edge (under the camera)."""
             screen = self.notch_screen()
             if screen is None:
                 return
@@ -170,55 +163,77 @@ def _window_class():
 
         def tick(self) -> None:
             now = self.clock()
-            look = self.look
-            look.mouth = self.meter.level() if look.state == "speaking" else 0.0
-            if look.state != "speaking" and now >= self.emotion_until:
-                look.emotion = None
-            if look.state == "idle" and look.emotion is None:
-                if look.action and now >= self.glance_until:
-                    look.action = None
-                    self.next_glance = now + self.rng.uniform(*LOOK_EVERY)
-                elif not look.action and now >= self.next_glance:
-                    look.action = self.rng.choice(GLANCES)
-                    self.glance_until = now + LOOK_FOR
+            if not self.notch:
+                return self._tick_pictures(now)
+            pose = self.eyes.step(now)
+            if pose != self.drawn:
+                self.drawn = pose
+                self.update()
+            if self.eyes.resting(now):
+                interval = REST_MS
+            elif self.eyes.still():
+                interval = UP_MS
             else:
-                look.action = None
-            name = notch_frame(look, now, self.frames.__contains__)
+                interval = MOVING_MS
+            timer = getattr(self, "timer", None)          # not yet made while __init__ loads the pictures
+            if timer is not None and timer.interval() != interval:
+                timer.setInterval(interval)
+
+        def _tick_pictures(self, now: float) -> None:
+            self.look.mouth = self.meter.level() if self.look.state == "speaking" else 0.0
+            name = pick_frame(self.look, now, self.frames.__contains__)
             if name != self.frame_name:
                 self.frame_name = name
                 self.update()
 
         def paintEvent(self, event):  # noqa: N802
-            pm = self.frames.get(self.frame_name) if self.frame_name else None
-            if pm is None:
-                return
             p = QPainter(self)
             p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-            p.drawPixmap(QRectF(0, 0, self.width(), self.height()), pm, QRectF(pm.rect()))
+            if not self.notch:
+                pm = self.frames.get(self.frame_name) if self.frame_name else None
+                if pm is not None:
+                    p.drawPixmap(QRectF(0, 0, self.width(), self.height()), pm, QRectF(pm.rect()))
+                p.end()
+                return
+            # Eyes, then the pocket over them (so sunk eyes hide inside it), all solid; then the whole at the
+            # companion's opacity, so nothing of the eyes shows through the pale pocket.
+            dpr = self.devicePixelRatioF()
+            img = QImage(round(self.width() * dpr), round(self.height() * dpr),
+                         QImage.Format.Format_ARGB32_Premultiplied)
+            img.setDevicePixelRatio(dpr)
+            img.fill(Qt.GlobalColor.transparent)
+            q = QPainter(img)
+            q.setRenderHint(QPainter.RenderHint.Antialiasing)
+            q.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+            pose = self.drawn or self.eyes.cur
+            if self.eyes.visible():
+                q.save()
+                q.scale(self.scale, self.scale)
+                q.translate(-self.notch["left"], -self.notch["top"])
+                draw_eyes(q, pose)
+                q.restore()
+            pocket = _pixmap(self.sprites.folder / self.notch["pocket"], self.scale, dpr)
+            q.drawPixmap(QPointF(0, 0), pocket)
+            if pose.blush > 0.01:
+                q.scale(self.scale, self.scale)
+                q.translate(-self.notch["left"], -self.notch["top"])
+                draw_blush(q, pose.blush)
+            q.end()
+            p.setOpacity(self.sprites.opacity)
+            p.drawImage(QRectF(0, 0, self.width(), self.height()), img)
             p.end()
 
         # --- the voice loop -----------------------------------------------------
 
         def _apply(self, state: str, text: str) -> None:
-            now = self.clock()
-            if state == "speaking":
-                feeling = emotion_from_text(text)
-                self.look.emotion = "happy" if feeling == "greeting" else feeling
-            elif state == "idle" and self.look.state == "speaking" and self.look.emotion:
-                self.emotion_until = now + EMOTION_HOLD
-            elif state in ("listening", "thinking"):
-                self.look.emotion = None
-                self.emotion_until = 0.0
+            self.eyes.set_state(state, text)
+            self.look.state, self.look.since = state, self.clock()
             if state != "idle" and not self.hidden_for_fullscreen and not self.isVisible():
                 self.show()                       # "Hey Perch" while it was hidden: it comes back
-            self.look.state = state
-            self.look.since = now
             self.tick()
 
         def _on_said(self, text: str) -> None:
-            feeling = emotion_from_text(text or "")
-            if feeling and self.look.state == "speaking":
-                self.look.emotion = "happy" if feeling == "greeting" else feeling
+            self.eyes.said(text)
 
         def _on_mic(self, muted: bool) -> None:
             self.muted = bool(muted)
@@ -228,6 +243,20 @@ def _window_class():
                 self.convo = bool(on)
 
         # --- mouse ----------------------------------------------------------------
+
+        def _hover_x(self, x: float) -> float:
+            return (x - self.width() / 2) / max(1.0, self.width() / 2)
+
+        def enterEvent(self, event):  # noqa: N802
+            self.eyes.hover(True, self._hover_x(self.mapFromGlobal(QCursor.pos()).x()))
+            self.tick()
+
+        def mouseMoveEvent(self, event):  # noqa: N802
+            self.eyes.hover(True, self._hover_x(event.position().x()))
+
+        def leaveEvent(self, event):  # noqa: N802
+            self.eyes.hover(False)
+            self.tick()
 
         def mouseReleaseEvent(self, event):  # noqa: N802
             if event.button() == Qt.MouseButton.LeftButton:
@@ -572,4 +601,4 @@ def companion_overlay(settings) -> CompanionOverlay:
                             companion=companion, state_file=state_file, voice=settings.voice)
 
 
-__all__ = ["CompanionOverlay", "companion_overlay", "fullscreen_app_in_front", "notch_frame"]
+__all__ = ["CompanionOverlay", "companion_overlay", "fullscreen_app_in_front"]
