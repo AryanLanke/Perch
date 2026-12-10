@@ -181,3 +181,43 @@ def test_the_next_recording_expires_the_previous_watch(world):
     assert watch is not None and not watch.done
     app._record(False)
     assert app._resume_watch is None and watch.done
+
+def test_streamed_playback_cannot_trigger_a_take_back(world):
+    import threading
+
+    from red.speech import SpeechStream
+
+    playback_started = threading.Event()
+    mic_reading = threading.Event()
+    mic = FakeMic(tone(1.0), block=16000)
+    read = mic.read
+
+    def echo_read(timeout):
+        mic_reading.set()
+        assert playback_started.wait(2)
+        return read(timeout)
+
+    mic.read = echo_read
+    app, speaker, *_ = watch_app(world, mic=mic)
+    speaker.speaking = False  # the stream calls the player without entering Speaker.say()
+    played = []
+
+    class Player:
+        def play(self, audio, rate):
+            played.append(audio.size)
+            playback_started.set()
+            assert app._resume_watch.wait(2)
+
+        def wait(self):
+            pass
+
+    speaker.player = Player()
+    speaker.synthesize = lambda text: (tone(1.0), 16000)
+    app._stream = SpeechStream(speaker)
+    app._start_resume_watch(tone(1.0))
+    assert mic_reading.wait(2)
+    app._stream.say("This is the original reply.")
+    app._stream.finish(timeout=3)
+    assert played == [16000]
+    assert app._resume_watch.done
+    assert not app._cut_off() and not speaker.stopped

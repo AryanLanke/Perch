@@ -421,7 +421,6 @@ def _needed_quiet(result: object, quick_silence: float) -> float | None:
 
 # --- The take-back watch (A2g) -------------------------------------------------
 
-ECHO_SPEECH_FACTOR = 6.0        # while Perch speaks, only clearly louder sound counts as you resuming
 
 
 class ResumeWatch:
@@ -432,8 +431,10 @@ class ResumeWatch:
     for `hold` seconds: speech resuming within `take_back` seconds calls `on_resume` (the
     caller cancels the half reply), records the continuation to its own pause, and `joined()`
     gives both parts as one utterance. Time is counted in samples read, so a fake mic in
-    tests runs at any speed. `speaking()` (True while Perch's voice is out) raises the speech
-    threshold so Perch's own echo is not mistaken for you.
+    tests runs at any speed. Once `speaking()` is True (Perch's voice is out) the watch ends:
+    the take-back is only for the moment Perch is thinking. A louder threshold wasn't enough,
+    because the mic heard Perch's first words ("How about...") as you carrying on, cut the
+    reply and answered again (2026-12-11).
     """
 
     def __init__(self, first: np.ndarray, *, mic: AudioSource | None = None,
@@ -479,6 +480,9 @@ class ResumeWatch:
     def _stopped(self) -> bool:
         return self._halt.is_set() or (self._zip is not None and self._zip.is_set())
 
+    def _reply_started(self) -> bool:
+        return self._speaking is not None and self._speaking()
+
     def joined(self) -> np.ndarray | None:
         """Both parts as one utterance, or None when you didn't carry on talking."""
         if not self.resumed or self.continuation is None:
@@ -492,12 +496,15 @@ class ResumeWatch:
                 hold_samples = int(self.hold * SAMPLE_RATE)
                 take_back_samples = int(self.take_back * SAMPLE_RATE)
                 while ep.total < hold_samples and not self._stopped():
-                    ep.speech_factor = (ECHO_SPEECH_FACTOR if self._speaking is not None
-                                        and self._speaking() else SPEECH_FACTOR)
+                    if self._reply_started():
+                        return
                     try:
-                        ended = ep.feed(self._mic.read(timeout=0.2))
+                        frame = self._mic.read(timeout=0.2)
                     except AudioError:
                         return                      # the mic went away: nothing to watch
+                    ended = ep.feed(frame)
+                    if self._stopped() or self._reply_started():
+                        return                      # playback may have started during the read
                     if not ep.started:
                         continue
                     if ep.start > take_back_samples:
@@ -506,7 +513,6 @@ class ResumeWatch:
                     log.info("Cut-off: you carried on talking — joining both parts")
                     if self._on_resume is not None:
                         self._on_resume()
-                    ep.speech_factor = SPEECH_FACTOR    # the half reply is cancelled: normal hearing again
                     limit = ep.start + int(self.max_seconds * SAMPLE_RATE)
                     while not ended and ep.total < limit and not self._stopped():
                         try:

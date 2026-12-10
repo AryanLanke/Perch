@@ -535,8 +535,8 @@ mid-sentence pause you talk through (`on_pause`) and `red/pauses.py` learns your
 (last 10 in `cache/pauses.json`, median + 0.5 s clamped to 2-3 s). An unfinished transcript waits
 `RED_UNFINISHED_WAIT` (or the learned wait) instead of the plain silence spell, keeping the speculative
 transcript. `ResumeWatch` (`red/audio.py`) holds the mic open for `RED_CUT_LOG_SECONDS` after a cut:
-speech resuming within `RED_TAKE_BACK_SECONDS` cancels the half reply and joins both parts
-(`joined()`), with a stricter speech threshold while Red speaks so its own echo is not a take-back.
+speech resuming within `RED_TAKE_BACK_SECONDS` can cancel the pending reply and join both parts
+(`joined()`). The watch ends at the start of playback, including streamed replies, so speaker echo cannot restart the answer.
 `VoiceApp._exchange` starts the watch after each recording (`Voice.mic_factory` supplies the mic;
 the tests' fakes leave it None) and checks it at three checkpoints: after routing (nothing said or
 remembered yet), after the one call (the half answer may be streaming), and after the reply. A cut

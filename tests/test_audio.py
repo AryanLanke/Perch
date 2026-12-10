@@ -215,13 +215,33 @@ def test_a_new_thought_after_the_take_back_window_is_left_alone():
     assert not watch.resumed and watch.joined() is None
 
 
-def test_reds_own_voice_is_not_a_take_back():
-    # While Milo speaks, a sound at Milo's own level must not count; the same sound in
-    # silence (Milo quiet) does.
-    mic = FakeMic(noise(0.3), tone(0.8, amp=0.015), noise(2.0))
-    watch = ResumeWatch(tone(1.0), mic=mic, speaking=lambda: True, hold=1.5).start()
+def test_playback_starting_during_a_mic_read_is_not_a_take_back():
+    mic = FakeMic(tone(1.0), block=16000)
+    read = mic.read
+    speaking = False
+
+    def read_after_playback_starts(timeout):
+        nonlocal speaking
+        speaking = True
+        return read(timeout)
+
+    mic.read = read_after_playback_starts
+    resumed = []
+    watch = ResumeWatch(tone(1.0), mic=mic, speaking=lambda: speaking,
+                        on_resume=lambda: resumed.append(True)).start()
     assert watch.wait(timeout=5.0)
-    assert not watch.resumed
+    assert mic.reads == 1
+    assert not resumed and not watch.resumed and watch.joined() is None
+
+
+def test_perchs_own_voice_is_not_a_take_back():
+    # Once Perch speaks, nothing the mic hears counts, however loud (its first words came back
+    # through the mic as "you carried on"); the same sound while Perch is quiet does.
+    for amp in (0.015, 0.3):
+        mic = FakeMic(noise(0.3), tone(0.8, amp=amp), noise(2.0))
+        watch = ResumeWatch(tone(1.0), mic=mic, speaking=lambda: True, hold=1.5).start()
+        assert watch.wait(timeout=5.0)
+        assert not watch.resumed
     mic = FakeMic(noise(0.3), tone(0.8, amp=0.015), noise(2.0))
     watch = ResumeWatch(tone(1.0), mic=mic, hold=1.5).start()
     assert watch.wait(timeout=5.0)

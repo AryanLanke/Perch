@@ -213,10 +213,17 @@ class EarsMixin:
                 audio, mic=mic_factory(), take_back=s.take_back_seconds, hold=s.cut_log_seconds,
                 silence_seconds=s.end_silence_seconds, max_seconds=s.max_command_seconds,
                 on_resume=self._take_back,
-                speaking=lambda: bool(getattr(self.voice.speaker, "speaking", False)),
+                speaking=self._reply_started,
                 stop_event=self.conversation.stop).start()
         except Exception:  # noqa: BLE001 - the turn answers without the watch
             log.exception("Couldn't start the take-back watch")
+
+    def _reply_started(self) -> bool:
+        stream = self._stream
+        return (
+            (stream is not None and stream.first_word_at is not None)
+            or bool(getattr(self.voice.speaker, "speaking", False))
+        )
 
     def _take_back(self) -> None:
         """You carried on talking: stop the half reply. Called on the watch's thread, like interrupt()."""
