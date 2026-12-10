@@ -31,6 +31,8 @@ log = logging.getLogger(__name__)
 # The companions that have a look today. The voice is used for the pickup clips; "red" speaks with
 # RED_VOICE, the others with their own (docs/architecture.md section 4).
 COMPANIONS = {
+    "perch": {"name": "Perch", "voice": None, "accent": "#9aa4b2"},
+    # On the shelf (shelf/companions) for now; their pictures come back with them.
     "red": {"name": "Milo", "voice": None, "accent": "#e5484d"},
     "remy": {"name": "Remy", "voice": "af_bella", "accent": "#2f8fa6"},
     "asha": {"name": "Asha", "voice": "af_kore", "accent": "#e0629f"},
@@ -81,17 +83,30 @@ class Sprites:
         return name in self.frames
 
 
-def companion_folder(models_dir: Path, companion: str) -> Path:
-    return Path(models_dir) / "companion" / companion
+def shipped_look(companion: str, shipped: Path | None = None) -> Path:
+    """The pictures a companion pack ships with (companions\\<id>\\look\\, e.g. Perch's)."""
+    from red.companions import SHIPPED_DIR
+    return Path(shipped or SHIPPED_DIR) / companion / "look"
+
+
+def companion_folder(models_dir: Path, companion: str, shipped: Path | None = None) -> Path:
+    """Where a companion's pictures are: rendered on this PC (RED_HOME\\models\\companion\\<id>, the VRM
+    companions), else the ones its pack ships with."""
+    installed = Path(models_dir) / "companion" / companion
+    if (installed / "frames.json").is_file():
+        return installed
+    look = shipped_look(companion, shipped)
+    return look if (look / "frames.json").is_file() else installed
 
 
 def load_sprites(folder: Path) -> Sprites:
     """Read frames.json from a finished sprite folder. Raises FileNotFoundError if it isn't there."""
     folder = Path(folder)
     meta = json.loads((folder / "frames.json").read_text(encoding="utf-8"))
-    known = COMPANIONS.get(folder.name, {})
+    cid = folder.parent.name if folder.name == "look" else folder.name
+    known = COMPANIONS.get(cid, {})
     sprites = Sprites(folder, float(meta["pxPerMetre"]), {},
-                      name=meta.get("name") or known.get("name") or folder.name.title(),
+                      name=meta.get("name") or known.get("name") or cid.title(),
                       voice=meta.get("voice") or known.get("voice"),
                       accent=meta.get("accent") or known.get("accent") or DEFAULT_ACCENT)
     for set_name, block in meta["sets"].items():
@@ -123,12 +138,19 @@ def uncut(sprites: Sprites, name: str) -> str:
     return name
 
 
-def available_companions(models_dir: Path) -> dict[str, str]:
-    """id -> name for every companion whose pictures are installed (scripts/avatar_render/add.py)."""
+def available_companions(models_dir: Path, shipped: Path | None = None) -> dict[str, str]:
+    """id -> name for every companion with pictures: rendered on this PC (scripts/avatar_render/add.py),
+    or shipped in its pack (Perch)."""
+    from red.companions import SHIPPED_DIR
     found = {}
     root = Path(models_dir) / "companion"
-    for meta_path in sorted(root.glob("*/frames.json")) if root.is_dir() else []:
-        cid = meta_path.parent.name
+    packs = Path(shipped or SHIPPED_DIR)
+    metas = sorted(root.glob("*/frames.json")) if root.is_dir() else []
+    metas += sorted(packs.glob("*/look/frames.json")) if packs.is_dir() else []
+    for meta_path in metas:
+        cid = meta_path.parent.name if meta_path.parent.name != "look" else meta_path.parent.parent.name
+        if cid in found:
+            continue
         try:
             name = json.loads(meta_path.read_text(encoding="utf-8")).get("name")
         except (OSError, ValueError):

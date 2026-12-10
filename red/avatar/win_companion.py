@@ -42,7 +42,7 @@ class CompanionMixin:
     # --- coming out and handing over (plan 1b, B4) ------------------------------
 
     def come_out(self) -> None:
-        """Hidden, and called ("Hey Milo", the hotkey, Milo talking): it slides out from its edge
+        """Hidden, and called ("Hey Perch", the hotkey, Perch talking): it slides out from its edge
         and waves, on screen in SLIDE_IN_SECONDS."""
         now = self.clock()
         if self.hidden_for_fullscreen:

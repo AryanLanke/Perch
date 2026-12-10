@@ -1,0 +1,581 @@
+{
+ "model": "perch-icon",
+ "name": "Perch",
+ "voice": null,
+ "accent": "#9aa4b2",
+ "pxPerMetre": 950,
+ "opacity": 0.6,
+ "sets": {
+  "peek": {
+   "size": [
+    633,
+    443
+   ],
+   "frames": [
+    {
+     "name": "peek_idle",
+     "state": "idle",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       80
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_idle_blink",
+     "state": "idle_blink",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       80
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_look_left",
+     "state": "look_left",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       80
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_look_right",
+     "state": "look_right",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       80
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_look_up",
+     "state": "look_up",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       74
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_listen",
+     "state": "listen",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       66
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_listen_blink",
+     "state": "listen_blink",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       66
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_think",
+     "state": "think",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       76
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_think_blink",
+     "state": "think_blink",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       76
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_talk_1",
+     "state": "talk_1",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       73
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_talk_2",
+     "state": "talk_2",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       65
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_talk_3",
+     "state": "talk_3",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       59
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_happy",
+     "state": "happy",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       74
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_happy_talk_1",
+     "state": "happy_talk_1",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       67
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_happy_talk_2",
+     "state": "happy_talk_2",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       61
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_laugh",
+     "state": "laugh",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       60
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_laugh_2",
+     "state": "laugh_2",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       71
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_sad",
+     "state": "sad",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       86
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_sad_talk",
+     "state": "sad_talk",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       77
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_angry",
+     "state": "angry",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       80
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_angry_talk",
+     "state": "angry_talk",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       72
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_surprised",
+     "state": "surprised",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       54
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_shy",
+     "state": "shy",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       94
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_sleep",
+     "state": "sleep",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       98
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_sleepy",
+     "state": "sleepy",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       88
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_notice",
+     "state": "notice",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       58
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_wave_1",
+     "state": "wave_1",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       70
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_wave_2",
+     "state": "wave_2",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       58
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_wave_3",
+     "state": "wave_3",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       66
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_yawn",
+     "state": "yawn",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       72
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_stretch",
+     "state": "stretch",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       50
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "peek_bored",
+     "state": "bored",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       80
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    }
+   ]
+  },
+  "body": {
+   "size": [
+    633,
+    443
+   ],
+   "frames": [
+    {
+     "name": "body_drag_1",
+     "state": "drag_1",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       70
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "body_drag_2",
+     "state": "drag_2",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       68
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "body_drag_3",
+     "state": "drag_3",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       70
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "body_drag_fun",
+     "state": "drag_fun",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       64
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    },
+    {
+     "name": "body_drop",
+     "state": "drop",
+     "emotion": null,
+     "marks": {
+      "head": [
+       316,
+       86
+      ],
+      "neck": [
+       316,
+       177
+      ]
+     }
+    }
+   ]
+  }
+ }
+}

@@ -13,7 +13,7 @@ log = logging.getLogger(__name__)
 class TalkMixin:
     """What the companion shows of the conversation: state, bubbles, the mic."""
 
-    # --- states from Milo ---------------------------------------------------
+    # --- states from Perch ---------------------------------------------------
 
     def _apply(self, state: str, text: str) -> None:
         now = self.clock()
@@ -22,7 +22,7 @@ class TalkMixin:
             self.last_activity = now
             self.cancel_idle()
             if self.out_of_sight():
-                self.come_out()                      # hidden or tucked ("Hey Milo"): it slides out and waves
+                self.come_out()                      # hidden or tucked ("Hey Perch"): it slides out and waves
         if previous == "sleeping" and state != "idle":
             self.until["notice"] = now + NOTICE_SECONDS
         if state == "listening" and previous in ("idle", "sleeping"):
@@ -82,8 +82,8 @@ class TalkMixin:
         self.said_this_turn = False
         self.pending_text = ""
 
-    # --- the user's words, Milo's words, the microphone ----------------------
-    # Handlers of red.events run on Milo's voice thread: the overlay turns them into these queued
+    # --- the user's words, Perch's words, the microphone ----------------------
+    # Handlers of red.events run on Perch's voice thread: the overlay turns them into these queued
     # signals, so the slots below run on the Qt thread.
 
     def _on_heard(self, text: str) -> None:
@@ -104,7 +104,7 @@ class TalkMixin:
         self.tick()
 
     def _on_said(self, text: str) -> None:
-        """One piece of Milo's reply, right after its audio started: reveal it now."""
+        """One piece of Perch's reply, right after its audio started: reveal it now."""
         now = self.clock()
         text = " ".join((text or "").split())
         if not text:

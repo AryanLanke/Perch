@@ -5,7 +5,7 @@
 - Hover: it brightens up (or wakes up if it was asleep). Click: the chat window opens. Right-click: a menu.
 - Press and drag: you pick it up. The whole body shows, dangling and swinging under the cursor, and it
   says "whoa!". Let go and it drops back to the edge where you let go.
-- While Milo talks, the mouth follows the voice (MouthMeter) and a speech bubble types the reply out.
+- While Perch talks, the mouth follows the voice (MouthMeter) and a speech bubble types the reply out.
 - Marks over the head (zzz, !, ?, a tear, an anger mark, a note) make the feeling readable when small.
 - Asleep after 5 minutes of nothing; hidden while a full-screen app or game is in front.
 
@@ -61,7 +61,7 @@ def _window_class():
 
     class CompanionWindow(PlaceMixin, TalkMixin, LifeMixin, DragMixin, MenuMixin, CompanionMixin, PaintMixin, QWidget):
         state_changed = Signal(str, str)
-        heard_signal = Signal(str)            # events "heard", "said" and "mic" arrive on Milo's voice
+        heard_signal = Signal(str)            # events "heard", "said" and "mic" arrive on Perch's voice
         said_signal = Signal(str)             # thread: these queued signals hand them to Qt
         mic_signal = Signal(bool)
         conv_signal = Signal(str, bool)       # events conversation / zipped / paused / not_for_me (kind, on)
@@ -80,7 +80,7 @@ def _window_class():
             self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
             self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
             self.setMouseTracking(True)
-            self.setWindowTitle("Milo companion")
+            self.setWindowTitle("Perch companion")
             self.clock = clock
             self.meter = meter or MouthMeter()
             self.models_dir = models_dir
@@ -96,7 +96,7 @@ def _window_class():
             self.bubble_text = ""
             self.bubble_started = 0.0
             self.bubble_until = 0.0
-            self.pieces: list[tuple[str, float]] = []   # what Milo has said this reply, with when each began
+            self.pieces: list[tuple[str, float]] = []   # what Perch has said this reply, with when each began
             self.pending_text = ""                       # the reply text of a "speaking" state, not yet voiced
             self.said_this_turn = False
             self.fresh = True                            # the next `said` starts a new reply
@@ -109,8 +109,8 @@ def _window_class():
             self.muted = False                           # microphone off: a crossed mic on the companion
             self.on_mic: Callable[[bool], None] | None = None     # the host mutes the listener
             # Conversation mode (the mic button, like Windows Copilot): red/conversation.py
-            self.convo = False                           # every sentence is for Milo: a glowing ring
-            self.zipped = False                          # the mouth is zipped: deaf until clicked or Hey Milo
+            self.convo = False                           # every sentence is for Perch: a glowing ring
+            self.zipped = False                          # the mouth is zipped: deaf until clicked or Hey Perch
             self.paused = False                          # another app has the microphone
             self.not_for_me_until = 0.0                  # not for me? in grey on the bubble
             self.not_for_me_at = (QRectF(), QPointF())   # where it was last painted, and the head (tests)
@@ -179,7 +179,7 @@ def _window_class():
         def _react(self, kind: str, every: float = 0.0, quiet: bool | None = None) -> bool:
             """A sound of the companion's own pack (companion.toml `sounds`, red/sounds.py) for `kind`
             (pickup, drop, hover, poke, dizzy...). False when there is none, so the caller can fall
-            back. At most one reaction a second (`sounds.MIN_GAP`), never over Milo's voice, and none
+            back. At most one reaction a second (`sounds.MIN_GAP`), never over Perch's voice, and none
             in quiet mode (`quiet` overrides the window's own flag)."""
             try:
                 from .. import companions, sounds
@@ -192,7 +192,7 @@ def _window_class():
                 if now - last.get("*", -1e9) < sounds.MIN_GAP:
                     return True                                   # one reaction a second at most
                 if self.meter.level() != 0.0 or sounds.red_speaking():
-                    return True                                   # never over Milo's own voice
+                    return True                                   # never over Perch's own voice
                 home = Path(self.state_file).parent.parent if self.state_file else None
                 path = sounds.pick(companions.load(self.companion, home=home).sounds, kind, home=home,
                                    avoid=self.__dict__.get("_react_last"))
@@ -209,7 +209,7 @@ def _window_class():
         def react(self, kind: str, *, quiet: bool | None = None) -> bool:
             """The one call the motion code makes for a funny reaction: "poke", "drag_fast", "dizzy",
             "pout", "sneeze", "hiccup", "climb", "zip" (or any kind in `sounds.KINDS`). True when a
-            sound played or was held back on purpose (too soon, quiet, Milo is talking); False when
+            sound played or was held back on purpose (too soon, quiet, Perch is talking); False when
             this companion's pack has no sound of that kind. Never raises."""
             from .. import sounds
             if kind not in sounds.KINDS:
@@ -220,7 +220,7 @@ def _window_class():
             if kind and self._react(kind):
                 return
             existing = [p for p in clips if p.exists()]
-            if existing and self.meter.level() == 0.0:          # never over Milo's own voice
+            if existing and self.meter.level() == 0.0:          # never over Perch's own voice
                 play_clip(random.choice(existing))
 
         # --- Qt events --------------------------------------------------------
@@ -274,7 +274,7 @@ def _window_class():
 
 
 class CompanionOverlay(Overlay):
-    """The companion as Milo's overlay: `set_state()` from any thread, like GlowOverlay."""
+    """The companion as Perch's overlay: `set_state()` from any thread, like GlowOverlay."""
 
     def __init__(self, sprites: Sprites, *, size: str = "medium", models_dir: Path | None = None,
                  companion: str = "red", state_file: Path | None = None, voice: str | None = None,
@@ -286,7 +286,7 @@ class CompanionOverlay(Overlay):
         self.window.set_clips(self.window._clips_for(companion, voice))
         self.window.show()
         self._closed = False
-        # red.events handlers run on Milo's voice thread: each one only emits a queued Qt signal.
+        # red.events handlers run on Perch's voice thread: each one only emits a queued Qt signal.
         self._unsubscribe = [events.on("heard", self._heard), events.on("said", self._said),
                              events.on("mic", self._mic),
                              events.on("conversation", lambda on=False, **_: self._conv("conversation", on)),
@@ -360,7 +360,7 @@ class CompanionOverlay(Overlay):
             pass
 
     def attach_speaker(self, speaker) -> None:
-        """Let the mouth follow Milo's voice, and make the "whoa!" clips in this voice if missing."""
+        """Let the mouth follow Perch's voice, and make the "whoa!" clips in this voice if missing."""
         meter_speaker(speaker, self.meter)
         synthesize = kokoro_synthesizer(speaker)
         voice = self.voice or getattr(speaker, "voice_name", None)
@@ -401,7 +401,7 @@ class CompanionOverlay(Overlay):
 
 
 def companion_overlay(settings) -> CompanionOverlay:
-    """Milo's companion from its settings. Raises if the companion's pictures aren't there."""
+    """Perch's companion from its settings. Raises if the companion's pictures aren't there."""
     models_dir = settings.models_dir
     state_file = settings.home / "cache" / "companion.json"
     companion = settings.companion
@@ -416,7 +416,8 @@ def companion_overlay(settings) -> CompanionOverlay:
         pass
     installed = available_companions(models_dir)
     if companion not in installed:
-        companion = "red" if "red" in installed else next(iter(installed), "red")
+        from red.companions import DEFAULT_ID
+        companion = DEFAULT_ID if DEFAULT_ID in installed else next(iter(installed), DEFAULT_ID)
     sprites = load_sprites(companion_folder(models_dir, companion))
     return CompanionOverlay(sprites, size=size, models_dir=models_dir,
                             companion=companion, state_file=state_file, voice=settings.voice)

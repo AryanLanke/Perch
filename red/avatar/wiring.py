@@ -26,13 +26,13 @@ def talk_function(get_listener: Callable[[], object]) -> Callable[[], None]:
         listener = get_listener()
         fire = getattr(listener, "trigger", None) or getattr(listener, "_fire", None)
         if fire is None:
-            raise RuntimeError("Milo isn't listening yet")
+            raise RuntimeError("Perch isn't listening yet")
         fire("menu")
     return talk
 
 
 def music_function(app, make_music=None, active=None) -> Callable[[], str | None]:
-    """Pick a song the way the idle life does and play it after Milo says what it is. Returns a line only
+    """Pick a song the way the idle life does and play it after Perch says what it is. Returns a line only
     if there is nothing to play; the song itself starts on its own thread."""
     def music() -> str | None:
         nonlocal make_music, active
@@ -86,8 +86,8 @@ def front_window(title: str, desktop=None, *, wait: float = 8.0, clock=time.mono
                  sleep=time.sleep) -> bool:
     """Bring the window called `title` to the front once it has appeared (or was open already).
 
-    A process that Milo starts in the background can't take the foreground by itself, so the Settings window
-    opened behind the others. Milo's own fronting (red/windows.py) gets past that. True when it was fronted.
+    A process that Perch starts in the background can't take the foreground by itself, so the Settings window
+    opened behind the others. Perch's own fronting (red/windows.py) gets past that. True when it was fronted.
     """
     if desktop is None:
         from .. import windows                      # Windows only; the import is local so tests need none
@@ -104,7 +104,7 @@ def front_window(title: str, desktop=None, *, wait: float = 8.0, clock=time.mono
 
 def settings_function(home=None, *, popen=subprocess.Popen, front: Callable[[], None] | None = None,
                       ) -> Callable[[], None]:
-    """Settings… from the menu: the Perch app in its own process, with the same RED_HOME as this Milo.
+    """Settings… from the menu: the Perch app in its own process, with the same RED_HOME as this Perch.
 
     The app's output goes to logs\\settings-window.log and an exit with an error is logged to red.log, so a
     settings window that doesn't open leaves a trace. The window is brought to the front when it appears.
@@ -123,7 +123,7 @@ def settings_function(home=None, *, popen=subprocess.Popen, front: Callable[[], 
             proc = popen(cmd, close_fds=True, cwd=str(package_root), stdin=subprocess.DEVNULL,
                          stdout=out, stderr=subprocess.STDOUT if out is not None else None)
         except OSError:
-            log.exception("Couldn't open the Milo settings window")
+            log.exception("Couldn't open the Perch settings window")
             return
         finally:
             if out is not None:
@@ -137,7 +137,7 @@ def settings_function(home=None, *, popen=subprocess.Popen, front: Callable[[], 
 def _watch_settings(proc, home) -> None:
     code = proc.wait()
     if code:
-        log.warning("The Milo settings window exited with code %s (see %s)", code,
+        log.warning("The Perch settings window exited with code %s (see %s)", code,
                     Path(home) / "logs" / "settings-window.log" if home is not None else "its log")
 
 
@@ -175,8 +175,8 @@ def sync_mic_badge(overlay, get_listener, sleep=None, tries: int = 240) -> bool:
 
 
 def sync_zipped(overlay, app) -> bool:
-    """Milo may have been zipped by the last run (mic.json "zipped", read by Conversation): show the zip on
-    the mic button from the start, not an open mic Milo then ignores. True if it was zipped."""
+    """Perch may have been zipped by the last run (mic.json "zipped", read by Conversation): show the zip on
+    the mic button from the start, not an open mic Perch then ignores. True if it was zipped."""
     conversation = getattr(app, "conversation", None)
     if not getattr(conversation, "zipped", False):
         return False

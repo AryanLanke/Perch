@@ -27,7 +27,7 @@ from .actions import describe_delay, split_reminder
 
 INK = ui_theme.INK
 SOFT = ui_theme.MUTED
-ACCENT = ui_theme.ACCENT         # Milo's colour; a companion's own comes in through `accent=`
+ACCENT = ui_theme.ACCENT         # Perch's colour; a companion's own comes in through `accent=`
 RADIUS = 18
 TAIL = 11                        # how far the card's tail reaches toward the companion
 
@@ -444,7 +444,7 @@ def _menu_card():
         COLUMNS = 3
 
         def __init__(self, model, accent=None, titles=()):
-            super().__init__("Milo", None, accent)
+            super().__init__("Perch", None, accent)
             self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint
                                 | Qt.WindowType.Popup)               # a click outside closes it
             self.setFixedWidth(self.WIDTH + 24)

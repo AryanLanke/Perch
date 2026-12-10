@@ -37,7 +37,7 @@ class MenuMixin:
         self.show_menu()
         return True
 
-    MENU_GROUPS = ("Talk", "Do", "Place", "State", "Milo")
+    MENU_GROUPS = ("Talk", "Do", "Place", "State", "Perch")
 
     def live_dialogs(self) -> list:
         """The cards still on screen. A card closes itself on a click outside (a Popup) or on Escape,
@@ -91,9 +91,10 @@ class MenuMixin:
             action.setCheckable(True)
             action.setChecked(side == self.side)
             action.setEnabled(SIDES[side] in self.set_size)
-        if self.models_dir is not None:
+        others = available_companions(self.models_dir) if self.models_dir is not None else {}
+        if len(others) > 1:                      # Perch alone (the others are on the shelf): no switch menu
             switch = menu.addMenu("Switch companion")
-            for cid, name in available_companions(self.models_dir).items():
+            for cid, name in others.items():
                 action = switch.addAction(name, functools.partial(self.choose_companion, cid))
                 action.setCheckable(True)
                 action.setChecked(cid == self.companion)

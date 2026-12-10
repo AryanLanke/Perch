@@ -6,13 +6,13 @@ from __future__ import annotations
 
 BUBBLE_SPACE = 190         # logical pixels above the head kept for the bubbles and the marks
 BUBBLE_WIDTH = 270
-BUBBLE_TEXT = 200          # characters shown in Milo's bubble
+BUBBLE_TEXT = 200          # characters shown in Perch's bubble
 HEARD_TEXT = 120           # characters shown in the "you:" line
 TYPE_SPEED = 38            # characters per second (a reply with no `said` events)
 SAID_SPEED = 90            # characters per second for a piece that has just started to be spoken
 NEW_REPLY_GAP = 8.0        # a piece this long after the last one starts a new reply
-USER_INK = "#6b6f7a"       # grey: what Milo heard, against what Milo says
-BUBBLE_HOLD = 5.0          # seconds the bubble stays after Milo goes quiet
+USER_INK = "#6b6f7a"       # grey: what Perch heard, against what Perch says
+BUBBLE_HOLD = 5.0          # seconds the bubble stays after Perch goes quiet
 DRAG_START = 6             # pixels of movement before a press becomes a pickup
 GRAVITY = 3200.0           # pixels per second squared when dropped
 HOVER_SECONDS = 1.6
@@ -20,7 +20,7 @@ NOTICE_SECONDS = 0.9
 GREETING_SECONDS = 1.6
 SLIDE_IN_SECONDS = 0.35    # called while hidden: from behind the screen's edge to all the way out
 SLIDE_OUT_SECONDS = 0.25   # another companion named: this one slides off before the other slides in
-EMOTION_HOLD = 4.0         # an emotion lingers this long after Milo stops talking
+EMOTION_HOLD = 4.0         # an emotion lingers this long after Perch stops talking
 FAST, NORMAL, SLOW = 33, 100, 500      # timer intervals (ms): animating, awake, asleep
 SIDE_PAD = 24
 CORNER_SNAP = 180          # dropped this close to a side (or the top) of the screen: it goes there

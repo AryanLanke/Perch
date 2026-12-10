@@ -211,7 +211,7 @@ class PaintMixin:
             p.drawPath(path)
 
     def _paint_bubbles(self, p, head: QPointF, now: float) -> None:
-        """Milo's words nearest the head, and above them (below, hanging) what the user said."""
+        """Perch's words nearest the head, and above them (below, hanging) what the user said."""
         reach = 0.27 * SIZES[self.size_name]          # how far from the head the first bubble starts
         if self.bubble_text and now < self.bubble_until:
             shown = self.bubble_text[: max(0, self._typed(now))]
@@ -223,7 +223,7 @@ class PaintMixin:
             self._paint_heard(p, head, now, reach)
 
     def _paint_heard(self, p, head: QPointF, now: float, reach: float) -> None:
-        """"you: ..." in grey italic, in a small quiet bubble: what Milo heard, not what Milo says."""
+        """"you: ..." in grey italic, in a small quiet bubble: what Perch heard, not what Perch says."""
         font = QFont("Segoe UI", 9)
         font.setItalic(True)
         p.setFont(font)
@@ -252,7 +252,7 @@ class PaintMixin:
 
     def _paint_mic_badge(self, p, sprite: QRectF, unit: float) -> None:
         """The mic button, on the outer top corner of the picture. Click it to talk (conversation mode),
-        click again to zip Milo's mouth. Dark with a mic when idle, a pulsing red ring while listening,
+        click again to zip Perch's mouth. Dark with a mic when idle, a pulsing red ring while listening,
         a zip line when zipped, three dots while another app has the microphone, crossed when off."""
         r = max(10.0, 15 * unit)
         spot = self._badge_spot(r)
@@ -356,7 +356,7 @@ class PaintMixin:
 
     def _paint_not_for_me(self, p, head: QPointF, reach: float) -> QRectF:
         """'not for me?' in grey, a small tag in the bubbles' place (above the head, below it when
-        hanging, never over the face), for 3 s after a sentence Milo let go. Returns where it went."""
+        hanging, never over the face), for 3 s after a sentence Perch let go. Returns where it went."""
         font = QFont("Segoe UI", 9)
         font.setItalic(True)
         p.save()
@@ -377,7 +377,7 @@ class PaintMixin:
         return rect
 
     def _paint_bubble(self, p, head: QPointF, now: float, shown: str, reach: float) -> float:
-        """Milo's speech bubble, `reach` away from the head. Returns its height."""
+        """Perch's speech bubble, `reach` away from the head. Returns its height."""
         font = QFont("Segoe UI", 10)
         p.setFont(font)
         metrics = QFontMetricsF(font)
