@@ -18,16 +18,6 @@ from typing import Callable
 Reply = Callable[[datetime], str]
 
 
-def greeting(now: datetime) -> str:
-    if 5 <= now.hour < 12:
-        return "Good morning"
-    if 12 <= now.hour < 17:
-        return "Good afternoon"
-    if 17 <= now.hour < 21:
-        return "Good evening"
-    return "Good night"
-
-
 def hello(now: datetime) -> str:
     """A friend's hello for "hi" or "hey", by the time of day."""
     if 5 <= now.hour < 12:
@@ -170,36 +160,6 @@ def dismissal_reply(text: str) -> str | None:
     if rude and not asks_for_something and len(said.split()) <= 8:
         return RUDE_REPLY
     return None
-
-
-# "Can you ...?", "Could you ...?", "... will you do that?": asking whether Milo
-# can do something. Milo says it can and asks before doing it.
-_ABILITY = re.compile(
-    r"^(?:hey milo )?(?:can|could|would|will) you\b"
-    r"|^(?:are you able|would you be able|will you be able) to\b"
-    r"|^is it possible\b"
-    r"|^do you know how to\b"
-    r"|^(?:can|could|may) i ask you to\b"
-    r"|\b(?:can|could|will|would) you do (?:that|this|it)\b"
-    r"|\bis that something you can do\b"
-)
-
-# Yes, the relaxed way people say it. Only for things that aren't risky:
-# shutdown and friends still need a plain "yes".
-_CASUAL_YES = re.compile(
-    r"(?:yes|yeah|yep|yup|ya|sure|ok|okay|alright|all right|of course|absolutely|definitely|"
-    r"go ahead|do it|go for it|please|yes please|please do|sure thing|why not)"
-    r"(?: (?:yes|yeah|sure|ok|okay|please|go ahead|do it|go for it|thanks|thank you|milo))*"
-)
-
-
-def is_ability_question(text: str) -> bool:
-    """True for "can you turn off my laptop?", not for "turn off my laptop"."""
-    return _ABILITY.search(normalize(text)) is not None
-
-
-def is_casual_yes(text: str | None) -> bool:
-    return bool(text) and _CASUAL_YES.fullmatch(normalize(text)) is not None
 
 
 # Sounds and fillers that ask for nothing: "you know", "hmm", "okay so".

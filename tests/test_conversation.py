@@ -12,7 +12,7 @@ from red import screen as sc
 from red.chat import CHAT_SYSTEM, Chat
 from red.executor import Executor
 from red.router import Route
-from red.smalltalk import is_ability_question, is_casual_yes, yes_intent
+from red.smalltalk import yes_intent
 from red.tools.base import Tool, ToolRegistry
 from red.tools.screen import DescribeScreen
 from red.tools.system import Shutdown
@@ -101,29 +101,6 @@ def test_chat_replies_are_cleaned_for_speech():
 
 
 # --- "can you ...?" -------------------------------------------------------------
-
-@pytest.mark.parametrize("said", [
-    "Can you help me with turning off my laptop after 3 hours?",
-    "I'll tell you to turn off my laptop after 3 hours, will you do that?",
-    "Could you open YouTube?",
-    "Are you able to lock my PC?",
-    "Is it possible to set a timer?",
-])
-def test_ability_questions(said):
-    assert is_ability_question(said)
-
-
-@pytest.mark.parametrize("said", ["Turn off my laptop in 3 hours", "Open YouTube", "What can you do?",
-                                  "Set a timer for 5 minutes"])
-def test_commands_are_not_ability_questions(said):
-    assert not is_ability_question(said)
-
-
-@pytest.mark.parametrize("said, yes", [("Yeah, go ahead.", True), ("Sure.", True), ("Yes please", True),
-                                       ("Do it", True), ("No.", False), ("maybe", False), (None, False)])
-def test_casual_yes(said, yes):
-    assert is_casual_yes(said) is yes
-
 
 class Opener(Tool):
     name = "open_url"

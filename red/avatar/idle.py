@@ -13,9 +13,7 @@ import random
 from dataclasses import dataclass, field
 
 # The frames these use exist for every placement: peek_<name>, cornerR_<name>, top_<name>, topL_<name>...
-IDLE_FRAMES = ("look_left", "look_right", "look_up", "yawn", "stretch", "sleepy", "bored")
-
-# name -> [(frame, seconds)]. None is the plain idle frame. `then` says what follows the last step.
+# name ->[(frame, seconds)]. None is the plain idle frame. `then` says what follows the last step.
 SCRIPTS: dict[str, list[tuple[str | None, float]]] = {
     "look_around": [("look_left", 1.3), (None, 0.35), ("look_right", 1.6), (None, 0.3), ("look_up", 1.2)],
     "yawn": [("sleepy", 0.6), ("yawn", 2.2), (None, 0.4)],

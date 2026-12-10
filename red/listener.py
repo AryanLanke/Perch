@@ -59,7 +59,6 @@ HEY_RED = "hey_red"            # Milo's own wake phrase; see red/wakeword.py
 DEFAULT_WAKEWORD = HEY_RED
 DEFAULT_THRESHOLD = 0.5
 DEFAULT_HOTKEY = "<ctrl>+<alt>+r"
-DEFAULT_MIC_HOTKEY = "<ctrl>+<alt>+m"      # microphone off / on
 WAKE_BLOCK_SECONDS = 0.08      # openWakeWord works on 80 ms frames (1280 samples)
 
 def resolve_wakeword(wakeword: str) -> str:

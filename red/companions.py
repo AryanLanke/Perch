@@ -83,10 +83,6 @@ class Companion:
     def voice_id(self) -> str:
         return str(self.voice.get("id") or "af_heart")
 
-    @property
-    def text_only(self) -> bool:
-        return not self.avatar
-
     def likes_music(self) -> bool:
         return any("music" in like or "song" in like for like in self.likes)
 

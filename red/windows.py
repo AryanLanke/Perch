@@ -132,7 +132,6 @@ SW_RESTORE = 9
 GW_OWNER = 4
 DWMWA_CLOAKED = 14
 DWMWA_EXTENDED_FRAME_BOUNDS = 9
-DESKTOP_SWITCHDESKTOP = 0x0100
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 VK_MENU = 0x12
 VK_UNASSIGNED = 0x88       # a key nothing uses: stops the Alt tap from opening a menu
@@ -306,17 +305,6 @@ class Win32Desktop:
 
     def front(self, hwnd: int) -> bool:
         return front_window(_Win32Front(self), hwnd)
-
-    def screen_locked(self) -> bool:
-        """True while the lock screen is up: the input desktop can't be switched to from here."""
-        u = self.user32
-        desk = u.OpenInputDesktop(0, False, DESKTOP_SWITCHDESKTOP)
-        if not desk:
-            return True
-        try:
-            return not u.SwitchDesktop(desk)
-        finally:
-            u.CloseDesktop(desk)
 
 
 def foreground_app(desktop=None, mic_busy: Callable[[], bool] | None = None) -> ForegroundApp:

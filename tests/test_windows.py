@@ -182,7 +182,7 @@ def test_the_real_desktop_has_every_desktop_method():
     """The 2026-11-14 bug: front() sat under win32() after its return, so every
     open_app/open_url ended in "'Win32Desktop' object has no attribute 'front'"."""
     from red.windows import Desktop, Win32Desktop
-    for name in ("windows", "front", "foreground", "screen_locked"):
+    for name in ("windows", "front", "foreground"):
         assert callable(getattr(Win32Desktop, name, None)), name
     assert {n for n in vars(Desktop) if not n.startswith("_")} <= set(dir(Win32Desktop))
 

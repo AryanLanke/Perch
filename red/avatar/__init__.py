@@ -36,7 +36,6 @@ COMPANIONS = {
     "asha": {"name": "Asha", "voice": "af_kore", "accent": "#e0629f"},
 }
 DEFAULT_ACCENT = "#e5484d"       # a companion with no accent of its own (frames.json "accent") wears Perch's
-DEFAULT_COMPANION = "red"
 # Display pixels per metre, the same for every frame set: the head is as big on the edge as when carried.
 # 85% of the first sizes (240/300/380): the whole body, carried, was too big for a laptop screen (B3).
 SIZES = {"small": 204, "medium": 255, "large": 323}

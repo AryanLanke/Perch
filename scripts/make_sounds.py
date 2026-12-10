@@ -232,13 +232,6 @@ def zipper(seed: int = 7) -> np.ndarray:
     return out + hiss * np.hanning(n).astype(np.float32)
 
 
-def resample_to(audio: np.ndarray, src_rate: int) -> np.ndarray:
-    if src_rate == RATE:
-        return audio
-    n = int(audio.size * RATE / src_rate)
-    return np.interp(np.linspace(0, audio.size - 1, n), np.arange(audio.size), audio).astype(np.float32)
-
-
 def cut(src_path: Path, use: Use) -> np.ndarray:
     from sound_measure import decode
     audio = decode(src_path, RATE)

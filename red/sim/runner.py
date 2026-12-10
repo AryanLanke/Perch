@@ -64,7 +64,6 @@ def run_pair(sc: Scenario, companion: str, llm, *, judge: Judge | None = None, s
                   confirm=sc.confirm) as world:
         names = companion_names(world.home)
         history: list[tuple[str, str]] = []
-        persona_text = ""
 
         def examples() -> list[str]:
             import re
@@ -74,7 +73,6 @@ def run_pair(sc: Scenario, companion: str, llm, *, judge: Judge | None = None, s
         shared_examples = examples()
 
         def play(meant: str, heard: str | None, expect: dict) -> None:
-            nonlocal persona_text
             turn = world.say(meant, heard)
             failures = rules.grade(turn, expect, names, shared_examples, budgets=budgets,
                                    history=list(history), prompt=world.chat.system())

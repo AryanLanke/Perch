@@ -42,7 +42,6 @@ log = logging.getLogger(__name__)
 
 IDLE_SECONDS = 60.0            # RED_CONVERSATION_IDLE: conversation mode ends after this long with nothing said
 ECHO_GUARD_SECONDS = 0.3       # the microphone opens this long after Milo stops talking (room echo, speaker tail)
-NOT_FOR_ME_SECONDS = 3.0       # how long the bubble shows "not for me?"
 GUARD_EVERY_SECONDS = 1.0      # how often OtherAppGuard looks at who has the microphone
 
 

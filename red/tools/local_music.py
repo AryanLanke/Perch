@@ -7,8 +7,7 @@ Rules (docs/archive/plan-v1.md 0.1 item 4 and 0.3 lane 2 task 7):
 - A symbolic link or junction that leads out of the folder is not followed.
 - "Play" is `os.startfile` on the file: the default player, nothing else is started or run.
 - The tool is not in the router's list (every tool costs prompt tokens, and "play X" belongs to
-  play_online); it is the music idle action's local source (red/idle.py), and `default_registry` can
-  add it with `local_music_tools()` when the user wants "play something from my music".
+  play_online); it is the music idle action's local source (red/idle.py).
 """
 
 from __future__ import annotations
@@ -158,6 +157,3 @@ class PlayLocal(Tool):
                             else "There's no music in your Music folder.")
         return self.play(path)
 
-
-def local_music_tools() -> list[Tool]:
-    return [PlayLocal()]

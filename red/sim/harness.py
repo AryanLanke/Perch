@@ -188,7 +188,7 @@ class SimWorld:
 
     def __init__(self, llm, *, real_home: Path | None = None, companion: str = "red",
                  memory_facts: list[str] | None = None, confirm: str = "no",
-                 keep_home: bool = False, router_llm=None):
+                 keep_home: bool = False):
         import os
         for var in ("RED_COMPANION",):
             os.environ.pop(var, None)
