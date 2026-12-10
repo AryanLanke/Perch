@@ -2,14 +2,16 @@
 
 Perch sits upright at the top centre of the screen, its pocket's raised corners against the top edge, its
 eyes always out between them (the owner's choices, 2026-12-11). Calm first: mostly the eyes rest.
-- They blink, and only now and then glide to look left, right or up (every 25-60 s).
-- The mouse on Perch makes it watch the cursor: the eyes follow it anywhere on the screen while it is on
-  Perch and for a few seconds after it leaves, then go back to resting.
+- They blink rarely and softly: the lid slides down and back up (every 6-12 s), never a jump to another
+  shape. Only now and then they glide to look left, right or up (every 25-60 s).
+- The mouse resting on Perch (half a second; passing by does nothing) makes it watch the cursor: the eyes
+  follow it anywhere on the screen while it is on Perch and for a few seconds after it leaves, then go back
+  to resting.
 - They rise a little (a spring) while Perch listens, thinks or talks, bob with the voice, and show the
   reply's feeling for a few seconds after it.
 
 Every number of the pose glides toward its target (`perch_draw.blend`); the height uses a spring. Nothing
-jumps but a blink and a closed eye (^ ^).
+jumps but a closed eye (^ ^) of a feeling.
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ import time
 from dataclasses import replace
 from typing import Callable
 
-from . import blinking, emotion_from_text
+from . import emotion_from_text
 from .perch_draw import EYE_CENTRE, EYE_TOP, IDLE, POSES, Pose, blend, settled
 
 NOTCH_TOP = 280.0             # the top edge of the screen, in icon units (scripts/perch_render NOTCH_TOP)
@@ -32,6 +34,10 @@ LOOK_EVERY = (25.0, 60.0)     # seconds between glances while resting: rare, so 
 LOOK_FOR = 1.8                # how long a glance lasts
 GLANCES = ("look_left", "look_right", "look_up")
 EMOTION_HOLD = 4.0            # a feeling from the reply stays this long after Perch stops talking
+BLINK_EVERY = (6.0, 12.0)     # seconds between blinks
+BLINK_CLOSE, BLINK_HOLD, BLINK_OPEN = 0.10, 0.04, 0.16   # the lid's way down, shut, and back up
+BLINK_LID = 396.0             # the lid line when shut: just over the pocket's rim, so it shows as a line
+WATCH_DWELL = 0.5             # the mouse must rest on Perch this long before it watches (passing by: nothing)
 WATCH_AFTER = 4.0             # seconds the eyes keep following the cursor after it leaves Perch
 WATCH_REACH = (36.0, 8.0, -18.0)   # the farthest the pupils go to watch: sideways, down, up (icon units)
 WATCH_NEAR = 260.0            # pixels: a cursor this far away or more gets the full turn
@@ -85,11 +91,13 @@ class Eyes:
         self.emotion: str | None = None
         self.emotion_until = 0.0
         self.hovered = False
+        self.hover_since = 0.0
         self.watch_until = 0.0                # following the cursor until then (and while hovered)
         self.watch_look = (0.0, 0.0)          # where the cursor is, as a pupil offset
         self.glance: str | None = None
         self.glance_until = 0.0
         self.next_glance = now + self.rng.uniform(*LOOK_EVERY)
+        self.blink_at = now + self.rng.uniform(*BLINK_EVERY)
         self.pose_name = "idle"
         self.cur = REST
         self.goal = REST                      # the target of the last step
@@ -115,14 +123,18 @@ class Eyes:
             self.emotion = "happy" if feeling == "greeting" else feeling
 
     def hover(self, on: bool) -> None:
-        """The mouse came onto Perch (on) or left it: it watches the cursor a few seconds more."""
-        if not on and self.hovered:
-            self.watch_until = self.clock() + WATCH_AFTER
+        """The mouse came onto Perch (on) or left it. Rested there long enough, it watches the cursor, and
+        keeps watching a few seconds after it leaves."""
+        now = self.clock()
+        if on and not self.hovered:
+            self.hover_since = now
+        elif not on and self.hovered and now - self.hover_since >= WATCH_DWELL:
+            self.watch_until = now + WATCH_AFTER
         self.hovered = on
 
     def watching(self, now: float | None = None) -> bool:
         now = self.clock() if now is None else now
-        return self.hovered or now < self.watch_until
+        return (self.hovered and now - self.hover_since >= WATCH_DWELL) or now < self.watch_until
 
     def cursor(self, dx: float, dy: float) -> None:
         """Where the cursor is now, in pixels from Perch's eyes (the window asks while watching)."""
@@ -183,15 +195,40 @@ class Eyes:
         self.goal = self.cur
         return self.drawn(now)
 
+    def blink(self, now: float) -> float:
+        """How shut the lids are for the blink right now: 0 open .. 1 shut, eased both ways."""
+        t = now - self.blink_at
+        total = BLINK_CLOSE + BLINK_HOLD + BLINK_OPEN
+        if t >= total:
+            self.blink_at = now + self.rng.uniform(*BLINK_EVERY)
+            return 0.0
+        if t < 0:
+            return 0.0
+        if t < BLINK_CLOSE:
+            x = t / BLINK_CLOSE
+            return x * x * (3 - 2 * x)
+        if t < BLINK_CLOSE + BLINK_HOLD:
+            return 1.0
+        x = 1.0 - (t - BLINK_CLOSE - BLINK_HOLD) / BLINK_OPEN
+        return x * x * (3 - 2 * x)
+
+    def blinking(self, now: float, lead: float = 0.0) -> bool:
+        """A blink is on (or starts within `lead` seconds)."""
+        return self.blink_at - lead <= now < self.blink_at + BLINK_CLOSE + BLINK_HOLD + BLINK_OPEN
+
     def drawn(self, now: float) -> Pose:
-        if self.cur.closed is None and blinking(now):
-            return replace(self.cur, closed="line")
-        return self.cur
+        """The pose to paint: the current one with the blink's lids over it."""
+        shut = self.blink(now) if self.cur.closed is None else 0.0
+        if shut <= 0.0:
+            return self.cur
+        outer, inner = self.cur.lid if self.cur.lid is not None else (EYE_TOP - 25, EYE_TOP - 25)
+        return replace(self.cur, lid=(outer + (BLINK_LID - outer) * shut, inner + (BLINK_LID - inner) * shut))
 
     def still(self) -> bool:
         """At the last target and not moving (only a blink can change what is drawn)."""
-        return abs(self.rise_v) < 0.5 and settled(self.cur, self.goal)
+        return abs(self.rise_v) < 0.5 and settled(self.cur, self.goal) and not self.blinking(self.clock(), lead=0.06)
 
 
-__all__ = ["Eyes", "at_notch", "look_toward", "REST", "NOTCH_TOP", "EMOTION_HOLD", "WATCH_AFTER",
+__all__ = ["Eyes", "at_notch", "look_toward", "REST", "NOTCH_TOP", "EMOTION_HOLD", "WATCH_AFTER", "WATCH_DWELL",
+           "BLINK_EVERY",
            "LOOK_EVERY", "LOOK_FOR"]

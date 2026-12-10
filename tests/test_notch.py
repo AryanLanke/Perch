@@ -12,8 +12,8 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from red.avatar import SIZES, blinking  # noqa: E402
-from red.avatar.notch import (EMOTION_HOLD, LOOK_EVERY, LOOK_FOR, NOTCH_TOP, REST, WATCH_AFTER,  # noqa: E402
-                              Eyes, at_notch, look_toward)
+from red.avatar.notch import (BLINK_EVERY, EMOTION_HOLD, LOOK_EVERY, LOOK_FOR, NOTCH_TOP, REST,  # noqa: E402
+                              WATCH_AFTER, WATCH_DWELL, Eyes, at_notch, look_toward)
 from red.avatar.perch_draw import EYE_CENTRE, EYE_TOP, POSES, Pose, blend, settled  # noqa: E402
 from avatar_support import Clock, FakeActions, app, menu_labels, window  # noqa: E402,F401
 
@@ -26,9 +26,9 @@ def run(eyes, clock, seconds, step=0.016):
     return eyes.cur
 
 
-def awake(clock):
+def awake(clock, eyes=None):
     """Move the clock to a moment that isn't a blink."""
-    while blinking(clock.t):
+    while blinking(clock.t) or (eyes is not None and eyes.blinking(clock.t)):
         clock.t += 0.05
 
 
@@ -131,7 +131,7 @@ def test_the_mouse_makes_it_watch_the_cursor_anywhere_for_a_few_seconds(eyes):
     assert not eyes.watching()
     eyes.hover(True)
     eyes.cursor(0, 30)
-    run(eyes, eyes.clock_, 0.5)
+    run(eyes, eyes.clock_, WATCH_DWELL + 0.1)
     assert eyes.watching() and eyes.pose_name == "watch"
     eyes.hover(False)                                    # the mouse goes off somewhere else...
     eyes.cursor(-600, 300)
@@ -144,6 +144,17 @@ def test_the_mouse_makes_it_watch_the_cursor_anywhere_for_a_few_seconds(eyes):
     assert not eyes.watching()
     run(eyes, eyes.clock_, 1.5)
     assert eyes.pose_name == "idle" and math.dist(eyes.cur.look, REST.look) < 1   # back to normal
+
+
+def test_the_mouse_just_passing_by_does_nothing(eyes):
+    eyes.next_glance = float("inf")
+    eyes.hover(True)
+    eyes.cursor(-600, 300)
+    run(eyes, eyes.clock_, WATCH_DWELL - 0.2)
+    assert not eyes.watching() and eyes.pose_name == "idle"
+    eyes.hover(False)
+    run(eyes, eyes.clock_, 1.0)
+    assert not eyes.watching() and math.dist(eyes.cur.look, REST.look) < 1
 
 
 def test_the_voice_loop_wins_over_watching(eyes):
@@ -170,12 +181,32 @@ def test_blend_and_settled():
     assert not settled(half, b) and settled(blend(a, b, 1.0), b)
 
 
-def test_they_blink(eyes):
-    t = eyes.clock_.t
-    eyes.clock_.t = next(t + i / 100 for i in range(1000) if blinking(t + i / 100))
-    assert eyes.step().closed == "line"
-    awake(eyes.clock_)
-    assert eyes.step().closed is None
+def test_a_blink_is_the_lid_sliding_down_and_up_never_a_jump(eyes):
+    eyes.next_glance = float("inf")
+    eyes.blink_at = eyes.clock_.t + 0.1
+    lids, shapes = [], set()
+    for _ in range(40):
+        eyes.clock_.t += 0.016
+        pose = eyes.step()
+        shapes.add(pose.closed)
+        lids.append(pose.lid[0] if pose.lid else 280.0)
+    assert shapes == {None}                                  # the eye keeps its shape: no swap to a line
+    assert max(lids) > 390                                   # shut for a moment...
+    assert lids[0] == lids[-1] == 280.0                      # ...open before and after
+    assert max(abs(a - b) for a, b in zip(lids, lids[1:])) < 50   # in steps, not one jump
+
+
+def test_blinks_are_rare(eyes):
+    assert BLINK_EVERY[0] >= 5
+    eyes.next_glance = float("inf")
+    starts, was = 0, False
+    for _ in range(round(120 / 0.02)):
+        eyes.clock_.t += 0.02
+        now = eyes.blinking(eyes.clock_.t)
+        eyes.step()
+        starts += now and not was
+        was = now
+    assert 120 / BLINK_EVERY[1] - 2 <= starts <= 120 / BLINK_EVERY[0] + 1
 
 
 # --- the window ---------------------------------------------------------------------------------------
@@ -194,7 +225,7 @@ def test_it_sits_at_the_top_centre_of_the_screen(app, window):
 
 def test_it_is_upright_corners_up_and_eyes_out(app, window):
     w = window.window
-    awake(window.clock)
+    awake(window.clock, w.eyes)
     w.tick()
     image = w.grab().toImage()
     mid = image.width() // 2
@@ -256,7 +287,8 @@ def test_hovering_makes_the_eyes_follow_the_cursor_on_the_screen(app, window):
     w = window.window
     w.eyes.next_glance = float("inf")
     w.eyes.hover(True)
-    w.eyes.hover(False)                                                 # visited, then left
+    window.clock.t += WATCH_DWELL + 0.1                                 # rested on it...
+    w.eyes.hover(False)                                                 # ...then left
     centre = w.mapToGlobal(QPoint(w.width() // 2, w.height() // 2))
     w.cursor_pos = lambda: QPoint(centre.x() - 700, centre.y() + 300)    # far down to the left
     for _ in range(60):

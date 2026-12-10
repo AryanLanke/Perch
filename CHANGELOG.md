@@ -8,9 +8,9 @@ All notable changes to Perch are listed here. Versions follow [Semantic Versioni
 - **Perch is now the companion.** A small creature peeking out of the pocket from the app icon, pale and
   see-through on your desktop, with eyes that look around, blink, bob when it talks and curve when it's happy.
 - **Perch lives at the notch:** small (60 px wide; Small and Large in the menu), sitting at the top centre of
-  the screen just below the camera, its pocket's corners against the top edge. Its eyes are calm: they blink
-  and only now and then glide to look around. Move your mouse over Perch and it watches your cursor wherever it
-  goes for a few seconds. Its eyes rise a little and bob when it listens or talks, and show how it feels. Speech bubbles,
+  the screen just below the camera, its pocket's corners against the top edge. Its eyes are calm: a soft blink
+  now and then, and only rarely a slow look around. Rest your mouse on Perch and it watches your cursor wherever
+  it goes for a few seconds. Its eyes rise a little and bob when it listens or talks, and show how it feels. Speech bubbles,
   sleep, picking it up, moving it and the other effects of the old companions are gone while new ones are made.
 - Perch speaks with **Bella**, a warm woman's voice. Prefer a man's voice? Pick **Echo** in Settings → Voice.
   (If you had chosen another voice before, Perch now uses Bella until you pick.)
