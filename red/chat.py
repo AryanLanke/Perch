@@ -388,7 +388,9 @@ class Chat:
         said_back = [] if said_back is None else said_back
         self._dropped = False
         tag, felt = None, False
-        for sentence in _speech.sentences(pieces, first_clause=_speech.FIRST_CLAUSE):
+        speaker = getattr(stream, "speaker", None)
+        first_clause = 0 if getattr(speaker, "keep_phrases", False) else _speech.FIRST_CLAUSE
+        for sentence in _speech.sentences(pieces, first_clause=first_clause):
             sentence, found = _emotion.split_tag(sentence)
             tag = found or tag
             text = human(spoken(sentence, max_sentences=50, max_chars=MAX_REPLY))

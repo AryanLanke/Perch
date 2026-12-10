@@ -352,7 +352,10 @@ class SpeechStream:
                     log.exception("Couldn't speak %r", item[:60])
                 continue
             first_item, started = not started, True
-            for piece in speech_pieces(item, first=first_item):
+            keep_phrases = getattr(self.speaker, "keep_phrases", False)
+            pieces = [item] if keep_phrases and len(item) <= LONG_SENTENCE else speech_pieces(
+                item, first=first_item and not keep_phrases)
+            for piece in pieces:
                 try:
                     audio, rate = synthesize(piece)  # while the last piece still plays
                     if self.cancelled:

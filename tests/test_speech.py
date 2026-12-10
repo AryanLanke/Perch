@@ -205,6 +205,16 @@ def test_pieces_are_spoken_with_their_own_pauses():
     assert slept == [sp.LONG_PAUSE, sp.SENTENCE_PAUSE]
 
 
+def test_natural_speech_keeps_the_first_sentence_intact():
+    voice = Voice()
+    voice.keep_phrases = True
+    stream = sp.SpeechStream(voice)
+    sentence = "I ran the checks you asked for, and the full result is in the chat."
+    stream.say(sentence)
+    stream.finish(timeout=5)
+    assert [line for line in voice.log if line.startswith("make ")] == [f"make {sentence}"]
+
+
 def test_kokoros_own_breath_counts_toward_the_pause():
     from red.tts_kokoro import PAUSE_SECONDS
     voice = Voice()

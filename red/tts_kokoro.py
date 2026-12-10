@@ -50,6 +50,7 @@ VOICES = ("af_heart", "af_bella", "af_nicole", "af_sarah", "af_alloy", "af_aoede
           "bf_isabella", "bf_lily", "bm_george", "bm_daniel", "bm_fable", "bm_lewis")
 MAX_TOKENS = 510
 PAUSE_SECONDS = 0.12        # a breath after each piece, so sentences don't run into each other
+WHOLE_REPLY_CHARS = 160    # keep a short reply's pitch and timing in a single synthesis
 VOCAB: dict[str, int] = json.loads((Path(__file__).with_name("kokoro_vocab.json")).read_text(encoding="utf-8"))
 
 
@@ -244,10 +245,18 @@ class KokoroSpeaker(Speaker):
             audio = np.concatenate([audio, np.zeros(int(PAUSE_SECONDS * SAMPLE_RATE), np.float32)])
         return audio, SAMPLE_RATE
 
+    @property
+    def keep_phrases(self) -> bool:
+        return not self.using_fallback
+
     def _speak(self, text: str, cancel: threading.Event) -> None:
-        """Speak sentence by sentence: the next is made while the last one plays."""
+        """Keep short replies together and synthesize longer replies sentence by sentence."""
         from red.speech import sentences
-        parts = list(sentences([text])) or [text]
+        self.load()
+        if self.keep_phrases and len(text) <= WHOLE_REPLY_CHARS:
+            parts = [text]
+        else:
+            parts = list(sentences([text])) or [text]
         try:
             audio, rate = self.synthesize(parts[0])
             for i in range(len(parts)):

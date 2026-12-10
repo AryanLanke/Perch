@@ -82,12 +82,22 @@ def test_synthesize_uses_the_voice_speed_and_spoken_forms_with_a_breath(tmp_path
     assert audio.size == len("Meet at 10 AM") * 10 + tail and not audio[-tail:].any()
 
 
-def test_say_speaks_sentence_by_sentence(tmp_path):
+def test_say_keeps_short_replies_together(tmp_path):
     player = FakePlayer()
     sp, engines = make(tmp_path, player=player)
-    sp.say("First one. Second one! Third?", block=True)
-    assert [c[0] for c in engines[0].calls] == ["First one.", "Second one!", "Third?"]
-    assert len(player.played) == 3 and all(rate == SAMPLE_RATE for _, rate in player.played)
+    text = "I'm good, thanks. How about you?"
+    sp.say(text, block=True)
+    assert engines[0].calls == [(text, DEFAULT_VOICE, 1.0)]
+    assert len(player.played) == 1 and player.played[0][1] == SAMPLE_RATE
+
+
+def test_say_speaks_long_replies_sentence_by_sentence(tmp_path):
+    player = FakePlayer()
+    sp, engines = make(tmp_path, player=player)
+    sentence = "The full report is in the chat, and it includes the details from your search."
+    sp.say(" ".join([sentence] * 3), block=True)
+    assert [call[0] for call in engines[0].calls] == [sentence] * 3
+    assert len(player.played) == 3
 
 
 def test_unknown_voice_falls_back_to_the_default(tmp_path):
