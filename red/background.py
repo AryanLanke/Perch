@@ -19,6 +19,8 @@ import time
 from pathlib import Path
 from typing import Callable
 
+from . import single
+
 log = logging.getLogger(__name__)
 
 PID_NAME = "red.pid"
@@ -123,6 +125,8 @@ def _start_if_needed(home: Path, *, runner: Callable = subprocess.run,
     pid = read_pid(home)
     if pid is not None and is_running(pid, runner):
         return False
+    if single.running():
+        return False              # a Perch started another way (by hand, from the app) is already on
     try:
         start(home, popen=popen, runner=runner, python=python)
     except BackgroundError:
@@ -152,6 +156,9 @@ class Watchdog:
         """Restart a crashed Perch. True when it was started again."""
         pid = read_pid(self.home)
         if pid is None or is_running(pid, self.runner):
+            return False
+        if single.running():          # that one stopped, but another Perch is on: nothing to restart
+            pid_file(self.home).unlink(missing_ok=True)
             return False
         self.restarts = [t for t in self.restarts if now - t < 3600]
         if len(self.restarts) >= MAX_RESTARTS_PER_HOUR:

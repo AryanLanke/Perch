@@ -255,9 +255,30 @@ def _utility_command(args, settings) -> int | None:
     return None
 
 
+_VOICE_GUARD = None        # red/single.py: held while this is the voice Perch (Windows lets it go at exit)
+
+
+def _claim_the_voice(settings) -> bool:
+    """Become the one voice Perch, or say another one already is and stop (red/single.py). Two Perches
+    both answer and cut across each other."""
+    global _VOICE_GUARD
+    from . import single
+    guard = single.take()
+    if guard is None:
+        log.info("Perch is already running; this second start stops here.")
+        print("Perch is already running. Say \"Hey Perch\" or press the hotkey to talk to it.", file=sys.stderr)
+        from .background import release_pid
+        release_pid(settings.home)            # red.pid naming this start must not make the watchdog retry
+        return False
+    _VOICE_GUARD = guard
+    return True
+
+
 def _run_with_model(args, settings) -> int:
     """Everything that talks to the language model: setup, route, run, dry-run, typed and the voice mode."""
     configure_logs(settings.logs_dir / "red.log")
+    if args.cmd is None and not args.dry_run and not args.typed and not _claim_the_voice(settings):
+        return 0
     if args.cmd == "setup":
         settings.ensure_dirs()
         settings = _setup_model(settings)

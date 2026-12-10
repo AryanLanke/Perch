@@ -21,6 +21,18 @@ class _NoWindows:
 
 
 @pytest.fixture(autouse=True)
+def _no_real_one_perch_mutex(monkeypatch, request):
+    """Tests never take or look at the real one-Perch mutex (red/single.py): a Perch running on the
+    developer's PC must not change what a test sees. tests/test_single.py checks the functions themselves
+    (with a fake kernel32, and a test-only mutex name)."""
+    import red.single
+    if request.module.__name__.endswith("test_single"):
+        return
+    monkeypatch.setattr(red.single, "take", lambda *a, **k: red.single.Guard())
+    monkeypatch.setattr(red.single, "running", lambda *a, **k: False)
+
+
+@pytest.fixture(autouse=True)
 def _no_window_fronting(monkeypatch):
     import red.windows
     monkeypatch.setattr(red.windows, "watch", _NoWindows)
