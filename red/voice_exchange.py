@@ -11,7 +11,7 @@ from .conversation import asks_red, end_phrase, for_me_answer, same_request, wit
 from .executor import run_later
 from .llm import LLMError
 from .router import RouteError, Router
-from .smalltalk import dismissal_reply, is_filler, is_goodbye, quick_reply
+from .smalltalk import dismissal_reply, is_check_in, is_filler, is_goodbye, normalize, quick_reply
 from .speech import SpeechStream, speaking_to
 from .typed_mode import steps_reply
 from .unsure import doubt
@@ -247,6 +247,10 @@ class ExchangeMixin:
             self._say(switched)
             return switched, tool, True
         quick = quick_reply(text, name=self.chat.user_name())
+        if ((follow_up or conversation) and is_check_in(self._last_said)
+                and normalize(text) in ("i'm not funny", "i am not funny")):
+            # Whisper heard "not fine" as "not funny" during a check-in. Ask to confirm.
+            quick = "Did you say you're not doing okay?"
         if quick is not None:
             commands_log.info("%r -> small talk", text)
             self.chat.remember(text, quick)

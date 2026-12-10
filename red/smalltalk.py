@@ -35,6 +35,10 @@ _RULES: list[tuple[str, Reply]] = [
     (rf"(?:hi|hello|hey|hey there|hiya|yo){_RED}", hello),
     (rf"(?:hey )?(?:what'?s up|how are you(?: doing)?|how'?s it going){_RED}",
      lambda now: "I'm good, thanks. How about you?"),
+    (rf"(?:and you|what about you){_RED}",
+     lambda now: "I'm doing well, thanks for asking."),
+    (rf"(?:not fine|not great|(?:i'm |i am )not (?:fine|okay|ok|good|doing well|feeling great)){_RED}",
+     lambda now: "I'm sorry to hear that. Want to talk about it?"),
     (rf"good ?night{_RED}",
      lambda now: "Night! Sleep well."),
     (r"who are you|what is your name|what's your name|whats your name|what are you",
@@ -96,6 +100,12 @@ def quick_reply(text: str, now: datetime | None = None, name: str | None = None)
             line = reply(now or datetime.now())
             return with_name(line, name) if _HELLO.fullmatch(said) else line
     return None
+
+
+def is_check_in(reply: str) -> bool:
+    """True for the short replies that invite the user to talk about how they feel."""
+    return normalize(reply).endswith(("how about you", "want to talk about it",
+                                      "did you say you're not doing okay"))
 
 
 # "No", "that's all", "nothing else": the user is done, so Perch stops listening.

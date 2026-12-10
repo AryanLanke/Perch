@@ -8,7 +8,7 @@ import re
 import time
 from . import companions
 from .conversation import ECHO_GUARD_SECONDS, addressed_elsewhere, dictation_like, foreground_title, is_echo
-from .smalltalk import sounds_finished
+from .smalltalk import is_check_in, sounds_finished
 from .transcript import clean_transcript
 from .unsure import Heard, keep_label, settle
 
@@ -18,6 +18,7 @@ log = logging.getLogger("red")
 
 # In a debate the user needs longer to think of their reply than for "anything else?".
 DEBATE_FOLLOW_UP_SECONDS = 15.0
+CHECK_IN_FOLLOW_UP_SECONDS = 20.0
 
 
 # "Remy, switch to Perch" heard by the wake check (A-4): the caller's own switch waits for the command.
@@ -168,6 +169,9 @@ class EarsMixin:
             timeout = self.settings.follow_up_seconds
             if self.chat.is_debate:
                 timeout = max(timeout, DEBATE_FOLLOW_UP_SECONDS)
+            elif timeout > 0 and is_check_in(self._last_said):
+                timeout = max(timeout, CHECK_IN_FOLLOW_UP_SECONDS)
+                kwargs["max_seconds"] = timeout + self.settings.max_command_seconds
             kwargs["start_timeout"] = timeout
         if conversation:
             wait = max(1.0, self.conversation.idle_left())

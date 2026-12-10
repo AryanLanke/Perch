@@ -22,7 +22,29 @@ def test_perch_answers_whats_up_once_without_a_model_reply(world, monkeypatch):
     app, speaker, _, record, _ = follow_app(world, monkeypatch, "What's up?")
     app.handle("wakeword")
     assert speaker.said == ["I'm good, thanks. How about you?"]
-    assert record.timeouts == [{}, {"start_timeout": 7.0}]
+    assert record.calls[1]["start_timeout"] == 20.0
+
+
+def test_check_in_acknowledges_the_user_and_answers_back(world, monkeypatch):
+    app, speaker, _, record, _ = follow_app(
+        world, monkeypatch, "How are you doing?", "I'm not fine.", "What about you?")
+    app.handle("wakeword")
+    assert speaker.said == [
+        "I'm good, thanks. How about you?",
+        "I'm sorry to hear that. Want to talk about it?",
+        "I'm doing well, thanks for asking.",
+    ]
+    assert [call["start_timeout"] for call in record.calls[1:]] == [20.0, 20.0, 7.0]
+
+
+def test_check_in_checks_a_possible_transcription_error(world, monkeypatch):
+    app, speaker, *_ = follow_app(
+        world, monkeypatch, "How are you doing?", "I'm not funny.", "What about you?")
+    app.handle("wakeword")
+    assert speaker.said[1:] == [
+        "Did you say you're not doing okay?",
+        "I'm doing well, thanks for asking.",
+    ]
 
 
 def test_dictation_starting_during_a_follow_up_discards_the_recording(world, monkeypatch):
@@ -213,7 +235,17 @@ def test_filler_in_a_follow_up_just_ends(world, monkeypatch):
     assert world["start"].calls == []
 
 
+def test_quiet_perch_answers_once_and_keeps_listening(world, monkeypatch):
+    monkeypatch.delenv("RED_CHATTINESS", raising=False)
+    answer_world(world)
+    app, speaker, _, record, _ = follow_app(world, monkeypatch, "How tall is Everest?")
+    app.handle("wakeword")
+    assert speaker.said == ["Mount Everest is 8,849 metres tall."]
+    assert record.timeouts == [{}, {"start_timeout": 7.0}]
+
+
 def test_an_answer_asks_if_you_want_more_and_keeps_listening(world, monkeypatch):
+    monkeypatch.setenv("RED_CHATTINESS", "friendly")
     answer_world(world)
     app, speaker, overlay, record, out = follow_app(world, monkeypatch, "How tall is Everest?")
     app.handle("wakeword")
@@ -223,6 +255,7 @@ def test_an_answer_asks_if_you_want_more_and_keeps_listening(world, monkeypatch)
 
 
 def test_the_follow_up_question_is_never_the_same_twice_in_a_row(world, monkeypatch):
+    monkeypatch.setenv("RED_CHATTINESS", "friendly")
     answer_world(world)
     app, speaker, overlay, record, out = follow_app(
         world, monkeypatch, "How tall is Everest?", "And K2?", "What about Kangchenjunga?")
@@ -235,17 +268,7 @@ def test_the_follow_up_question_is_never_the_same_twice_in_a_row(world, monkeypa
 
 def test_an_answer_that_already_asks_gets_no_second_question(world, monkeypatch):
     answer_world(world, reply="Do you mean the mountain or the film?")
-def test_quiet_perch_answers_once_and_keeps_listening(world, monkeypatch):
-    monkeypatch.delenv("RED_CHATTINESS", raising=False)
-    answer_world(world)
-    app, speaker, _, record, _ = follow_app(world, monkeypatch, "How tall is Everest?")
-    app.handle("wakeword")
-    assert speaker.said == ["Mount Everest is 8,849 metres tall."]
-    assert record.timeouts == [{}, {"start_timeout": 7.0}]
-
-
     app, speaker, overlay, record, out = follow_app(world, monkeypatch, "How tall is Everest?")
-    monkeypatch.setenv("RED_CHATTINESS", "friendly")
     app.handle("wakeword")
     assert speaker.said == ["Do you mean the mountain or the film?"]
     assert len(record.calls) == 2
@@ -255,7 +278,6 @@ def test_quiet_perch_answers_once_and_keeps_listening(world, monkeypatch):
 def test_no_after_the_question_ends_it(world, monkeypatch, bye):
     answer_world(world)
     app, speaker, overlay, record, out = follow_app(world, monkeypatch, "How tall is Everest?", bye)
-    monkeypatch.setenv("RED_CHATTINESS", "friendly")
     app.handle("wakeword")
     assert speaker.said[-1] == "Okay."
     assert len(record.calls) == 2
