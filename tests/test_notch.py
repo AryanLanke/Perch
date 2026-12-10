@@ -1,17 +1,19 @@
-"""Perch at the notch (2026-12-11): upright at the top centre of the screen, its corners against the top edge;
-the eyes stay in the pocket until they're needed, then pop up and glide."""
+"""Perch at the notch (2026-12-11): upright at the top centre of the screen, its corners against the top edge,
+its eyes always out: calm, rare glances, watching the cursor for a few seconds after the mouse visits."""
 
 import json
+import math
 import os
 import random
+from dataclasses import replace
 
 import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from red.avatar import SIZES, blinking  # noqa: E402
-from red.avatar.notch import (EMOTION_HOLD, HOVER_STAY, LOOK_EVERY, LOOK_FOR, NOTCH_TOP, STAY_UP, SUNK,  # noqa: E402
-                              Eyes, at_notch)
+from red.avatar.notch import (EMOTION_HOLD, LOOK_EVERY, LOOK_FOR, NOTCH_TOP, REST, WATCH_AFTER,  # noqa: E402
+                              Eyes, at_notch, look_toward)
 from red.avatar.perch_draw import EYE_CENTRE, EYE_TOP, POSES, Pose, blend, settled  # noqa: E402
 from avatar_support import Clock, FakeActions, app, menu_labels, window  # noqa: E402,F401
 
@@ -38,49 +40,60 @@ def eyes():
     return e
 
 
-# --- the eyes: up when needed ------------------------------------------------------------------------
+# --- the eyes: always out, mostly resting ---------------------------------------------------------------
 
-def test_the_eyes_start_sunk_in_the_pocket(eyes):
-    assert eyes.cur.rise == SUNK and not eyes.visible()
-    run(eyes, eyes.clock_, 2)
-    assert not eyes.visible() and eyes.resting(eyes.clock_.t)
+def test_the_eyes_are_always_out_and_mostly_rest(eyes):
+    assert eyes.cur == REST and eyes.cur.rise == 0
+    eyes.next_glance = float("inf")
+    run(eyes, eyes.clock_, 10)
+    assert eyes.cur.rise == pytest.approx(0, abs=0.01) and eyes.still() and eyes.pose_name == "idle"
 
 
-@pytest.mark.parametrize("state", ["listening", "thinking", "speaking", "confirm", "error"])
-def test_they_pop_up_for_the_voice_loop(eyes, state):
+def test_glances_are_rare(eyes):
+    assert LOOK_EVERY[0] >= 20                           # never every few seconds: it would distract
+    seen, t_end = 0, eyes.clock_.t + 600
+    last = None
+    while eyes.clock_.t < t_end:
+        eyes.clock_.t += 0.25
+        eyes.step()
+        if eyes.glance and eyes.glance != last:
+            seen += 1
+        last = eyes.glance
+    assert 600 / LOOK_EVERY[1] - 2 <= seen <= 600 / LOOK_EVERY[0] + 1
+
+
+def test_a_glance_glides_and_comes_back(eyes):
+    eyes.next_glance = eyes.clock_.t
+    eyes.rng = random.Random(1)
+    eyes.step()
+    glance = eyes.glance
+    assert glance in ("look_left", "look_right", "look_up")
+    steps = []
+    for _ in range(30):
+        before = eyes.cur.look
+        run(eyes, eyes.clock_, 0.016)
+        steps.append(math.dist(before, eyes.cur.look))
+    assert max(steps) < 4.0 and sum(steps) > 15          # a glide, a few units a frame
+    run(eyes, eyes.clock_, LOOK_FOR + 1.5)
+    assert eyes.glance is None and math.dist(eyes.cur.look, REST.look) < 1
+
+
+@pytest.mark.parametrize("state", ["listening", "thinking", "speaking", "confirm"])
+def test_they_rise_a_little_for_the_voice_loop(eyes, state):
     eyes.set_state(state, "Okay.")
-    run(eyes, eyes.clock_, 0.8)
-    assert eyes.visible() and eyes.cur.rise > -10            # shy (an error) sits a little lower
-
-
-def test_the_pop_has_a_little_spring(eyes):
-    eyes.set_state("listening")
-    goal = at_notch(POSES["listen"]).rise
-    highest = max(run(eyes, eyes.clock_, 0.016).rise for _ in range(60))
-    assert highest > goal                                       # overshoots...
     run(eyes, eyes.clock_, 1.0)
-    assert abs(eyes.cur.rise - goal) < 0.5                      # ...and settles
+    assert eyes.cur.rise > 1
 
 
-def test_they_stay_a_moment_then_sink(eyes):
-    eyes.set_state("listening")
-    run(eyes, eyes.clock_, 0.5)
-    eyes.set_state("idle")
-    run(eyes, eyes.clock_, STAY_UP - 0.3)
-    assert eyes.visible()
-    run(eyes, eyes.clock_, 1.5)
-    assert not eyes.visible()
-
-
-def test_a_feeling_keeps_them_up_longer(eyes):
+def test_a_feeling_stays_a_while_after_the_reply(eyes):
     eyes.set_state("speaking", "I'm so sorry about that.")
     assert eyes.emotion == "sad"
     run(eyes, eyes.clock_, 0.5)
     eyes.set_state("idle")
     run(eyes, eyes.clock_, EMOTION_HOLD - 0.5)
-    assert eyes.visible() and eyes.pose_name == "sad"
-    run(eyes, eyes.clock_, 1.5)
-    assert not eyes.visible()
+    assert eyes.pose_name == "sad"
+    run(eyes, eyes.clock_, 1.0)
+    assert eyes.pose_name in ("idle", "look_left", "look_right", "look_up")
 
 
 def test_a_greeting_is_happy(eyes):
@@ -88,20 +101,6 @@ def test_a_greeting_is_happy(eyes):
     assert eyes.emotion == "happy"
     eyes.step()
     assert eyes.pose_name == "happy_talk_1"
-
-
-def test_the_mouse_brings_them_up_and_they_watch_it(eyes):
-    eyes.hover(True, 1.0)
-    run(eyes, eyes.clock_, 0.8)
-    assert eyes.visible() and eyes.pose_name == "watch" and eyes.cur.look[0] > 25
-    eyes.hover(True, -1.0)
-    run(eyes, eyes.clock_, 0.8)
-    assert eyes.cur.look[0] < -25
-    eyes.hover(False)
-    run(eyes, eyes.clock_, HOVER_STAY - 0.2)
-    assert eyes.visible()
-    run(eyes, eyes.clock_, 1.5)
-    assert not eyes.visible()
 
 
 def test_the_voice_bobs_them(eyes):
@@ -115,45 +114,53 @@ def test_the_voice_bobs_them(eyes):
     assert eyes.cur.rise > quiet + 3
 
 
-# --- smooth, and never cut by the screen's edge ------------------------------------------------------
+# --- watching the cursor ---------------------------------------------------------------------------------
 
-def test_the_eyes_glide_instead_of_jumping(eyes):
-    eyes.hover(True, 0.0)
+def test_look_toward_turns_the_pupils_to_the_point():
+    assert look_toward(0, 0) == (0.0, 0.0)
+    right = look_toward(400, 0)
+    assert right[0] > 30 and abs(right[1]) < 0.01
+    left_down = look_toward(-300, 300)
+    assert left_down[0] < -20 and left_down[1] > 4
+    near = look_toward(40, 0)
+    assert 0 < near[0] < right[0]                        # a cursor close by gets a smaller turn
+
+
+def test_the_mouse_makes_it_watch_the_cursor_anywhere_for_a_few_seconds(eyes):
+    eyes.next_glance = float("inf")
+    assert not eyes.watching()
+    eyes.hover(True)
+    eyes.cursor(0, 30)
+    run(eyes, eyes.clock_, 0.5)
+    assert eyes.watching() and eyes.pose_name == "watch"
+    eyes.hover(False)                                    # the mouse goes off somewhere else...
+    eyes.cursor(-600, 300)
     run(eyes, eyes.clock_, 1.0)
-    eyes.hover(True, 1.0)
-    steps = []
-    for _ in range(40):
-        before = eyes.cur.look[0]
-        run(eyes, eyes.clock_, 0.016)
-        steps.append(eyes.cur.look[0] - before)
-    assert max(steps) < 5.0                     # pupils move a few units a frame (34 in all)
-    assert sum(steps) > 25
+    assert eyes.cur.look[0] < -25                        # ...and the eyes follow it there
+    eyes.cursor(700, 200)
+    run(eyes, eyes.clock_, 1.0)
+    assert eyes.cur.look[0] > 25
+    run(eyes, eyes.clock_, WATCH_AFTER - 2.0 + 0.3)
+    assert not eyes.watching()
+    run(eyes, eyes.clock_, 1.5)
+    assert eyes.pose_name == "idle" and math.dist(eyes.cur.look, REST.look) < 1   # back to normal
 
 
-def test_they_glance_around_smoothly_while_up(eyes):
+def test_the_voice_loop_wins_over_watching(eyes):
+    eyes.hover(True)
     eyes.set_state("listening")
-    run(eyes, eyes.clock_, 0.3)
-    eyes.set_state("idle")
-    eyes.up_until = float("inf")                # keep them up, as if something were still going on
-    eyes.next_glance = eyes.clock_.t + 0.1
-    run(eyes, eyes.clock_, 0.3)
-    assert eyes.glance in ("look_left", "look_right", "look_up")
-    run(eyes, eyes.clock_, LOOK_FOR + 0.1)
-    assert eyes.glance is None
-    assert LOOK_EVERY[0] - 0.5 <= eyes.next_glance - eyes.clock_.t <= LOOK_EVERY[1]
+    eyes.step()
+    assert eyes.pose_name == "listen"
 
+
+# --- smooth, and never cut by the screen's edge ------------------------------------------------------
 
 def test_no_pose_rises_past_the_screen_edge():
     for name, pose in POSES.items():
-        fitted = at_notch(replace_rise(pose, pose.rise + 16))     # with the voice's bob on top
+        fitted = at_notch(replace(pose, rise=pose.rise + 16))   # with the voice's bob on top
         cy = EYE_CENTRE[False][1]
         top = cy - (cy - EYE_TOP) * fitted.scale - fitted.rise
         assert top >= NOTCH_TOP + 5, name
-
-
-def replace_rise(pose, rise):
-    from dataclasses import replace
-    return replace(pose, rise=rise)
 
 
 def test_blend_and_settled():
@@ -163,18 +170,12 @@ def test_blend_and_settled():
     assert not settled(half, b) and settled(blend(a, b, 1.0), b)
 
 
-def test_they_blink_when_up(eyes):
-    eyes.set_state("listening")
-    run(eyes, eyes.clock_, 1.0)
+def test_they_blink(eyes):
     t = eyes.clock_.t
-    blink_at = next(t + i / 100 for i in range(1000) if blinking(t + i / 100))
-    eyes.clock_.t = blink_at
+    eyes.clock_.t = next(t + i / 100 for i in range(1000) if blinking(t + i / 100))
     assert eyes.step().closed == "line"
-    eyes.set_state("idle")
-    eyes.up_until = 0
-    run(eyes, eyes.clock_, 3)
-    eyes.clock_.t = next(eyes.clock_.t + i / 100 for i in range(1000) if blinking(eyes.clock_.t + i / 100))
-    assert eyes.drawn(eyes.clock_.t).closed is None             # sunk: nothing to blink
+    awake(eyes.clock_)
+    assert eyes.step().closed is None
 
 
 # --- the window ---------------------------------------------------------------------------------------
@@ -191,23 +192,17 @@ def test_it_sits_at_the_top_centre_of_the_screen(app, window):
     assert abs((w.x() + w.width() / 2) - (geo.x() + geo.width() / 2)) <= 1  # under the camera
 
 
-def test_it_is_upright_corners_up_and_eyes_hidden_until_needed(app, window):
+def test_it_is_upright_corners_up_and_eyes_out(app, window):
     w = window.window
+    awake(window.clock)
+    w.tick()
     image = w.grab().toImage()
     mid = image.width() // 2
     assert image.pixelColor(3, 1).alpha() > 60                           # a raised corner at the top
     assert image.pixelColor(mid, 1).alpha() == 0                         # the room between the corners
     assert image.pixelColor(mid, image.height() - 6).alpha() > 60        # the pocket below
-    assert not w.eyes.visible()
-    w._apply("listening", "")
-    for _ in range(60):
-        window.clock.t += 0.016
-        w.tick()
-    awake(window.clock)
-    w.tick()
-    image = w.grab().toImage()
-    top_rows = [image.pixelColor(x, y).alpha() for x in range(5, image.width() - 5) for y in range(2, 6)]
-    assert max(top_rows) > 60                                            # the eyes are up between them
+    eye_rows = [image.pixelColor(x, y).alpha() for x in range(8, mid - 4) for y in range(3, 8)]
+    assert max(eye_rows) > 60                                            # the eyes are out between them
 
 
 def test_it_is_small_and_each_size_is_bigger_than_the_last(app, window):
@@ -243,25 +238,37 @@ def test_a_size_picked_in_the_app_is_followed(app, window, tmp_path):
     assert w.size_name == "large" and w.width() == SIZES["large"]
 
 
-def test_it_rests_when_nothing_happens_and_hurries_when_moving(app, window):
+def test_it_works_little_when_still_and_hurries_when_moving(app, window):
     w = window.window
+    w.eyes.next_glance = float("inf")
     for _ in range(10):
         window.clock.t += 0.3
         w.tick()
-    assert w.timer.interval() == 200                                    # sunk and still: hardly any work
+    assert w.timer.interval() == 50                                     # still: only blinks to show
     w._apply("listening", "")
     window.clock.t += 0.016
     w.tick()
-    assert w.timer.interval() == 16                                     # popping up: smooth frames
+    assert w.timer.interval() == 16                                     # moving: smooth frames
 
 
-def test_the_mouse_on_it_brings_the_eyes_up(app, window):
+def test_hovering_makes_the_eyes_follow_the_cursor_on_the_screen(app, window):
+    from PySide6.QtCore import QPoint
     w = window.window
-    w.eyes.hover(True, 0.5)
+    w.eyes.next_glance = float("inf")
+    w.eyes.hover(True)
+    w.eyes.hover(False)                                                 # visited, then left
+    centre = w.mapToGlobal(QPoint(w.width() // 2, w.height() // 2))
+    w.cursor_pos = lambda: QPoint(centre.x() - 700, centre.y() + 300)    # far down to the left
     for _ in range(60):
         window.clock.t += 0.016
         w.tick()
-    assert w.eyes.visible()
+    assert w.eyes.pose_name == "watch" and w.eyes.cur.look[0] < -25
+    assert w.timer.interval() == 16
+    window.clock.t += WATCH_AFTER
+    for _ in range(90):
+        window.clock.t += 0.016
+        w.tick()
+    assert w.eyes.pose_name == "idle" and w.eyes.cur.look[0] > -1       # back to normal
 
 
 def test_a_click_opens_the_chat(app, window):

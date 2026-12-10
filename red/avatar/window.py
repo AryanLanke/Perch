@@ -1,10 +1,10 @@
 """Perch's window (PySide6): a small pocket at the top centre of the screen, just below the camera, like a
 notch. It sits upright, the pocket's two raised corners against the screen's top edge.
 
-Only the eyes are alive (since 2026-12-11; everything else starts again from scratch). They stay sunk in
-the pocket until they're needed and pop up for "Hey Perch", while Perch listens, thinks or talks, and while
-the mouse is on it (red/avatar/notch.py decides; the eyes are drawn live by red/avatar/perch_draw.py, so
-they glide instead of jumping between pictures). The pocket is a picture (notch_pocket.png); the whole is
+Only the eyes are alive (since 2026-12-11; everything else starts again from scratch). They are always
+out and mostly rest; the mouse on Perch makes it watch the cursor anywhere on the screen for a few seconds
+(red/avatar/notch.py decides; the eyes are drawn live by red/avatar/perch_draw.py, so they glide instead of
+jumping between pictures). The pocket is a picture (notch_pocket.png); the whole is
 drawn at the companion's opacity, pale and see-through.
 
 Click: the chat window opens. Right-click: the menu. Hidden while a full-screen app or game is in front;
@@ -35,9 +35,9 @@ from .frames import _PIXMAPS, _pixmap, forget_pixmaps, Frames  # noqa: F401 - th
 
 log = logging.getLogger(__name__)
 
-MOVING_MS = 16                # the frame rate while the eyes move (60 a second)
-UP_MS = 50                    # eyes up and still: often enough for a blink
-REST_MS = 200                 # eyes sunk and still: only watching for news
+MOVING_MS = 16                # the frame rate while the eyes move or watch the cursor (60 a second)
+UP_MS = 50                    # the eyes still: often enough for a blink
+EYES_X, EYES_Y = 351.5, 362.0  # between the eyes, in icon units: where Perch looks from
 CHECK_MS = 2000               # full-screen app in front? a new size from the app?
 
 
@@ -54,7 +54,7 @@ def fullscreen_app_in_front() -> bool:
 
 @functools.cache
 def _window_class():
-    from PySide6.QtCore import QPointF, QRectF, QTimer, Qt, Signal
+    from PySide6.QtCore import QPoint, QPointF, QRectF, QTimer, Qt, Signal
     from PySide6.QtGui import QCursor, QGuiApplication, QImage, QPainter
     from .perch_draw import draw_blush, draw_eyes
     from PySide6.QtWidgets import QMenu, QWidget
@@ -95,6 +95,7 @@ def _window_class():
             self.eyes = Eyes(clock, self.rng, self.meter.level)
             self.look = Look(since=clock())       # for a companion without a notch pocket (peek pictures)
             self.drawn = None                     # the pose last painted
+            self.cursor_pos = QCursor.pos         # where the mouse is on the screen (the tests replace it)
             self.frame_name = ""
             self.muted = False                    # the microphone is off (the menu and the tray say so)
             self.convo = False                    # conversation mode: the menu offers "Zip it"
@@ -165,16 +166,17 @@ def _window_class():
             now = self.clock()
             if not self.notch:
                 return self._tick_pictures(now)
+            watching = self.eyes.watching(now)
+            if watching:                          # the eyes follow the cursor, wherever it is on the screen
+                eye = self.mapToGlobal(QPoint(round((EYES_X - self.notch["left"]) * self.scale),
+                                              round((EYES_Y - self.notch["top"]) * self.scale)))
+                cursor = self.cursor_pos()
+                self.eyes.cursor(cursor.x() - eye.x(), cursor.y() - eye.y())
             pose = self.eyes.step(now)
             if pose != self.drawn:
                 self.drawn = pose
                 self.update()
-            if self.eyes.resting(now):
-                interval = REST_MS
-            elif self.eyes.still():
-                interval = UP_MS
-            else:
-                interval = MOVING_MS
+            interval = UP_MS if self.eyes.still() and not watching else MOVING_MS
             timer = getattr(self, "timer", None)          # not yet made while __init__ loads the pictures
             if timer is not None and timer.interval() != interval:
                 timer.setInterval(interval)
@@ -195,7 +197,7 @@ def _window_class():
                     p.drawPixmap(QRectF(0, 0, self.width(), self.height()), pm, QRectF(pm.rect()))
                 p.end()
                 return
-            # Eyes, then the pocket over them (so sunk eyes hide inside it), all solid; then the whole at the
+            # Eyes, then the pocket over them (it hides their lower part), all solid; then the whole at the
             # companion's opacity, so nothing of the eyes shows through the pale pocket.
             dpr = self.devicePixelRatioF()
             img = QImage(round(self.width() * dpr), round(self.height() * dpr),
@@ -206,12 +208,11 @@ def _window_class():
             q.setRenderHint(QPainter.RenderHint.Antialiasing)
             q.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
             pose = self.drawn or self.eyes.cur
-            if self.eyes.visible():
-                q.save()
-                q.scale(self.scale, self.scale)
-                q.translate(-self.notch["left"], -self.notch["top"])
-                draw_eyes(q, pose)
-                q.restore()
+            q.save()
+            q.scale(self.scale, self.scale)
+            q.translate(-self.notch["left"], -self.notch["top"])
+            draw_eyes(q, pose)
+            q.restore()
             pocket = _pixmap(self.sprites.folder / self.notch["pocket"], self.scale, dpr)
             q.drawPixmap(QPointF(0, 0), pocket)
             if pose.blush > 0.01:
@@ -244,15 +245,9 @@ def _window_class():
 
         # --- mouse ----------------------------------------------------------------
 
-        def _hover_x(self, x: float) -> float:
-            return (x - self.width() / 2) / max(1.0, self.width() / 2)
-
         def enterEvent(self, event):  # noqa: N802
-            self.eyes.hover(True, self._hover_x(self.mapFromGlobal(QCursor.pos()).x()))
+            self.eyes.hover(True)                 # it watches the cursor (and a few seconds after it leaves)
             self.tick()
-
-        def mouseMoveEvent(self, event):  # noqa: N802
-            self.eyes.hover(True, self._hover_x(event.position().x()))
 
         def leaveEvent(self, event):  # noqa: N802
             self.eyes.hover(False)

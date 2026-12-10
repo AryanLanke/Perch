@@ -1,14 +1,15 @@
 """Perch's eyes at the notch: what they do, moment by moment (no Qt here; red/avatar/window.py draws them).
 
-Perch sits upright at the top centre of the screen, its pocket's raised corners against the top edge. The
-eyes stay sunk inside the pocket until they're needed (2026-12-11, the owner's choice):
-- they pop up (a little spring) for "Hey Perch", while Perch listens, thinks or talks, and while the mouse
-  is on it; afterwards they stay a moment (longer when the reply had a feeling) and sink back in;
-- while up and idle they glide to look left, right or up now and then, and follow the mouse over Perch;
-- they blink; while Perch talks they bob with the voice and show the reply's feeling.
+Perch sits upright at the top centre of the screen, its pocket's raised corners against the top edge, its
+eyes always out between them (the owner's choices, 2026-12-11). Calm first: mostly the eyes rest.
+- They blink, and only now and then glide to look left, right or up (every 25-60 s).
+- The mouse on Perch makes it watch the cursor: the eyes follow it anywhere on the screen while it is on
+  Perch and for a few seconds after it leaves, then go back to resting.
+- They rise a little (a spring) while Perch listens, thinks or talks, bob with the voice, and show the
+  reply's feeling for a few seconds after it.
 
-Every number of the pose glides toward its target (`perch_draw.blend`); the height uses a spring, so the
-eyes overshoot a little when they pop up. Nothing jumps but a blink and a closed eye (^ ^).
+Every number of the pose glides toward its target (`perch_draw.blend`); the height uses a spring. Nothing
+jumps but a blink and a closed eye (^ ^).
 """
 
 from __future__ import annotations
@@ -20,22 +21,23 @@ from dataclasses import replace
 from typing import Callable
 
 from . import blinking, emotion_from_text
-from .perch_draw import EYE_CENTRE, EYE_TOP, IDLE, POCKET_RIM, POSES, Pose, blend, settled
+from .perch_draw import EYE_CENTRE, EYE_TOP, IDLE, POSES, Pose, blend, settled
 
 NOTCH_TOP = 280.0             # the top edge of the screen, in icon units (scripts/perch_render NOTCH_TOP)
-SUNK = -(POCKET_RIM - EYE_TOP) - 16     # the eyes all the way inside the pocket
 HEADROOM = 6.0                # the eyes stop this far under the screen's edge
 RISE_SCALE = 0.6              # the poses' rises are made for the open edge: smaller under the screen's top
 GAZE_DOWN = 10.0              # the pupils sit a little low, looking down at the user
 TALK_BOB = 16.0               # how far the voice lifts the eyes at full loudness
-LOOK_EVERY = (5.0, 11.0)      # seconds between glances while up and idle
-LOOK_FOR = 1.6                # how long a glance lasts
+LOOK_EVERY = (25.0, 60.0)     # seconds between glances while resting: rare, so it never distracts
+LOOK_FOR = 1.8                # how long a glance lasts
 GLANCES = ("look_left", "look_right", "look_up")
-STAY_UP = 1.5                 # after listening or thinking, the eyes stay up this long
 EMOTION_HOLD = 4.0            # a feeling from the reply stays this long after Perch stops talking
-HOVER_STAY = 0.8              # after the mouse leaves
-GLIDE = 0.14                  # seconds: the time constant of everything but the height
-SPRING, DAMPING = 260.0, 18.0 # the height's spring (a little overshoot: the pop)
+WATCH_AFTER = 4.0             # seconds the eyes keep following the cursor after it leaves Perch
+WATCH_REACH = (36.0, 8.0, -18.0)   # the farthest the pupils go to watch: sideways, down, up (icon units)
+WATCH_NEAR = 260.0            # pixels: a cursor this far away or more gets the full turn
+GLIDE = 0.14                  # seconds: the time constant of the lids, size and blush
+GLIDE_LOOK = 0.22             # the pupils: a little slower, so a glance is a glide
+SPRING, DAMPING = 220.0, 22.0 # the height's spring
 MAX_STEP = 0.05               # longer gaps (a busy PC, a test's clock) are taken as this
 
 TALK_POSE = {None: "talk_1", "happy": "happy_talk_1", "laugh": "laugh", "sad": "sad_talk",
@@ -57,7 +59,19 @@ def at_notch(pose: Pose) -> Pose:
     return replace(pose, rise=rise, look=(pose.look[0], pose.look[1] + GAZE_DOWN))
 
 
-SUNK_POSE = replace(IDLE, rise=SUNK, look=(0.0, GAZE_DOWN))
+def look_toward(dx: float, dy: float) -> tuple[float, float]:
+    """Where the pupils go to look at a point dx, dy pixels from Perch's eyes (y down)."""
+    dist = math.hypot(dx, dy)
+    if dist < 1:
+        return (0.0, 0.0)
+    reach = min(1.0, dist / WATCH_NEAR)
+    side, down, up = WATCH_REACH
+    x = dx / dist * reach * side
+    y = dy / dist * reach * (down if dy > 0 else -up)
+    return (x, y)
+
+
+REST = at_notch(IDLE)
 
 
 class Eyes:
@@ -70,17 +84,17 @@ class Eyes:
         self.state = "idle"
         self.emotion: str | None = None
         self.emotion_until = 0.0
-        self.up_until = 0.0
         self.hovered = False
-        self.hover_x = 0.0                    # -1 (left edge of Perch) .. 1 (right edge)
+        self.watch_until = 0.0                # following the cursor until then (and while hovered)
+        self.watch_look = (0.0, 0.0)          # where the cursor is, as a pupil offset
         self.glance: str | None = None
         self.glance_until = 0.0
         self.next_glance = now + self.rng.uniform(*LOOK_EVERY)
-        self.pose_name = "sunk"
-        self.cur = SUNK_POSE
+        self.pose_name = "idle"
+        self.cur = REST
+        self.goal = REST                      # the target of the last step
         self.rise_v = 0.0
         self.last = now
-        self.goal = SUNK_POSE                  # the target of the last step
 
     # --- what happens ------------------------------------------------------------
 
@@ -91,10 +105,8 @@ class Eyes:
             self.emotion = "happy" if feeling == "greeting" else feeling
         elif state in ("listening", "thinking"):
             self.emotion, self.emotion_until = None, 0.0
-        if state == "idle" and self.state != "idle":
-            if self.state == "speaking" and self.emotion:
-                self.emotion_until = now + EMOTION_HOLD
-            self.up_until = max(self.up_until, now + (EMOTION_HOLD if self.emotion else STAY_UP))
+        if state == "idle" and self.state == "speaking" and self.emotion:
+            self.emotion_until = now + EMOTION_HOLD
         self.state = state
 
     def said(self, text: str) -> None:
@@ -102,40 +114,39 @@ class Eyes:
         if feeling and self.state == "speaking":
             self.emotion = "happy" if feeling == "greeting" else feeling
 
-    def hover(self, on: bool, x: float = 0.0) -> None:
-        if on:
-            self.hover_x = max(-1.0, min(1.0, x))
-        elif self.hovered:
-            self.up_until = max(self.up_until, self.clock() + HOVER_STAY)
+    def hover(self, on: bool) -> None:
+        """The mouse came onto Perch (on) or left it: it watches the cursor a few seconds more."""
+        if not on and self.hovered:
+            self.watch_until = self.clock() + WATCH_AFTER
         self.hovered = on
 
-    # --- where the eyes should be -------------------------------------------------------
+    def watching(self, now: float | None = None) -> bool:
+        now = self.clock() if now is None else now
+        return self.hovered or now < self.watch_until
 
-    def up(self, now: float) -> bool:
-        return self.state != "idle" or self.hovered or now < self.up_until or now < self.emotion_until
+    def cursor(self, dx: float, dy: float) -> None:
+        """Where the cursor is now, in pixels from Perch's eyes (the window asks while watching)."""
+        self.watch_look = look_toward(dx, dy)
+
+    # --- where the eyes should be -------------------------------------------------------
 
     def target(self, now: float) -> Pose:
         if now >= self.emotion_until and self.state != "speaking":
             self.emotion = None
-        if not self.up(now):
-            self.glance = None
-            self.pose_name = "sunk"
-            return SUNK_POSE
         if self.state == "speaking":
             self.pose_name = TALK_POSE.get(self.emotion, "talk_1")
             pose = POSES[self.pose_name]
-            pose = replace(pose, rise=pose.rise + TALK_BOB * max(0.0, min(1.0, self.level())))
-            return at_notch(pose)
+            return at_notch(replace(pose, rise=pose.rise + TALK_BOB * max(0.0, min(1.0, self.level()))))
         if self.state in STATE_POSE:
             self.pose_name = STATE_POSE[self.state]
             return at_notch(POSES[self.pose_name])
         if self.emotion:
             self.pose_name = FEELING_POSE.get(self.emotion, "idle")
             return at_notch(POSES[self.pose_name])
-        if self.hovered:                       # it watches the mouse
+        if self.watching(now):                 # it watches the cursor
             self.glance = None
             self.pose_name = "watch"
-            return at_notch(replace(IDLE, look=(34.0 * self.hover_x, -2.0)))
+            return at_notch(replace(IDLE, look=self.watch_look))
         if self.glance and now >= self.glance_until:
             self.glance = None
             self.next_glance = now + self.rng.uniform(*LOOK_EVERY)
@@ -157,7 +168,11 @@ class Eyes:
             rise = self.cur.rise
             self.rise_v += (SPRING * (goal.rise - rise) - DAMPING * self.rise_v) * dt
             rise += self.rise_v * dt
-            self.cur = replace(blend(self.cur, goal, 1.0 - math.exp(-dt / GLIDE)), rise=rise)
+            moved = blend(self.cur, goal, 1.0 - math.exp(-dt / GLIDE))
+            k = 1.0 - math.exp(-dt / GLIDE_LOOK)
+            look = (self.cur.look[0] + (goal.look[0] - self.cur.look[0]) * k,
+                    self.cur.look[1] + (goal.look[1] - self.cur.look[1]) * k)
+            self.cur = replace(moved, rise=rise, look=look)
         return self.drawn(now)
 
     def jump(self) -> Pose:
@@ -169,22 +184,14 @@ class Eyes:
         return self.drawn(now)
 
     def drawn(self, now: float) -> Pose:
-        if self.cur.closed is None and self.cur.rise > SUNK + 20 and blinking(now):
+        if self.cur.closed is None and blinking(now):
             return replace(self.cur, closed="line")
         return self.cur
-
-    def resting(self, now: float) -> bool:
-        """Nothing will move until something happens: sunk and still."""
-        return (not self.up(now) and abs(self.rise_v) < 0.5 and settled(self.cur, SUNK_POSE))
 
     def still(self) -> bool:
         """At the last target and not moving (only a blink can change what is drawn)."""
         return abs(self.rise_v) < 0.5 and settled(self.cur, self.goal)
 
-    def visible(self) -> bool:
-        """Any of the eyes is over the pocket's rim."""
-        return self.cur.rise > SUNK + 4
 
-
-__all__ = ["Eyes", "at_notch", "SUNK", "SUNK_POSE", "NOTCH_TOP", "EMOTION_HOLD", "STAY_UP", "HOVER_STAY",
+__all__ = ["Eyes", "at_notch", "look_toward", "REST", "NOTCH_TOP", "EMOTION_HOLD", "WATCH_AFTER",
            "LOOK_EVERY", "LOOK_FOR"]
