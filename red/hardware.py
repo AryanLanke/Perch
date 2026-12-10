@@ -13,7 +13,7 @@ Whisper (A2e, measured on the user's own voice): base.en misheard most of the ti
 small read its hotword list back instead of a 2-minute talk. small.en heard best on the CPU (0.31 GB of
 RAM, about 0.5 s a sentence); large-v3-turbo heard best of all (1.15 GB of VRAM, 0.26 s), but next to
 the 4B model's 2.9 GB it only fits from 6 GB up. On the GPU it is given back with the model's memory
-(red/light.py), so an idle Milo still holds no VRAM.
+(red/light.py), so an idle Perch still holds no VRAM.
 
 No GPU means Qwen2.5 3B, not Qwen3.5: with Ollama 0.40.11, Qwen3.5 can't
 reuse the cached router prompt, so on a CPU it re-reads about 3,500 tokens
@@ -125,7 +125,7 @@ def gpu_gb() -> float | None:
 
 def gpu_free_gb(run: Callable = subprocess.run, which: Callable = shutil.which) -> float | None:
     """Free memory on the biggest NVIDIA GPU right now, in GB (nvidia-smi), or None. For the tier
-    benchmark (red/bench.py): a card that a game or Milo's own model is using has less room."""
+    benchmark (red/bench.py): a card that a game or Perch's own model is using has less room."""
     exe = which("nvidia-smi")
     if not exe:
         return None

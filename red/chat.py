@@ -1,10 +1,10 @@
-"""Talking with Milo like a friend, not a help desk.
+"""Talking with Perch like a friend, not a help desk.
 
 When something you say isn't a command ("what's going on in your mind?",
 "I had a rough day", "should I take the job?"), the router's stock reply is
-replaced by a real conversation turn: the local model, with Milo's
+replaced by a real conversation turn: the local model, with Perch's
 personality and the last few things you both said, answers like a person
-would. Milo keeps a short memory of the conversation and forgets it after a
+would. Perch keeps a short memory of the conversation and forgets it after a
 quiet spell, so an old chat doesn't leak into a new one.
 """
 
@@ -40,8 +40,8 @@ from .humanize import (  # noqa: F401 - still read from here by the tests and ot
 
 log = logging.getLogger(__name__)
 
-MAX_TURNS = 12                 # remembered lines (yours and Milo's)
-FORGET_AFTER = 10 * 60.0       # seconds of quiet before Milo starts a fresh conversation
+MAX_TURNS = 12                 # remembered lines (yours and Perch's)
+FORGET_AFTER = 10 * 60.0       # seconds of quiet before Perch starts a fresh conversation
 CHAT_TEMPERATURE = 0.75        # some life in it; routing stays at 0
 
 
@@ -60,12 +60,12 @@ class Chat:
         self._clock = clock
         self._now = now
         self._personality = personality or (lambda: "")
-        self.persona = persona            # -> red.companions.Companion: who is on duty (None: Milo as written)
+        self.persona = persona            # -> red.companions.Companion: who is on duty (None: Perch as written)
         self.chattiness = chattiness      # -> "quiet" | "friendly" | "chatty" | "companion" (None: the pack's)
         self._rng = rng or random.Random()
         self.memory = memory              # red.memory.Memory: the profile and facts
         self.learner = learner            # red.memory.Learner: facts from chats, when idle
-        self._awaiting_name = False       # Milo just asked "what should I call you?"
+        self._awaiting_name = False       # Perch just asked "what should I call you?"
         self._forget_after = forget_after
         self.turns: deque[tuple[str, str]] = deque(maxlen=max_turns)
         self._last = clock()
@@ -118,14 +118,14 @@ class Chat:
         """
         self._expire()
         self.turns.append(("User", " ".join(said.split())))
-        self.turns.append(("Milo", " ".join(reply.split())))
+        self.turns.append(("Perch", " ".join(reply.split())))
         self._last = self._clock()
         if note and self.one is not None:
             self.one.note(said, reply)
 
     def drop_last(self) -> bool:
         """Undo the last remembered exchange — a half answer the user talked over (A2g)."""
-        if len(self.turns) < 2 or self.turns[-1][0] != "Milo" or self.turns[-2][0] != "User":
+        if len(self.turns) < 2 or self.turns[-1][0] != "Perch" or self.turns[-2][0] != "User":
             return False
         _, reply = self.turns.pop()
         _, said = self.turns.pop()
@@ -170,7 +170,7 @@ class Chat:
 
     def prompt(self, said: str) -> str:
         me = self.my_name()
-        lines = [f"{me if who == 'Milo' else who}: {text}" for who, text in self.turns]
+        lines = [f"{me if who == 'Perch' else who}: {text}" for who, text in self.turns]
         history = "\n".join(lines) if lines else "(this is the start of the conversation)"
         return (f"{self.turn_context(said)}Conversation so far:\n{history}\n\n"
                 f"The user now says: {said}")
@@ -217,7 +217,7 @@ class Chat:
         said = [text for who, text in self.turns if who == "User"] + [self.turn_said]
         if _fit.invented_reference(sentence, said):
             try:
-                said += self._facts(self.turn_said)          # what they told Milo before counts too
+                said += self._facts(self.turn_said)          # what they told Perch before counts too
             except Exception:  # noqa: BLE001
                 log.exception("Couldn't read the saved facts")
             if _fit.invented_reference(sentence, said):
@@ -299,7 +299,7 @@ class Chat:
         return text
 
     def _ask_name(self) -> str:
-        """Once, ever: "What should I call you?" when Milo doesn't know the name yet."""
+        """Once, ever: "What should I call you?" when Perch doesn't know the name yet."""
         if self.memory is None or self.is_debate or self.user_name():
             return ""
         try:
@@ -312,7 +312,7 @@ class Chat:
         return ASK_NAME
 
     def history(self, max_lines: int = 6) -> str:
-        """The last few lines of the conversation ("User: ...", "Milo: ..."), or "" if it's new.
+        """The last few lines of the conversation ("User: ...", "Perch: ..."), or "" if it's new.
 
         Tools and the router use it to understand "that series" or "tell me more".
         """
@@ -326,24 +326,24 @@ class Chat:
             return None
         try:
             return self.persona()
-        except Exception:  # noqa: BLE001 - Milo as written beats no reply
+        except Exception:  # noqa: BLE001 - Perch as written beats no reply
             log.exception("Couldn't read the companion pack")
             return None
 
     def my_name(self) -> str:
         c = self.companion()
-        return c.name if c is not None else "Milo"
+        return c.name if c is not None else "Perch"
 
     def system(self, base: str | None = None) -> str:
         """The system prompt: the fixed rules first (`base`, CHAT_SYSTEM by default; the one call
-        adds its tools), then the companion's character, then the user's own tuning, then what Milo
+        adds its tools), then the companion's character, then the user's own tuning, then what Perch
         knows about them."""
         if self.is_debate and base is None:
             name = self.my_name()
-            return DEBATE_SYSTEM if name == "Milo" else DEBATE_SYSTEM.replace("You are Milo,", f"You are {name},", 1)
+            return DEBATE_SYSTEM if name == "Perch" else DEBATE_SYSTEM.replace("You are Perch,", f"You are {name},", 1)
         try:
             personality = self._personality() or ""
-        except Exception:  # noqa: BLE001 - Milo without the tuning beats no reply
+        except Exception:  # noqa: BLE001 - Perch without the tuning beats no reply
             log.exception("Couldn't read the custom personality")
             personality = ""
         companion = self.companion()
@@ -356,7 +356,7 @@ class Chat:
     def prime(self) -> None:
         """Have the model read the chat prompt now, while the user is still talking.
 
-        Called when Milo wakes. Ollama keeps the prompt it last read, so the real reply
+        Called when Perch wakes. Ollama keeps the prompt it last read, so the real reply
         only reads the new words: the first sentence came 1.4 s after the transcript
         when the router's prompt was the one cached, about 0.3 s when the chat's was.
         One token, thrown away; it also loads the model if it was unloaded. With the one
@@ -409,7 +409,7 @@ class Chat:
         return said_back
 
     def clean_talk(self, raw: str) -> str:
-        """A whole reply (not streamed) as Milo would say it: no tags, no invented life, not too long."""
+        """A whole reply (not streamed) as Perch would say it: no tags, no invented life, not too long."""
         kept = [human(s) for s in _speech.sentences([raw])]
         for i, s in enumerate(kept):
             why = self.unfit(s) if s else ""
@@ -466,7 +466,7 @@ class Chat:
         return " ".join(said_back)
 
     def reply(self, said: str, fallback: str = "") -> str:
-        """Milo's answer to `said`, remembered. Falls back to `fallback` if the model fails."""
+        """Perch's answer to `said`, remembered. Falls back to `fallback` if the model fails."""
         self._expire()
         said = " ".join(said.split())
         self.turn_said = said
@@ -494,8 +494,8 @@ class Chat:
 
 
 def make_chat(llm, settings, *, learn: bool = True) -> Chat:
-    """The Chat the voice and typed loops use: Milo's character, the user's own tuning,
-    and long-term memory (red/memory.py), learning from chats while Milo is idle."""
+    """The Chat the voice and typed loops use: Perch's character, the user's own tuning,
+    and long-term memory (red/memory.py), learning from chats while Perch is idle."""
     from .memory import Learner, Memory
     home = settings.home
     memory = Memory(home)

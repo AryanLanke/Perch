@@ -1,13 +1,13 @@
 """Write, explain and fix code (docs/archive/plan-v1.md B2).
 
-- write_code: Milo writes the code into the chat window as it's generated, and
+- write_code: Perch writes the code into the chat window as it's generated, and
   says one line out loud ("Here you go, it's in the chat window") with what
   the code does. It never reads code aloud.
 - explain_code / fix_code: the code on the clipboard (the default) or a file
   you name. A fix goes into the chat window; the file itself is never changed.
 
-Milo never runs code, including the code it writes (docs/archive/plan-v1.md Rules). Python is
-checked with compile(), which only parses it, so Milo can say honestly when it
+Perch never runs code, including the code it writes (docs/archive/plan-v1.md Rules). Python is
+checked with compile(), which only parses it, so Perch can say honestly when it
 wrote something broken. Without a chat window (typed mode, overlay off), the
 code is saved as a new file in Documents\\Red Code, never over an old one.
 """
@@ -28,7 +28,7 @@ MAX_CODE = 12_000               # characters
 MAX_SOURCE = 200_000            # bytes of a file to explain or fix
 CODE_TOKENS = 2_400
 
-WRITE_SYSTEM = """You are Milo, the user's programmer friend. Write the code they ask for.
+WRITE_SYSTEM = """You are Perch, the user's programmer friend. Write the code they ask for.
 - Complete, working code in one file, with a few short comments where they help. Keep it under about 100 lines.
 - Use only the standard library unless they name a package. Default to Python on Windows.
 - The code must do exactly what they asked and nothing hidden. Don't delete files, send data anywhere or change system settings unless that is exactly what they asked for; prefer a dry run or asking first in the code when files get renamed or moved.
@@ -36,13 +36,13 @@ WRITE_SYSTEM = """You are Milo, the user's programmer friend. Write the code the
 - summary: one short spoken sentence saying what the code does. No code, symbols or file paths in it.
 Reply with JSON only: {"language": "...", "summary": "...", "code": "..."}"""
 
-FIX_SYSTEM = """You are Milo, the user's programmer friend. Fix the code below: find what's wrong (bugs, errors, the thing they describe) and return the whole corrected code.
+FIX_SYSTEM = """You are Perch, the user's programmer friend. Fix the code below: find what's wrong (bugs, errors, the thing they describe) and return the whole corrected code.
 - Change only what's needed, and keep their style.
 - language: the language in lower case.
 - summary: one or two short spoken sentences on what was wrong and what you changed. No code or symbols in it.
 Reply with JSON only: {"language": "...", "summary": "...", "code": "..."}"""
 
-EXPLAIN_SYSTEM = """You are Milo, the user's programmer friend. Explain the code below out loud in 2 to 4 short spoken sentences: what it does, how, and anything risky or odd about it. No code, symbols, lists or markdown; say names in plain words.
+EXPLAIN_SYSTEM = """You are Perch, the user's programmer friend. Explain the code below out loud in 2 to 4 short spoken sentences: what it does, how, and anything risky or odd about it. No code, symbols, lists or markdown; say names in plain words.
 Reply with JSON only: {"answer": "<your explanation>"}"""
 
 CODE_SCHEMA = {
@@ -56,7 +56,7 @@ CODE_SCHEMA = {
     "additionalProperties": False,
 }
 
-CREATIVE_SYSTEM = """You are Milo, the user's witty friend. Write what they ask for (a poem, a story, a joke, a toast...), short enough to say out loud in under a minute, in plain spoken English. No markdown, lists or emoji.
+CREATIVE_SYSTEM = """You are Perch, the user's witty friend. Write what they ask for (a poem, a story, a joke, a toast...), short enough to say out loud in under a minute, in plain spoken English. No markdown, lists or emoji.
 Reply with JSON only: {"answer": "<what you wrote>"}"""
 
 _NOT_CODE = re.compile(r"\b(?:poem|poetry|story|stories|song|lyrics|rap|essay|haiku|joke|limerick|"
@@ -282,7 +282,7 @@ class _CodeTool(_UsesLLM):
 class WriteCode(_CodeTool):
     name = "write_code"
     description = ("Write program code the user asks for (a script, a function, a web page), shown in "
-                   "Milo's chat window and never run: 'write me a Python script that renames my photos "
+                   "Perch's chat window and never run: 'write me a Python script that renames my photos "
                    "by date', 'make a PowerShell script to list big files', 'code a function that "
                    "checks primes'. Only code: a poem, story, message or mail is not code. Not for "
                    "explaining or fixing existing code.")

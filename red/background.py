@@ -1,10 +1,10 @@
-"""Run Milo with no window, so closing PowerShell doesn't stop it.
+"""Run Perch with no window, so closing PowerShell doesn't stop it.
 
-    python -m red background     start Milo hidden, then give you the prompt back
-    python -m red stop           stop the hidden Milo (and turn the microphone off)
-    python -m red status         say whether a hidden Milo is running
+    python -m red background     start Perch hidden, then give you the prompt back
+    python -m red stop           stop the hidden Perch (and turn the microphone off)
+    python -m red status         say whether a hidden Perch is running
 
-The hidden Milo is the same program with no console. It keeps its process
+The hidden Perch is the same program with no console. It keeps its process
 number in RED_HOME\\logs\\red.pid, and writes to the usual logs. Spoken
 confirmations work as usual; typed ones can't, because there is no console.
 """
@@ -71,10 +71,10 @@ def _pythonw() -> str:
 
 def start(home: Path, *, popen: Callable = subprocess.Popen,
           runner: Callable = subprocess.run, python: str | None = None) -> int:
-    """Start a hidden Milo. Returns its process id."""
+    """Start a hidden Perch. Returns its process id."""
     existing = read_pid(home)
     if existing is not None and is_running(existing, runner):
-        raise BackgroundError(f"Milo is already running in the background (process {existing}). "
+        raise BackgroundError(f"Perch is already running in the background (process {existing}). "
                               "Use 'python -m red stop' first to restart it.")
     pid_file(home).parent.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, RED_HOME=str(home))
@@ -87,7 +87,7 @@ def start(home: Path, *, popen: Callable = subprocess.Popen,
 
 
 def stop(home: Path, *, runner: Callable = subprocess.run) -> bool:
-    """Stop the hidden Milo and everything it started. Returns False if none was running."""
+    """Stop the hidden Perch and everything it started. Returns False if none was running."""
     pid = read_pid(home)
     try:
         if pid is None or not is_running(pid, runner):
@@ -100,7 +100,7 @@ def stop(home: Path, *, runner: Callable = subprocess.run) -> bool:
 
 
 def release_pid(home: Path, *, pid: int | None = None, parent: int | None = None) -> bool:
-    """A deliberate quit ("Quit Milo", Ctrl+C): delete red.pid so the watchdog doesn't start Milo again.
+    """A deliberate quit ("Quit Perch", Ctrl+C): delete red.pid so the watchdog doesn't start Perch again.
 
     Only when the file names this process, or its parent: the venv's pythonw.exe is a launcher that
     starts the real interpreter as a child, so red.pid usually holds the launcher's number. A crash
@@ -111,15 +111,15 @@ def release_pid(home: Path, *, pid: int | None = None, parent: int | None = None
     parent = os.getppid() if parent is None else parent
     held = read_pid(home)
     if held is None or held not in (pid, parent):
-        return False                  # another Milo's file, or none: not ours to delete
+        return False                  # another Perch's file, or none: not ours to delete
     pid_file(home).unlink(missing_ok=True)
-    log.info("Quit on purpose: removed %s, so Milo stays stopped.", PID_NAME)
+    log.info("Quit on purpose: removed %s, so Perch stays stopped.", PID_NAME)
     return True
 
 
 def _start_if_needed(home: Path, *, runner: Callable = subprocess.run,
                      popen: Callable = subprocess.Popen, python: str | None = None) -> bool:
-    """Start a hidden Milo if none is running. True when one was started."""
+    """Start a hidden Perch if none is running. True when one was started."""
     pid = read_pid(home)
     if pid is not None and is_running(pid, runner):
         return False
@@ -135,10 +135,10 @@ MAX_RESTARTS_PER_HOUR = 3
 
 
 class Watchdog:
-    """Starts Milo again after a crash (docs/archive/plan-v1.md task 2.4).
+    """Starts Perch again after a crash (docs/archive/plan-v1.md task 2.4).
 
     A crash leaves red.pid behind with no process; `python -m red stop` deletes the file, so a
-    Milo you stopped on purpose stays stopped. At most MAX_RESTARTS_PER_HOUR, so a Milo that
+    Perch you stopped on purpose stays stopped. At most MAX_RESTARTS_PER_HOUR, so a Perch that
     crashes at start doesn't loop forever.
     """
 
@@ -149,7 +149,7 @@ class Watchdog:
         self.gave_up = False
 
     def check(self, now: float) -> bool:
-        """Restart a crashed Milo. True when it was started again."""
+        """Restart a crashed Perch. True when it was started again."""
         pid = read_pid(self.home)
         if pid is None or is_running(pid, self.runner):
             return False
@@ -157,10 +157,10 @@ class Watchdog:
         if len(self.restarts) >= MAX_RESTARTS_PER_HOUR:
             if not self.gave_up:
                 self.gave_up = True
-                log.error("Milo stopped %d times in the last hour; not starting it again. See red.log, "
+                log.error("Perch stopped %d times in the last hour; not starting it again. See red.log, "
                           "then press the hotkey or run 'python -m red background'.", len(self.restarts))
             return False
-        log.warning("Milo stopped unexpectedly (process %s); starting it again.", pid)
+        log.warning("Perch stopped unexpectedly (process %s); starting it again.", pid)
         pid_file(self.home).unlink(missing_ok=True)
         try:
             start(self.home, popen=self.popen, runner=self.runner, python=self.python)
@@ -173,11 +173,11 @@ class Watchdog:
 
 def watch(home: Path, *, hotkey: str, runner: Callable = subprocess.run,
           popen: Callable = subprocess.Popen) -> None:
-    """Register the hotkey and start Milo whenever it isn't running. Runs until killed.
+    """Register the hotkey and start Perch whenever it isn't running. Runs until killed.
 
-    Milo's own listener handles the hotkey while Milo is running, so this only
-    acts when Milo is down (the pid file says so). Every WATCHDOG_SECONDS it also
-    starts a crashed Milo again (`Watchdog`). A second watcher is refused.
+    Perch's own listener handles the hotkey while Perch is running, so this only
+    acts when Perch is down (the pid file says so). Every WATCHDOG_SECONDS it also
+    starts a crashed Perch again (`Watchdog`). A second watcher is refused.
     """
     from .hotkeys import normalize_hotkey   # not .listener: that loads numpy and audio
     try:
@@ -219,24 +219,24 @@ def main(action: str, home: Path, hotkey: str | None = None) -> int:
         except BackgroundError as e:
             print(e)
             return 1
-        print(f"Milo is running in the background (process {pid}). It takes about 10 seconds to "
-              "load; then say \"Hey Milo\" or press Ctrl+Alt+R.\nStop it with: python -m red stop")
+        print(f"Perch is running in the background (process {pid}). It takes about 10 seconds to "
+              "load; then say \"Hey Perch\" or press Ctrl+Alt+R.\nStop it with: python -m red stop")
         return 0
     if action == "stop":
         if stop(home):
-            print("Milo stopped. The microphone is off. (The Ctrl+Alt+R watcher stays on, "
-                  "so the hotkey can start Milo again.)")
+            print("Perch stopped. The microphone is off. (The Ctrl+Alt+R watcher stays on, "
+                  "so the hotkey can start Perch again.)")
         else:
-            print("No hidden Milo is running.")
+            print("No hidden Perch is running.")
         return 0
     if action == "hotkey":
         if hotkey is None:
-            print("Milo's hotkey is turned off (RED_HOTKEY), so there's nothing to watch.")
+            print("Perch's hotkey is turned off (RED_HOTKEY), so there's nothing to watch.")
             return 1
         watch(home, hotkey=hotkey)
         return 0
     pid = read_pid(home)
     running = pid is not None and is_running(pid)
-    print(f"Milo is running in the background (process {pid})." if running
-          else "No hidden Milo is running.")
+    print(f"Perch is running in the background (process {pid})." if running
+          else "No hidden Perch is running.")
     return 0

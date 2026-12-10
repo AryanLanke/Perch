@@ -11,7 +11,7 @@ from .overlay_base import Overlay, _check_state, _clean
 # Glow around the screen edges
 # --------------------------------------------------------------------------
 
-# Colours that sweep around the edges, per state. Milo's own warm colours
+# Colours that sweep around the edges, per state. Perch's own warm colours
 # while it listens and speaks, cooler ones while it thinks or asks.
 GLOW_PALETTES = {
     "listening": ("#ff3b30", "#ff9500", "#ff2d55", "#bf5af2"),
@@ -122,7 +122,7 @@ def edge_strips(x: int, y: int, width: int, height: int, depth: int) -> dict[str
 
 @functools.cache
 def _glow_class():
-    """Build the Qt glow classes. Imported lazily so Milo runs without PySide6."""
+    """Build the Qt glow classes. Imported lazily so Perch runs without PySide6."""
     from PySide6.QtCore import QElapsedTimer, QObject, QPointF, QRectF, Qt, QTimer, Signal, Slot
     from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QGuiApplication, QImage,
                                QPainter, QPen)
@@ -152,7 +152,7 @@ def _glow_class():
             self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
             self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
             self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-            self.setWindowTitle("Milo")
+            self.setWindowTitle("Perch")
             self.glow, self.side = glow, side
 
         def paintEvent(self, event):  # noqa: N802 (Qt name)

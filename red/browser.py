@@ -1,7 +1,7 @@
 """Which browser opens pages: RED_BROWSER, or the one the user names.
 
 Windows' default browser isn't always the one you use (on the developer's
-PC it's Edge, but Chrome is the one with YouTube open). So Milo starts the
+PC it's Edge, but Chrome is the one with YouTube open). So Perch starts the
 browser named by RED_BROWSER (chrome by default; edge, firefox, or default
 for the Windows default), or the one asked for ("open YouTube from Chrome").
 
@@ -28,7 +28,7 @@ log = logging.getLogger(__name__)
 
 CHOICES = ("chrome", "edge", "firefox", "default")
 DEFAULT = "chrome"
-# The browsers the user can name, their App Paths key, and how Milo says them.
+# The browsers the user can name, their App Paths key, and how Perch says them.
 EXES = {"chrome": "chrome.exe", "edge": "msedge.exe", "firefox": "firefox.exe"}
 NAMES = {"chrome": "Chrome", "edge": "Edge", "firefox": "Firefox"}
 

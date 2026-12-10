@@ -1,4 +1,4 @@
-"""A tiny in-process event bus (docs/archive/plan-v1.md 0.2), so the companion can follow what Milo hears and says.
+"""A tiny in-process event bus (docs/archive/plan-v1.md 0.2), so the companion can follow what Perch hears and says.
 
     from red import events
     events.on("said", lambda text: bubble.reveal(text))
@@ -7,7 +7,7 @@
 Names in use:
 - `state(name, text)`: idle, listening, thinking, speaking, error (the overlay's states)
 - `heard(text)`: the user's words, once the transcript is final
-- `said(text)`: one piece of Milo's reply, at the moment its audio starts playing (not when written)
+- `said(text)`: one piece of Perch's reply, at the moment its audio starts playing (not when written)
 - `emotion(name, strength)`, `companion(id)`, `idle_action(name)`, `mic(muted)`
 
 Handlers run on the emitter's thread, in the order they were added. A handler that
@@ -54,7 +54,7 @@ def emit(event: str, /, **payload) -> None:
     for fn in handlers:
         try:
             fn(**payload)
-        except Exception:  # noqa: BLE001 - a display or a plugin must never break Milo
+        except Exception:  # noqa: BLE001 - a display or a plugin must never break Perch
             log.exception("Event handler for %r failed", event)
 
 

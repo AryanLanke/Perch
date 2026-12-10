@@ -121,7 +121,7 @@ def test_each_turn_has_the_history_and_still_wants_a_reply():
     assert system == DEBATE_SYSTEM
     assert "The debate topic is: taxes." in prompt
     assert "User: Let's debate about taxes" in prompt
-    assert "Milo: Cities need the tax money. Your turn." in prompt
+    assert "Perch: Cities need the tax money. Your turn." in prompt
     assert "The user now says: Farms are the real economy though.\n\n(Keep it going:" in prompt
 
 
@@ -169,7 +169,7 @@ def test_debate_ends_without_bothering_the_model(said, reply):
     assert len(llm.calls) == calls                 # never asked the model
     assert not chat.is_debate and chat.debate_topic == ""
     assert chat.turns[-2] == ("User", said)        # still remembered
-    assert chat.turns[-1] == ("Milo", reply)
+    assert chat.turns[-1] == ("Perch", reply)
 
 
 def test_stop_in_the_middle_of_something_else_is_not_the_end():

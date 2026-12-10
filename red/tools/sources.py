@@ -7,7 +7,7 @@ What was tried and left out, with reasons (checked live, 2026-11-09):
   "Windows 11" a kernel-security paper). A small model would call that agreement.
 - Wikidata: the top hit for "Siri" is a given name.
 
-What is used: SearXNG, a free meta-search engine that runs on this PC. Milo asks
+What is used: SearXNG, a free meta-search engine that runs on this PC. Perch asks
 it only when RED_SEARCH_URL is set to a loopback address (for example
 http://127.0.0.1:8888) and its JSON output is switched on. It needs no account
 and no key. SearXNG sends the search words to the engines it is set up with,

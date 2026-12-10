@@ -1,4 +1,4 @@
-"""The chat window (docs/archive/plan-v1.md A4): type to Milo, and see code, drafts and tool results.
+"""The chat window (docs/archive/plan-v1.md A4): type to Perch, and see code, drafts and tool results.
 
 Open it with Ctrl+Alt+Space (RED_CHAT_HOTKEY) or by saying "open chat". It
 holds one conversation with the voice loop: what you say aloud and what you
@@ -8,9 +8,9 @@ type land in the same `Chat`, so "what did I just ask?" works either way.
   ones (`typed_turn`), on a worker thread; the reply shows up as text and
   isn't spoken.
 - Spoken turns appear too: the voice loop's own lines ("You said: ...",
-  "Milo: ...") are mirrored in (`ChatUI.feed`), so nothing in the listener changes.
+  "Perch: ...") are mirrored in (`ChatUI.feed`), so nothing in the listener changes.
 - Code in a reply (``` fences) gets Copy and Save buttons. Save opens a dialog
-  in Documents\\Red Code that asks before replacing a file. Milo never runs it.
+  in Documents\\Red Code that asks before replacing a file. Perch never runs it.
 - A mail draft gets a Send button; sending still goes through the tool's
   read-back (the Executor asks once).
 
@@ -204,7 +204,7 @@ def _attach_chat_window(app):
             return None
         ui = ChatUI(lambda text: typed_turn(app, text),
                     lambda tool, args, said: run_action(app, tool, args, said))
-    except Exception:  # noqa: BLE001 - Milo works without the window
+    except Exception:  # noqa: BLE001 - Perch works without the window
         log.exception("Couldn't set up the chat window")
         return None
     out = app.out

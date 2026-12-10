@@ -41,7 +41,7 @@ KEEP_LOADED_CHOICES = {
 # How Perch listens (docs/archive/plan-v1.md 1, stage 1). RED_MIC_MODE; "name" is the default.
 MIC_MODES = {
     "name": ("By name (recommended)",
-             "Say \"Hey Milo\" to call me when I'm hidden. Once I'm on screen, just say my name."),
+             "Say \"Hey Perch\" to call me when I'm hidden. Once I'm on screen, just say my name."),
     "always": ("Always listening",
                "No name needed while I'm on screen: I answer whatever sounds like it's meant for me."),
     "button": ("Only when you click",

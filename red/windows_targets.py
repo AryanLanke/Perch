@@ -91,7 +91,7 @@ def folder_target(name: str) -> Target:
 def browser_target(exe: str | None = None, page: tuple[str, ...] | str = ()) -> Target:
     """A browser window showing a page.
 
-    exe is the browser Milo started ("chrome.exe"); None means the Windows
+    exe is the browser Perch started ("chrome.exe"); None means the Windows
     default (or any browser, if Windows doesn't say which). page is the words
     the page's title should have: the site's name ("youtube") or the search.
     """
@@ -128,7 +128,7 @@ def default_browser_exe(assoc: Callable[[], str | None] | None = None,
     Otherwise the registry: newer Windows 11 builds keep the choice in
     UserChoiceLatest\\ProgId and leave the old UserChoice key stale. On the
     developer's PC UserChoice still said Edge while links opened in Chrome,
-    so Milo fronted an idle Edge window over the YouTube it had opened.
+    so Perch fronted an idle Edge window over the YouTube it had opened.
     """
     if sys.platform != "win32" and assoc is None and prog_ids is None:
         return None

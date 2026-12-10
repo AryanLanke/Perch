@@ -1,6 +1,6 @@
-"""Child processes that can't outlive Milo.
+"""Child processes that can't outlive Perch.
 
-On Windows, each server runs inside a Job Object with "kill on close". If Milo
+On Windows, each server runs inside a Job Object with "kill on close". If Perch
 exits or crashes, Windows ends the server and anything it started (such as
 Ollama's model runner), so nothing is left holding GPU memory.
 """
@@ -96,7 +96,7 @@ class _KillOnCloseJob:
 
 
 class ManagedServer:
-    """Start a local server, wait until it answers, and stop it with Milo."""
+    """Start a local server, wait until it answers, and stop it with Perch."""
 
     def __init__(self, name: str, cmd: list[str], health_url: str, log_path: Path,
                  env: dict[str, str] | None = None):

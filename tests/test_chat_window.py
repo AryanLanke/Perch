@@ -57,18 +57,18 @@ def test_code_filename(language, n, name):
 
 @pytest.mark.parametrize("line, who, text", [
     ("You said: open Edge", "you", "open Edge"),
-    ("Milo: Opening Edge.", "red", "Opening Edge."),
-    ("Milo (hello): Morning, Aryan!", "red", "Morning, Aryan!"),
-    ("Milo (reminder): Call mom.", "red", "Call mom."),
-    ("  Milo asks: Shut down now?", "red", "Shut down now?"),
-    ("     Milo: 2 unpushed commits", "details", "Milo: 2 unpushed commits"),
+    ("Perch: Opening Edge.", "red", "Opening Edge."),
+    ("Perch (hello): Morning, Aryan!", "red", "Morning, Aryan!"),
+    ("Perch (reminder): Call mom.", "red", "Call mom."),
+    ("  Perch asks: Shut down now?", "red", "Shut down now?"),
+    ("     Perch: 2 unpushed commits", "details", "Perch: 2 unpushed commits"),
 ])
 def test_the_voice_loops_lines_show_up(line, who, text):
     shown = cw.parse_out(line)
     assert shown.who == who and shown.text == text
 
 
-@pytest.mark.parametrize("line", ["Ready. Press Ctrl+Alt+R, then speak. Ctrl+C quits.", "", "Milo: ",
+@pytest.mark.parametrize("line", ["Ready. Press Ctrl+Alt+R, then speak. Ctrl+C quits.", "", "Perch: ",
                                   "The wake word isn't available"])
 def test_status_lines_dont(line):
     assert cw.parse_out(line) is None
@@ -80,8 +80,8 @@ def test_the_voice_loop_still_prints_what_the_window_reads():
     red = Path(cw.__file__).parent
     names = ("__main__", "voice_app", "voice_ears", "voice_exchange")
     source = "\n".join((red / f"{name}.py").read_text(encoding="utf-8") for name in names)
-    for printed in ('self.out(f"You said: {text}")', 'self.out(f"Milo: {last}")',
-                    'self.out(f"Milo ({label}): {text}")', 'self.out(f"  Milo asks: {question}")'):
+    for printed in ('self.out(f"You said: {text}")', 'self.out(f"Perch: {last}")',
+                    'self.out(f"Perch ({label}): {text}")', 'self.out(f"  Perch asks: {question}")'):
         assert printed in source
 
 
@@ -94,7 +94,7 @@ def test_messages_code_and_details(qapp):
     window.add(cw.Line("details", "saved nowhere yet"))
     assert texts(window) == [("you", "write me a hello world"), ("red", "Here you go:"),
                              ("red", "<code python>print('hello')"), ("red", "saved nowhere yet")]
-    assert len(window.bubbles) == 2                       # details join Milo's last bubble
+    assert len(window.bubbles) == 2                       # details join Perch's last bubble
 
 
 def test_copy_and_save(qapp, tmp_path):
@@ -174,7 +174,7 @@ def test_chat_ui_shows_feeds_and_answers(qapp):
         return f"echo: {text}"
     ui = cw.ChatUI(answer)
     ui.feed("You said: open Edge")
-    ui.feed("Milo: Opening Edge.")
+    ui.feed("Perch: Opening Edge.")
     ui.feed("Ready. Press Ctrl+Alt+R")
     QApplication.processEvents()
     window = ui.window
@@ -246,7 +246,7 @@ def make_app(routes, answers=("yes",)):
 def test_a_typed_command_runs_like_a_spoken_one():
     app = make_app({"echo hi": [Route("echo", {"text": "hi"}, False)]})
     assert cw.typed_turn(app, "echo hi") == "Echo hi."
-    assert app.chat.history() == "User: echo hi\nMilo: Echo hi."
+    assert app.chat.history() == "User: echo hi\nPerch: Echo hi."
 
 
 def test_typed_chat_and_spoken_share_one_conversation():
@@ -254,7 +254,7 @@ def test_typed_chat_and_spoken_share_one_conversation():
     app.chat.remember("open Edge", "Opening Edge.")            # said aloud a moment ago
     assert cw.typed_turn(app, "how are you doing today") == "Ha, nice."
     assert "User: open Edge" in app.router.contexts[0]         # the router saw the spoken turn
-    assert app.chat.history().endswith("User: how are you doing today\nMilo: Ha, nice.")
+    assert app.chat.history().endswith("User: how are you doing today\nPerch: Ha, nice.")
 
 
 def test_a_typed_message_wakes_the_model_and_keeps_it_while_it_runs():

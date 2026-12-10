@@ -1,12 +1,12 @@
-"""python -m red wake-test: see what Milo's wake word hears from your microphone.
+"""python -m red wake-test: see what Perch's wake word hears from your microphone.
 
-Runs the real "Hey Milo" detector for 30 seconds and prints each check as it
+Runs the real "Hey Perch" detector for 30 seconds and prints each check as it
 happens: the words Whisper heard, the score, how loud you were, and whether
-that would wake Milo. Say "Hey Milo", then "Hey Milo, open YouTube", then
+that would wake Perch. Say "Hey Perch", then "Hey Perch, open YouTube", then
 something else. If the loudness is under 0.05, the microphone is too quiet:
 raise its level in Windows Settings > System > Sound > Input.
 
-A hidden Milo is paused while this runs (they can't both use the microphone)
+A hidden Perch is paused while this runs (they can't both use the microphone)
 and started again afterwards.
 """
 
@@ -60,7 +60,7 @@ def run(settings, *, seconds: float = SECONDS, out: Callable[[str], None] = prin
     show = _Show(settings.wakeword_threshold, out)
     logging.getLogger("red.wakeword").addHandler(show)
     logging.getLogger("red.wakeword").setLevel(logging.INFO)
-    out(f"Say \"Hey Milo\", \"Hey Milo, open YouTube\", then something else. Listening for {seconds:.0f} s...")
+    out(f"Say \"Hey Perch\", \"Hey Perch, open YouTube\", then something else. Listening for {seconds:.0f} s...")
     end = clock() + seconds
     try:
         with (microphone or (lambda: Microphone(block_seconds=0.08)))() as mic:
@@ -68,7 +68,7 @@ def run(settings, *, seconds: float = SECONDS, out: Callable[[str], None] = prin
                 detector.score(to_int16(mic.read()))
     finally:
         logging.getLogger("red.wakeword").removeHandler(show)
-    out(f"\nDone. {show.checks} phrases checked, {show.woke} would wake Milo.")
+    out(f"\nDone. {show.checks} phrases checked, {show.woke} would wake Perch.")
     if show.checks == 0:
         out("Nothing was checked. Either nobody spoke, or the microphone is very quiet or the wrong one "
             "(Windows Settings > System > Sound > Input; RED_MIC_DEVICE in .env).")
@@ -79,10 +79,10 @@ def run(settings, *, seconds: float = SECONDS, out: Callable[[str], None] = prin
 
 
 def main(settings, mode: str = "live") -> int:
-    """Pauses the hidden Milo while using the microphone. mode: live, record or replay."""
+    """Pauses the hidden Perch while using the microphone. mode: live, record or replay."""
     from . import background
 
-    if mode == "replay":                 # no microphone: the hidden Milo can keep running
+    if mode == "replay":                 # no microphone: the hidden Perch can keep running
         from .wake_corpus import replay
         return 0 if replay(settings) is not None else 1
     if mode == "learn":
@@ -90,7 +90,7 @@ def main(settings, mode: str = "live") -> int:
         return 0 if learn(settings) is not None else 1
     was_running = background.stop(settings.home)
     if was_running:
-        print("Paused the Milo running in the background while we listen.")
+        print("Paused the Perch running in the background while we listen.")
     try:
         if mode == "record":
             from .wake_corpus import record
@@ -100,4 +100,4 @@ def main(settings, mode: str = "live") -> int:
     finally:
         if was_running:
             background.start(settings.home)
-            print("Milo is running in the background again.")
+            print("Perch is running in the background again.")

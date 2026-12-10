@@ -174,7 +174,7 @@ class OpenApp(Tool):
                 raise ToolError(f"I couldn't start {app}: {e.strerror or e}") from e
             # Programs like Task Manager need the shell to start them elevated.
             self._startfile(program, arguments=subprocess.list2cmdline(argv[1:]))
-        self.finish_later(watcher)       # bring its window to the front while Milo speaks
+        self.finish_later(watcher)       # bring its window to the front while Perch speaks
         return f"Opening {app.strip()}."
 
     def _start_registered(self, found: FoundApp) -> str:

@@ -22,9 +22,9 @@ STARTED = time.perf_counter()      # for the "Startup:" lines in red.log (docs/a
 
 
 class Timing:
-    """How long each step of one command took, for red.log (task: make Milo faster).
+    """How long each step of one command took, for red.log (task: make Perch faster).
 
-    "After you stopped" counts from the end of your speech: the pause Milo
+    "After you stopped" counts from the end of your speech: the pause Perch
     waited (and the pause check, if one ran) is taken off the recording time.
     """
 
@@ -56,7 +56,7 @@ class Timing:
         self._last = now
 
     def first_word(self, at: float | None = None) -> None:
-        """When Milo started speaking (a streamed answer's first sentence, or the reply)."""
+        """When Perch started speaking (a streamed answer's first sentence, or the reply)."""
         at = self._clock() if at is None else at
         self.done_at["first word"] = at - self.speech_end
 
@@ -88,5 +88,5 @@ def talk_only(text: str, last_tool: str | None, settings: Settings) -> bool:
 
 
 def asks_back(reply: str) -> bool:
-    """True when Milo's reply asks the user something, so Milo should listen for the answer."""
+    """True when Perch's reply asks the user something, so Perch should listen for the answer."""
     return reply.rstrip().rstrip("\"'”’)").endswith("?")

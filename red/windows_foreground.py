@@ -85,10 +85,10 @@ BROWSER_MAIL = ("gmail", "outlook", "proton mail", "yahoo mail")
 
 @dataclass(frozen=True)
 class ForegroundApp:
-    """The window in front, sorted into what Milo needs to know."""
+    """The window in front, sorted into what Perch needs to know."""
 
     kind: str                # call, mail_compose, game, editor, terminal, full_screen, browser, desktop,
-                             # other, or none (nothing, or Milo's own window)
+                             # other, or none (nothing, or Perch's own window)
     exe: str = ""            # lower case, e.g. "code.exe"
     title: str = ""
     full_screen: bool = False   # it covers its whole monitor (any kind can be, an editor's F11 too)

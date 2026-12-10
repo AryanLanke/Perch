@@ -14,7 +14,7 @@ class Tool(ABC):
     name: ClassVar[str]          # "shutdown"
     description: ClassVar[str]   # shown to the LLM so it knows when to use it
     args_schema: ClassVar[dict]  # JSON schema for arguments
-    destructive: ClassVar[bool] = False  # if True, Milo asks for confirmation first
+    destructive: ClassVar[bool] = False  # if True, Perch asks for confirmation first
     max_reply: ClassVar[int] = 300       # the Executor shortens longer replies
 
     @abstractmethod
@@ -22,10 +22,10 @@ class Tool(ABC):
         """Do the action and return a short reply for the user."""
 
     def finish_later(self, work: Callable[[], object]) -> None:
-        """Called from run(): slow work that can happen while Milo says the reply.
+        """Called from run(): slow work that can happen while Perch says the reply.
 
         For example, open_app starts Edge, returns "Opening Edge." at once, and
-        waits for Edge's window to bring it to the front while Milo is speaking.
+        waits for Edge's window to bring it to the front while Perch is speaking.
         """
         self._later = work
 

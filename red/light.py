@@ -1,4 +1,4 @@
-"""Light on the PC (docs/archive/plan-v1.md 1g, A2c and A2c2): what Milo does while it runs so the PC stays fast.
+"""Light on the PC (docs/archive/plan-v1.md 1g, A2c and A2c2): what Perch does while it runs so the PC stays fast.
 
 Two things, on one Watch thread: the model runner's copy of the model file goes back to Windows after
 a load (`RunnerTrim`), and the model itself leaves memory when nobody needs it and comes back on the
@@ -118,17 +118,17 @@ class RunnerTrim:
 # ---- the unload rules (A2c2) ----------------------------------------------------------------------
 #
 # A loaded model holds 2.9 GB of VRAM (and as much commit) all day, so games and other GPU apps get
-# what's left. Milo gives it back (`ModelHold`, ticked on the Watch thread every TICK_SECONDS):
+# what's left. Perch gives it back (`ModelHold`, ticked on the Watch thread every TICK_SECONDS):
 #   - after the user's RED_KEEP_LOADED time with no words (always, 15m, 5m, talking);
 #   - whatever that setting, when a game or a full-screen app is in front, or another program holds
 #     OTHER_GPU_MIN of VRAM, once BUSY_GRACE_SECONDS have passed since the last words;
 #   - never during a turn (a conversation, a follow-up, a typed message).
 # While it's unloaded nothing loads it in the background (keep-warm and the prompt priming ask
-# `wanted()`), and the wake ("Hey Milo", a name, the hotkey, a typed message) loads it again while the
+# `wanted()`), and the wake ("Hey Perch", a name, the hotkey, a typed message) loads it again while the
 # user is still talking (`wake()`).
 #
 # Coming back (A2c3): a load takes about 6 s here (Ollama starts the runner in 4.5-4.8 s, then reads
-# the prompt), longer than most sentences, so after an unload for idle time Milo loads it again as soon
+# the prompt), longer than most sentences, so after an unload for idle time Perch loads it again as soon
 # as the user is back at the PC: the first keyboard or mouse input after AWAY_SECONDS with none
 # (`input_idle()`, GetLastInputInfo). Never with a game or full screen in front, never after an unload
 # for a game or another program on the graphics card, and not with "only while talking" (it would be
@@ -186,7 +186,7 @@ class ModelHold:
     gpu_by_pid: Callable[[], dict[int, int]] = dict
     own_pids: Callable[[], list[int]] = list
     exe_of: Callable[[int], str] = lambda pid: ""
-    red_pids: Callable[[], list[int]] = lambda: [os.getpid()]      # Milo's own processes (its Whisper)
+    red_pids: Callable[[], list[int]] = lambda: [os.getpid()]      # Perch's own processes (its Whisper)
     requests: Callable[[], int | None] = lambda: None
     busy: Callable[[], bool] = lambda: False
     input_idle: Callable[[], float | None] = lambda: None
@@ -213,11 +213,11 @@ class ModelHold:
         return self.loaded
 
     def used(self) -> None:
-        """The user is talking to Milo: the idle time starts again."""
+        """The user is talking to Perch: the idle time starts again."""
         self.last_used = self.clock()
 
     def wake(self) -> threading.Thread | None:
-        """The user called Milo: load the model again (in the background) if it was given back."""
+        """The user called Perch: load the model again (in the background) if it was given back."""
         with self._lock:
             self.last_used = self.clock()
             if self.loaded:
@@ -322,7 +322,7 @@ class ModelHold:
         own = set(self.own_pids())
         if own_on_gpu and sum(vram.get(p, 0) for p in own) < GPU_MIN:   # the model isn't on the GPU (Lite)
             return None
-        # Milo itself is never "another program": a Whisper on the GPU (1.15 GB) lives in Milo's process,
+        # Perch itself is never "another program": a Whisper on the GPU (1.15 GB) lives in Perch's process,
         # and counting it gave everything back 2 s after every sentence (2026-11-15, red.log 03:08:36).
         mine = own | set(self.red_pids())
         big = [(pid, b) for pid, b in vram.items() if pid not in mine and b >= OTHER_GPU_MIN]
@@ -397,7 +397,7 @@ class Watch:
                 continue
             try:
                 part.tick()
-            except Exception:  # noqa: BLE001 - never worth stopping Milo over
+            except Exception:  # noqa: BLE001 - never worth stopping Perch over
                 log.exception("Light-on-the-PC check failed")
 
     def stop(self) -> None:

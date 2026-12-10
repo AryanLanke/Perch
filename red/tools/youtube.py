@@ -1,15 +1,15 @@
 """play_online: every "play ...": a song, artist, podcast, video or trailer on YouTube, with no API key.
 
-Milo has no local music player: the user plays everything online.
+Perch has no local music player: the user plays everything online.
 
 "Play whatever you like", "surprise me", "something calm": the active companion picks one of its own
 songs (red/taste.py), searches its real title and artist, and says what and why in one line.
 
-Milo fetches YouTube's public results page for the user's words, reads the
+Perch fetches YouTube's public results page for the user's words, reads the
 first video in it, and opens https://www.youtube.com/watch?v=<id> in the
 browser (RED_BROWSER, Chrome by default), which starts playing, and brings
 the window showing it to the front. Only the search words leave the PC. If the
-page can't be fetched or read, Milo opens the results page instead, so you
+page can't be fetched or read, Perch opens the results page instead, so you
 can still pick one.
 
 The video id must be 11 letters, digits, - or _, and the URL is built from a
@@ -44,7 +44,7 @@ TIMEOUT_SECONDS = 6.0
 MIN_VIDEO_SECONDS = 60         # below this it's usually a Short or a clip, not the song/video
 MAX_RENDERERS = 3              # read enough of the page to have a few real results to choose from
 # The results page is about 1.6 MB, and the first video comes after ~0.8 MB
-# of page setup. Milo reads in chunks and stops at the first video.
+# of page setup. Perch reads in chunks and stops at the first video.
 CHUNK = 128 * 1024
 MAX_BYTES = 4_000_000
 MAX_QUERY = 150
@@ -328,7 +328,7 @@ class PlayOnline(Tool):
         watcher = (self._watch or _windows.watch)(_windows.browser_target(choice.exe, "youtube"))
         if not self._browsers.open(url, choice):
             return False
-        self.finish_later(watcher)       # bring the browser to the front while Milo speaks
+        self.finish_later(watcher)       # bring the browser to the front while Perch speaks
         return True
 
     def run(self, query: str) -> str:

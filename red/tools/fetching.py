@@ -15,7 +15,7 @@ TIMEOUT_SECONDS = 6.0
 MAX_BYTES = 1_000_000
 
 
-USER_AGENT = "Milo/0.1 (local voice assistant; https://github.com/AryanLanke/Red)"
+USER_AGENT = "Perch/0.1 (local voice assistant; https://github.com/AryanLanke/Red)"
 
 
 Opener = Callable[..., object]

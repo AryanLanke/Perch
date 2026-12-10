@@ -192,7 +192,7 @@ class Endpointer:
         self.sr = samplerate
         self.silence_samples = int(silence_seconds * samplerate)
         self.min_rms = min_rms
-        self.speech_factor = speech_factor   # ResumeWatch raises this while Milo speaks (echo)
+        self.speech_factor = speech_factor   # ResumeWatch raises this while Perch speaks (echo)
         self._blocks: list[np.ndarray] = []
         self._calibration: list[float] = []
         self._calibration_samples = 0
@@ -247,7 +247,7 @@ class Endpointer:
         return self._quiet_run >= self.silence_samples
 
     def begin_with(self, speech: np.ndarray) -> None:
-        """Speech has already started: `speech` (e.g. "Hey Milo, open...") was heard just before."""
+        """Speech has already started: `speech` (e.g. "Hey Perch, open...") was heard just before."""
         speech = to_float32(speech)
         if speech.size == 0:
             return
@@ -317,7 +317,7 @@ def record_command(max_seconds: float = 8.0, silence_seconds: float = 0.8, *,
                    on_pause: Callable[[float], None] | None = None) -> np.ndarray:
     """Record one spoken command from the microphone.
 
-    `prefix`: speech already heard (the wake word's "Hey Milo, open..." said in one
+    `prefix`: speech already heard (the wake word's "Hey Perch, open..." said in one
     breath). Recording carries on from it and ends at the next pause.
 
     Recording stops `silence_seconds` after you stop talking, or after
@@ -421,7 +421,7 @@ def _needed_quiet(result: object, quick_silence: float) -> float | None:
 
 # --- The take-back watch (A2g) -------------------------------------------------
 
-ECHO_SPEECH_FACTOR = 6.0        # while Milo speaks, only clearly louder sound counts as you resuming
+ECHO_SPEECH_FACTOR = 6.0        # while Perch speaks, only clearly louder sound counts as you resuming
 
 
 class ResumeWatch:
@@ -432,8 +432,8 @@ class ResumeWatch:
     for `hold` seconds: speech resuming within `take_back` seconds calls `on_resume` (the
     caller cancels the half reply), records the continuation to its own pause, and `joined()`
     gives both parts as one utterance. Time is counted in samples read, so a fake mic in
-    tests runs at any speed. `speaking()` (True while Milo's voice is out) raises the speech
-    threshold so Milo's own echo is not mistaken for you.
+    tests runs at any speed. `speaking()` (True while Perch's voice is out) raises the speech
+    threshold so Perch's own echo is not mistaken for you.
     """
 
     def __init__(self, first: np.ndarray, *, mic: AudioSource | None = None,
@@ -536,7 +536,7 @@ def chime(frequency: float = 880.0, seconds: float = 0.12, volume: float = 0.2) 
 def soft_chime(muted: bool, volume: float = 0.06) -> None:
     """A quiet two-note sound for "microphone off" (falling) and "microphone on" (rising).
 
-    It plays on a stream of its own, so it never cuts off Milo's voice (sd.play would replace it).
+    It plays on a stream of its own, so it never cuts off Perch's voice (sd.play would replace it).
     Blocks for about 0.25 s.
     """
     import sounddevice as sd

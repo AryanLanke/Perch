@@ -119,7 +119,7 @@ def test_talk_is_spoken_as_it_is_written_and_remembered():
     assert got.is_talk and got.streamed
     assert stream.said == ["Talking to you, mostly.", "What about you?"]
     assert got.text == "Talking to you, mostly. What about you?"
-    assert list(chat.turns)[-2:] == [("User", "What are you up to?"), ("Milo", got.text)]
+    assert list(chat.turns)[-2:] == [("User", "What are you up to?"), ("Perch", got.text)]
     assert llm.calls[0]["schema"] == say_option()          # the gate said talk: only talk allowed
     assert TOOL_HINT not in llm.calls[0]["user"]
 

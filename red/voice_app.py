@@ -26,7 +26,7 @@ from .voice_load import Voice, pretty_hotkey, pretty_wakeword
 log = logging.getLogger("red")
 
 
-# After chat, a reply that asks you something, or a failure, Milo keeps
+# After chat, a reply that asks you something, or a failure, Perch keeps
 # listening (without "Anything else?": the chime says it's listening), up to
 # this many follow-ups in a row, so it can never loop forever. After an
 # action it just goes quiet.
@@ -57,7 +57,7 @@ class VoiceApp(EarsMixin, ExchangeMixin):
 
         def ask(question: str, timeout: float) -> str | None:
             self._state("confirm", question)
-            self.out(f"  Milo asks: {question}")
+            self.out(f"  Perch asks: {question}")
             return spoken(question, timeout)
 
         self.executor = Executor(registry, ask=with_fallback(ask, typed_fallback), log_path=log_path)
@@ -72,16 +72,16 @@ class VoiceApp(EarsMixin, ExchangeMixin):
             if callable(bind):
                 bind(self.announce)         # notify_when_done speaks when the app finishes
         from . import sounds
-        sounds.watch_voice(lambda: bool(getattr(voice.speaker, "speaking", False)))   # no reaction over Milo's voice
+        sounds.watch_voice(lambda: bool(getattr(voice.speaker, "speaking", False)))   # no reaction over Perch's voice
         self.listener = None
         self.notice = ""        # why the wake word is off, if it is
         self.reminders = None   # red.scheduler's Scheduler, when it exists
         self._turn = threading.RLock()  # one command or reminder at a time
         self._next_question = 0         # which FOLLOW_UP_QUESTIONS comes next
-        self._stream: SpeechStream | None = None   # what Milo is saying right now, if streamed
+        self._stream: SpeechStream | None = None   # what Perch is saying right now, if streamed
         self._resume_watch = None       # A2g: listening on after a cut, in case you carry on talking
-        self._called = ""                # A-4: who "Remy, switch to Milo" called, until the command is heard
-        self._interrupted = False       # "Hey Milo" (or the hotkey) while Milo was talking
+        self._called = ""                # A-4: who "Remy, switch to Perch" called, until the command is heard
+        self._interrupted = False       # "Hey Perch" (or the hotkey) while Perch was talking
         self._interruptible = False
         # Conversation mode and the zipped mouth (red/conversation.py), shared with the mic button.
         self.conversation = Conversation(settings.cache_dir / "mic.json",
@@ -91,16 +91,16 @@ class VoiceApp(EarsMixin, ExchangeMixin):
         self._toggle_lock = threading.Lock()
         self._in_turn = False           # a trigger is being handled (the button then waits for it)
         self._recording = False         # the microphone is recording a command right now
-        self._last_said = ""            # Milo's last reply, to catch its own echo
+        self._last_said = ""            # Perch's last reply, to catch its own echo
         from .mic_level import MicLevel
         cache = getattr(settings, "cache_dir", None)
         self.mic_level = MicLevel(cache / "mic-level.json" if cache else None)   # "your microphone is quiet"
         from .pauses import Pauses
         self.pauses = Pauses(cache / "pauses.json" if cache else None,
                              enabled=getattr(settings, "pause_learning", True))   # A2g: the user's own pauses
-        self._spoke_at = 0.0            # when Milo last stopped talking (time.monotonic)
+        self._spoke_at = 0.0            # when Perch last stopped talking (time.monotonic)
         self._names: tuple[list[str], list[str]] | None = None   # (companion names, contacts), read once
-        self._held = ""                 # a sentence Milo asked "For me?" about, waiting for the answer
+        self._held = ""                 # a sentence Perch asked "For me?" about, waiting for the answer
         self._unsure = None             # (Doubt, when asked): "Did you say 'date', or 'tell'?" (red/unsure.py)
         self._asked_again = False       # a plain "no" to it: the next sentence is taken as said
         # When the model leaves memory and comes back (red/light.py ModelHold); None: always loaded.
@@ -125,7 +125,7 @@ class VoiceApp(EarsMixin, ExchangeMixin):
                 listener.start()
                 self.listener = listener
                 self._wire_interrupt(listener)
-                log.info("Startup: listening for \"Hey Milo\", %.1f s after Milo started", since_start())
+                log.info("Startup: listening for \"Hey Perch\", %.1f s after Perch started", since_start())
                 return listener
             except Exception as e:  # noqa: BLE001 - unknown name, missing model, no microphone
                 log.warning("Wake word %r unavailable: %s", s.wakeword, e)
@@ -134,14 +134,14 @@ class VoiceApp(EarsMixin, ExchangeMixin):
                                "so only the hotkey works. Details are in red.log.")
         if not s.hotkey and s.mic_mode != "button":
             raise RuntimeError("The hotkey is off and the wake word isn't available, "
-                               "so nothing can start Milo. Set RED_HOTKEY in .env.")
+                               "so nothing can start Perch. Set RED_HOTKEY in .env.")
         listener = self.voice.listener_factory(self.handle, s.hotkey, None, model_dir=model_dir,
                                                threshold=s.wakeword_threshold, **self._mic_kwargs())
         listener.start()
         self.listener = listener
         self._wire_interrupt(listener)
         if s.mic_mode == "button":
-            log.info("Startup: button mode — tap to talk, tap again when done (%.1f s after Milo started)",
+            log.info("Startup: button mode — tap to talk, tap again when done (%.1f s after Perch started)",
                      since_start())
         return listener
 
@@ -159,7 +159,7 @@ class VoiceApp(EarsMixin, ExchangeMixin):
             listener.on_hotkey = lambda: self.toggle_conversation("hotkey")   # like the mic button
 
     def _keep_own_voice_out(self, listener) -> None:
-        """While Milo talks, a wake clip that is only Milo's own voice through the speakers never goes to
+        """While Perch talks, a wake clip that is only Perch's own voice through the speakers never goes to
         Whisper (red/echo.py): the wake detector compares it with what the speaker is playing."""
         detector = getattr(listener, "detector", None)
         if detector is None or not hasattr(detector, "own_voice"):
@@ -170,10 +170,10 @@ class VoiceApp(EarsMixin, ExchangeMixin):
             if tap is not None:
                 detector.own_voice = EchoCheck(tap)
         except Exception:  # noqa: BLE001 - the wake word works without it
-            log.warning("Couldn't keep Milo's own voice out of the wake check", exc_info=True)
+            log.warning("Couldn't keep Perch's own voice out of the wake check", exc_info=True)
 
     def interrupt(self) -> None:
-        """Hey Milo (or the hotkey) while Milo is talking: stop talking and listen."""
+        """Hey Perch (or the hotkey) while Perch is talking: stop talking and listen."""
         if not self._interruptible:
             return
         log.info("Interrupted while speaking")
@@ -187,7 +187,7 @@ class VoiceApp(EarsMixin, ExchangeMixin):
             log.exception("Couldn't stop speaking")
 
     def _allow_interrupt(self, on: bool) -> None:
-        """While Milo talks, the wake word listens again, so you can cut in."""
+        """While Perch talks, the wake word listens again, so you can cut in."""
         if on == self._interruptible:
             return
         self._interruptible = on
@@ -195,7 +195,7 @@ class VoiceApp(EarsMixin, ExchangeMixin):
         if allow is not None:
             try:
                 allow(on)
-            except Exception:  # noqa: BLE001 - only a nicety; Milo still answers
+            except Exception:  # noqa: BLE001 - only a nicety; Perch still answers
                 log.exception("Couldn't change the wake word while speaking")
 
     def ready_text(self) -> str:
@@ -218,11 +218,11 @@ class VoiceApp(EarsMixin, ExchangeMixin):
         """Say a due reminder. Called by the scheduler from its own thread.
 
         Waits for a command in progress to finish, and pauses the wake word
-        while speaking so Milo doesn't hear itself.
+        while speaking so Perch doesn't hear itself.
         """
         with self._turn:
             try:
-                self.out(f"Milo ({label}): {text}")
+                self.out(f"Perch ({label}): {text}")
                 self._state("speaking", text)
                 paused = getattr(self.listener, "paused_while", None)
                 if paused is not None:
@@ -234,7 +234,7 @@ class VoiceApp(EarsMixin, ExchangeMixin):
                 self._state("idle", text)
 
     def greet(self, text: str) -> bool:
-        """A hello from red/greeter.py: said only when Milo is free, never queued behind a command."""
+        """A hello from red/greeter.py: said only when Perch is free, never queued behind a command."""
         if not self._turn.acquire(blocking=False):
             return False
         try:
@@ -288,7 +288,7 @@ class VoiceApp(EarsMixin, ExchangeMixin):
             self.out(self.notice)
         ready = self.ready_text()
         self.out(f"Ready. {ready} Ctrl+C quits.")
-        self._state("idle", f"Milo is ready. {ready}")
+        self._state("idle", f"Perch is ready. {ready}")
         from .greeter import attach_greeter
         self.greeter = attach_greeter(self)     # hello, never a briefing (RED_CHATTINESS)
         from . import actions
@@ -355,7 +355,7 @@ class VoiceApp(EarsMixin, ExchangeMixin):
         return self._in_turn or self._typed_turns > 0
 
     def wake_model(self) -> None:
-        """The user called Milo: if the model was unloaded, it loads now, while they're still talking."""
+        """The user called Perch: if the model was unloaded, it loads now, while they're still talking."""
         hold = self.model_hold
         if hold is not None:
             try:
@@ -364,7 +364,7 @@ class VoiceApp(EarsMixin, ExchangeMixin):
                 log.exception("Couldn't start loading the model")
 
     def free_ears(self) -> bool:
-        """A Whisper on the GPU (large-v3-turbo, 1.15 GB) goes with the model's memory (A2e): an idle Milo
+        """A Whisper on the GPU (large-v3-turbo, 1.15 GB) goes with the model's memory (A2e): an idle Perch
         holds no VRAM. On the CPU it stays (0.31 GB, and the next sentence would wait for it)."""
         transcriber = getattr(self.voice, "transcriber", None)
         if transcriber is None or not getattr(transcriber, "on_gpu", False):
@@ -437,13 +437,13 @@ class VoiceApp(EarsMixin, ExchangeMixin):
 
     def _session(self, source: str) -> None:
         """One conversation: a command, then follow-ups until you say you're done. In conversation mode
-        (the mic button), every sentence is for Milo, turn after turn, until it ends."""
+        (the mic button), every sentence is for Perch, turn after turn, until it ends."""
         conv = self.conversation
         conv.stop.clear()
         if source == "conversation":
             conv.begin("button")
         elif source in ("wakeword", "hotkey"):
-            conv.unzip()                               # "Hey Milo" opens a zipped mouth
+            conv.unzip()                               # "Hey Perch" opens a zipped mouth
         if source == "wakeword":
             self._switch_to_called()                   # "Hey Asha" brings Asha
         tool = None
@@ -458,7 +458,7 @@ class VoiceApp(EarsMixin, ExchangeMixin):
                                                    prefix=None if turn else prefix, conversation=talking)
                 turn += 1
                 if conv.start_requested and not conv.active:
-                    conv.begin("button")               # clicked while Milo answered: carry on talking
+                    conv.begin("button")               # clicked while Perch answered: carry on talking
                     continue
                 if conv.active:
                     if not self._wait_while_paused():
@@ -474,7 +474,7 @@ class VoiceApp(EarsMixin, ExchangeMixin):
                     break
                 if turn > MAX_FOLLOW_UPS:
                     break
-        except Exception as e:  # noqa: BLE001 - one bad command must not stop Milo
+        except Exception as e:  # noqa: BLE001 - one bad command must not stop Perch
             log.exception("Command failed")
             conv.end("error", zip_mouth=False)
             last = "Sorry, something went wrong."
@@ -488,8 +488,8 @@ class VoiceApp(EarsMixin, ExchangeMixin):
     def toggle_conversation(self, source: str = "button") -> bool:
         """The companion's mic button, the hotkey or "Talk to me".
 
-        Off: conversation mode starts (a rising chime; every sentence is for Milo). On, or while Milo is
-        listening: Milo zips its mouth (a falling chime and the zipper). Returns True when conversation
+        Off: conversation mode starts (a rising chime; every sentence is for Perch). On, or while Perch is
+        listening: Perch zips its mouth (a falling chime and the zipper). Returns True when conversation
         mode is starting, False when it zipped.
         """
         conv = self.conversation
@@ -509,9 +509,9 @@ class VoiceApp(EarsMixin, ExchangeMixin):
                 trigger = getattr(listener, "trigger", None)
                 started = bool(trigger is not None and trigger("conversation"))
         if busy:
-            self._stop_talking()                       # Milo was answering: stop, and listen
+            self._stop_talking()                       # Perch was answering: stop, and listen
         if not started:
-            log.warning("Couldn't start conversation mode: Milo isn't listening yet")
+            log.warning("Couldn't start conversation mode: Perch isn't listening yet")
         return started
 
     def _speaking(self, text: str) -> None:
@@ -521,7 +521,7 @@ class VoiceApp(EarsMixin, ExchangeMixin):
 
     def _finish_stream(self, stream: SpeechStream, last: str, question: str, timer) -> None:
         """The answer is (being) spoken already: add the follow-up question, then wait."""
-        self.out(f"Milo: {last}")
+        self.out(f"Perch: {last}")
         for line in self.executor.last_details.splitlines():
             self.out(f"     {line}")
         if self.executor.last_status == "error" and not stream.cancelled:
@@ -563,8 +563,8 @@ class VoiceApp(EarsMixin, ExchangeMixin):
                 self._allow_interrupt(False)
 
     def _say(self, reply: str, details: str = "", meanwhile: Callable[[], object] | None = None) -> None:
-        """Show and speak `reply`. `meanwhile` (a tool's follow-through) runs while Milo speaks."""
-        self.out(f"Milo: {reply}")
+        """Show and speak `reply`. `meanwhile` (a tool's follow-through) runs while Perch speaks."""
+        self.out(f"Perch: {reply}")
         for line in details.splitlines():
             self.out(f"     {line}")
         self._state("speaking", f"{reply}\n{details}".strip())

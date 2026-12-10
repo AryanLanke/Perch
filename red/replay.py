@@ -1,4 +1,4 @@
-"""Replay: every real sentence the user said to Milo, labelled once (docs/archive/plan-v1.md 3, part A1).
+"""Replay: every real sentence the user said to Perch, labelled once (docs/archive/plan-v1.md 3, part A1).
 
 The lines live in tests/replay/*.toml (see the header of commands.toml for the fields). Two ways to play
 them, both through the real turn loop (`VoiceApp._exchange`, via red/sim/harness.py's SimWorld):
@@ -6,9 +6,9 @@ them, both through the real turn loop (`VoiceApp._exchange`, via red/sim/harness
 - `run_offline(lines)`: no model. A stand-in model answers every route with talk. What it checks is
   everything before and around the model, and is the same every run, so it runs on every commit
   (tests/test_replay.py):
-    * the sentence reaches Milo: never dropped silently (an editor is in front, Milo is listening for a
+    * the sentence reaches Perch: never dropped silently (an editor is in front, Perch is listening for a
       follow-up: the case that dropped "write a code for me" five times on 2026-11-14). "For me?" is
-      allowed: Milo asked, it didn't drop it;
+      allowed: Perch asked, it didn't drop it;
     * a sentence that needs a tool is not sent straight to chat (red/gate.py), where no tool can run;
     * the fast path runs the right tool, and never one for talk or noise;
     * the fixed replies (small talk, switching, dismissal) have no stock lines.
@@ -58,7 +58,7 @@ class Line:
 
     @property
     def for_red(self) -> bool:
-        """Must reach Milo: everything but noise and "I'm not talking to you"."""
+        """Must reach Perch: everything but noise and "I'm not talking to you"."""
         return self.kind in ("tool", "talk")
 
 
@@ -226,7 +226,7 @@ def _fresh(world) -> None:
 
 
 def run_offline(lines: list[Line] | None = None, *, title: str = EDITOR_TITLE) -> list[Result]:
-    """Every line through the real turn loop, no model. Milo is listening for a follow-up with an editor
+    """Every line through the real turn loop, no model. Perch is listening for a follow-up with an editor
     in front: the strictest case for "is it for me?"."""
     from .sim.harness import SimWorld
     lines = load() if lines is None else lines

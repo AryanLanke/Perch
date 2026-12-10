@@ -2,16 +2,16 @@
 
 A sound pack is a folder `RED_HOME\\sounds\\<pack id>\\` with a `pack.toml` and short WAVs named
 `<kind>_<n>.wav`, with the kinds below (docs/archive/plan-v1.md 0.2). `scripts/make_sounds.py` builds the packs
-that Milo ships (jp-male-1, jp-male-2, jp-female-1, jp-female-2); a companion's `sounds` field
+that Perch ships (jp-male-1, jp-male-2, jp-female-1, jp-female-2); a companion's `sounds` field
 (companion.toml) names the pack it uses.
 
     packs()                    -> {id: Pack}   every installed pack that has a licence and a source
     pick("jp-male-1", "giggle") -> Path | None  a random variant of that kind
-    play(path)                 -> bool          starts it and returns at once; False if Milo is talking
+    play(path)                 -> bool          starts it and returns at once; False if Perch is talking
     preview_voice("af_bella", "Hi, I'm Remy.") -> Path   a WAV of that Kokoro voice, for the app
 
 Nothing ships without a licence: a pack whose pack.toml lacks `license` or `source` is ignored.
-`play` never plays over Milo's own voice: the voice loop tells it how to tell (`watch_voice`).
+`play` never plays over Perch's own voice: the voice loop tells it how to tell (`watch_voice`).
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ _voice_busy: Callable[[], bool] | None = None
 
 
 def watch_voice(is_speaking: Callable[[], bool] | None) -> None:
-    """Tell `play` how to know that Milo is talking (the speaker's `speaking`). None: never busy."""
+    """Tell `play` how to know that Perch is talking (the speaker's `speaking`). None: never busy."""
     global _voice_busy
     _voice_busy = is_speaking
 
@@ -136,9 +136,9 @@ def _winsound_play(path: Path) -> None:
 
 def play(path: Path | str | None, *, player: Callable[[Path], None] = _winsound_play,
          force: bool = False) -> bool:
-    """Start the sound and return at once. False when there is nothing to play or Milo is talking
+    """Start the sound and return at once. False when there is nothing to play or Perch is talking
     (a reaction never cuts across the voice). Plays on Windows' own sound call, so it never touches
-    Milo's speech stream."""
+    Perch's speech stream."""
     if path is None:
         return False
     path = Path(path)

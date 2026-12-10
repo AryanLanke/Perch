@@ -21,7 +21,7 @@ from .voice_common import CONTEXT_LINES, Timing, asks_back, talk_only
 log = logging.getLogger("red")
 
 
-# Tools that tell you something. After their answer Milo asks if you want
+# Tools that tell you something. After their answer Perch asks if you want
 # more and keeps listening; after an action it goes quiet.
 INFO_TOOLS = frozenset({"answer", "look_up", "weather", "news", "describe_screen"})
 
@@ -39,7 +39,7 @@ FOLLOW_UP_QUESTIONS = (
 _JUST_NO = re.compile(r"(?:no|nope|nah|not really|no thanks|no thank you)[.!?]*")
 
 
-PRIME_EVERY_SECONDS = 60.0          # the chat prompt is read ahead when Milo wakes, at most this often
+PRIME_EVERY_SECONDS = 60.0          # the chat prompt is read ahead when Perch wakes, at most this often
 
 
 class ExchangeMixin:
@@ -48,10 +48,10 @@ class ExchangeMixin:
     def _exchange(self, tool, *, follow_up: bool, prefix=None, conversation: bool = False, rejoin=None):
         """Listen once and answer. Returns (last reply, tool, whether to keep listening).
 
-        `prefix`: "Hey Milo, open..." said in one breath. You're already talking, so no chime:
-        the recording carries on from it, and "Hey Milo" is taken off the transcript.
+        `prefix`: "Hey Perch, open..." said in one breath. You're already talking, so no chime:
+        the recording carries on from it, and "Hey Perch" is taken off the transcript.
         `conversation`: conversation mode. No chime each turn (the rising one said it), no "I didn't hear
-        anything", and a sentence that isn't for Milo is let go quietly.
+        anything", and a sentence that isn't for Perch is let go quietly.
         `rejoin`: audio of a whole thought whose first half was cut off (A2g). Answer it without
         recording again, and without another take-back watch: one rejoin at most.
 
@@ -111,7 +111,7 @@ class ExchangeMixin:
             from .wakeword import strip_wake_phrase
             text = strip_wake_phrase(text, getattr(self.listener, "wake_personal", frozenset()))
             if not text:
-                # Only "Hey Milo" after all: ask for the command the usual way.
+                # Only "Hey Perch" after all: ask for the command the usual way.
                 return self._exchange(tool, follow_up=follow_up), None, ""
         if self._called:
             self._settle_called(text)
@@ -124,7 +124,7 @@ class ExchangeMixin:
         return None, heard, text
 
     def _screen(self, text, tool, *, follow_up, conversation):
-        """Is this sentence for Milo? (result or None, the text to use, whether the user settled a doubt)."""
+        """Is this sentence for Perch? (result or None, the text to use, whether the user settled a doubt)."""
         commands_log = logging.getLogger("red.commands")
         held, self._held = self._held, ""
         for_red = False
@@ -144,7 +144,7 @@ class ExchangeMixin:
             self._say(reply)
             return (reply, tool, True), text, settled
         if settled:
-            for_red = True                         # the answer to "Did you say ...?" is for Milo
+            for_red = True                         # the answer to "Did you say ...?" is for Perch
         settled = settled or bool(held)
         if asks_red(text, self._who()[0]):
             for_red = True
@@ -152,7 +152,7 @@ class ExchangeMixin:
         if follow_up or conversation:
             why = self._not_for_me(text, conversation)
             if why == "dictation" and for_red:
-                why = ""                           # "for me", "can you", "I said...": for Milo after all
+                why = ""                           # "for me", "can you", "I said...": for Perch after all
             if why == "dictation":
                 # Only a guess: never drop it silently (docs/archive/plan-v1.md 1, stage 2). Ask, and keep the sentence.
                 commands_log.info("%r -> for me? (sounds like dictation)", text)
@@ -161,7 +161,7 @@ class ExchangeMixin:
                 self._say(last)
                 return (last, tool, True), text, settled
             if why:
-                # Milo's own echo, "Claude, ...", or dictation into the editor in front: let it go.
+                # Perch's own echo, "Claude, ...", or dictation into the editor in front: let it go.
                 commands_log.info("%r -> not for me (%s)", text, why)
                 if why != "echo":
                     events.emit("not_for_me", text=text, reason=why)
@@ -221,7 +221,7 @@ class ExchangeMixin:
             self._say(bye)
             conv.end("said")
             return bye, tool, False
-        # After every reply Milo keeps listening for a follow-up (RED_FOLLOW_UP_SECONDS), even after an
+        # After every reply Perch keeps listening for a follow-up (RED_FOLLOW_UP_SECONDS), even after an
         # action, so a follow-up said right away is never lost (2026-11-14: 23 of 40 replies lost one).
         named = self.chat.take_name(text)          # "call me Ari" (red/memory.py)
         if named is not None:
@@ -229,7 +229,7 @@ class ExchangeMixin:
             self._say(named)
             return named, tool, True
         stopped = self._stop_own_song(text)
-        if stopped is not None:                    # "stop" after a song Milo put on by itself
+        if stopped is not None:                    # "stop" after a song Perch put on by itself
             commands_log.info("%r -> stop the idle song", text)
             self._say(stopped)
             return stopped, tool, False
@@ -274,7 +274,7 @@ class ExchangeMixin:
             self._say(last)
             return last, tool, True
         if self._cut_off():
-            # You carried on talking while Milo was thinking: nothing said or remembered yet.
+            # You carried on talking while Perch was thinking: nothing said or remembered yet.
             return self._rejoin(tool, follow_up=follow_up, prefix=prefix, conversation=conversation)
         if steps is not None and len(steps) > 1:
             return self._run_steps(text, steps, timer)
@@ -351,7 +351,7 @@ class ExchangeMixin:
         if advice:
             self._say(advice)                   # once a week at most (red/mic_level.py)
         if self._interrupted:
-            # Cut off by "Hey Milo": listen for what you say next, right away.
+            # Cut off by "Hey Perch": listen for what you say next, right away.
             self._interrupted = False
             again = True
         return last, tool, again
@@ -411,7 +411,7 @@ class ExchangeMixin:
         return idle.stop_reply(text, lambda: self.executor.registry.get("stop_music").run())
 
     def _prime_chat(self) -> None:
-        """Milo just woke: let the model read the chat prompt (and load, if it was unloaded)
+        """Perch just woke: let the model read the chat prompt (and load, if it was unloaded)
         while you talk, so the reply only has your words left to read. At most once a minute."""
         if not getattr(self.settings, "chat_first", False) or self.chat is None:
             return

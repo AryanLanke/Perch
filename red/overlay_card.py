@@ -29,7 +29,7 @@ MARGIN = 24            # pixels from the screen edges
 
 @functools.cache
 def _window_class():
-    """Build the Qt window class. Imported lazily so Milo runs without PySide6."""
+    """Build the Qt window class. Imported lazily so Perch runs without PySide6."""
     from PySide6.QtCore import QRectF, Qt, QTimer, Signal, Slot
     from PySide6.QtGui import QColor, QGuiApplication, QPainter, QPen
     from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
@@ -63,7 +63,7 @@ def _window_class():
             self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
             self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
             self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-            self.setWindowTitle("Milo")
+            self.setWindowTitle("Perch")
             self.setFixedWidth(WIDTH)
 
             self.state = "idle"

@@ -26,7 +26,7 @@ def watch_app(world, *texts, mic=None, llm=None, settings=None):
 
 
 class SlowRouterLLM(ScriptedLLM):
-    """Routing takes a moment, so the watch hears you resume while Milo is still thinking."""
+    """Routing takes a moment, so the watch hears you resume while Perch is still thinking."""
 
     def complete_json(self, system, user, schema):
         time.sleep(0.15)
@@ -40,7 +40,7 @@ def test_a_resume_while_thinking_never_runs_the_half_command(world):
     assert speaker.said == ["Stopped the music."]
     assert world["start"].calls == []                     # the half command never ran
     assert [e["tool"] for e in log_lines(world)] == ["stop_music"]
-    assert list(app.chat.turns) == [("User", WHOLE), ("Milo", "Stopped the music.")]
+    assert list(app.chat.turns) == [("User", WHOLE), ("Perch", "Stopped the music.")]
     assert speaker.stopped                                # the half reply was stopped
     assert overlay.names.count("listening") == 1          # the rejoin doesn't chime and listen again
     assert app._resume_watch is None
@@ -61,7 +61,7 @@ def test_a_resume_over_the_reply_rolls_the_half_exchange_back(world):
     app.handle("hotkey")
     assert speaker.said == ["1 of 2 repos needs attention.", "Stopped the music."]
     assert speaker.stopped
-    assert list(app.chat.turns) == [("User", WHOLE), ("Milo", "Stopped the music.")]
+    assert list(app.chat.turns) == [("User", WHOLE), ("Perch", "Stopped the music.")]
     assert [e["tool"] for e in log_lines(world)] == ["check_repos", "stop_music"]
 
 
@@ -81,7 +81,7 @@ def test_a_resume_over_a_one_call_talk_rolls_both_histories_back(world, monkeypa
                                            settings=load_settings(world["home"]))
     app.handle("hotkey")
     assert speaker.said == ["Opening Downloads."]         # the half talk never got a word out
-    assert list(app.chat.turns) == [("User", whole), ("Milo", "Opening Downloads.")]
+    assert list(app.chat.turns) == [("User", whole), ("Perch", "Opening Downloads.")]
     one = app.chat.one
     assert len(one.thread) == 2 and whole in one.thread[0]["content"]
     assert one.notes == ['the tool ran and you said: "Opening Downloads."']

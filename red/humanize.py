@@ -11,7 +11,7 @@ log = logging.getLogger(__name__)
 
 
 # Lines a person on the other end of a chat would never say, because they describe a life
-# Milo doesn't have ("Just waiting by my terminal...", "watching the clock tick down to
+# Perch doesn't have ("Just waiting by my terminal...", "watching the clock tick down to
 # lunch", "no music playing"): the user's complaint of 2026-11-13. Chat drops a sentence
 # like this before it is spoken; scripts/chat_eval.py counts them.
 _INVENTED_LIFE = re.compile(
@@ -52,7 +52,7 @@ _TIME_TALK = re.compile(r"\b(?:time|today|tonight|tomorrow|yesterday|morning|aft
 
 
 def invented_life(text: str) -> bool:
-    """True when `text` narrates a life Milo doesn't have (a desk, lunch, waiting by a terminal)."""
+    """True when `text` narrates a life Perch doesn't have (a desk, lunch, waiting by a terminal)."""
     return bool(_INVENTED_LIFE.search(text))
 
 

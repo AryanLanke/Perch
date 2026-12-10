@@ -14,7 +14,7 @@ log = logging.getLogger("red")
 
 
 # Ollama unloads an idle model after keep_alive (5 minutes by default), and
-# loading it again takes 10 seconds or more. While Milo runs in voice mode it
+# loading it again takes 10 seconds or more. While Perch runs in voice mode it
 # asks Ollama to keep the model loaded a little more often than that.
 KEEP_WARM_SECONDS = 240.0
 
@@ -31,14 +31,14 @@ def attach_reminders(on_due: Callable[[str], None]):
     try:
         scheduler = default_scheduler()
         scheduler.on_due = on_due
-    except Exception:  # noqa: BLE001 - reminders are optional; Milo still works
+    except Exception:  # noqa: BLE001 - reminders are optional; Perch still works
         log.exception("Couldn't start reminders")
         return None
     return scheduler
 
 
 def _print_reminder(text: str) -> None:
-    print(f"\n  Milo (reminder): {text}\n> ", end="", flush=True)
+    print(f"\n  Perch (reminder): {text}\n> ", end="", flush=True)
 
 
 def _keep_alive_is_zero(keep_alive: str) -> bool:
@@ -52,11 +52,11 @@ def keep_model_warm(llm, stop: threading.Event, every: float = KEEP_WARM_SECONDS
     """Load the model now, then keep it loaded until `stop` is set.
 
     `prime`, if given, runs once after the first load: routing a throwaway
-    command makes the model read Milo's long tool list now, so the first real
+    command makes the model read Perch's long tool list now, so the first real
     command doesn't pay for it. `wanted()` False (red/light.py gave the model's
     memory back) skips the ping until it's True again. Returns the background
     thread, or None when the client can't do this (your own OpenAI-compatible
-    server manages its own models). If Milo crashes, Ollama still unloads the
+    server manages its own models). If Perch crashes, Ollama still unloads the
     model after keep_alive.
     """
     warm = getattr(llm, "warm", None)
@@ -72,7 +72,7 @@ def keep_model_warm(llm, stop: threading.Event, every: float = KEEP_WARM_SECONDS
                 if not primed:
                     primed = True
                     prime()
-                    log.info("Startup: the model is loaded and warm, %.1f s after Milo started",
+                    log.info("Startup: the model is loaded and warm, %.1f s after Perch started",
                              since_start())
             except Exception as e:  # noqa: BLE001 - a slow first command is the only cost
                 log.warning("Couldn't load the model ahead of time: %s", e)
@@ -99,7 +99,7 @@ def _model_hold(settings: Settings, llm, light):
     try:
         from .light import make_hold
         hold = make_hold(settings, llm, getattr(light, "runner_trim", None))
-    except Exception:  # noqa: BLE001 - Milo still works; the model just stays loaded
+    except Exception:  # noqa: BLE001 - Perch still works; the model just stays loaded
         log.exception("Couldn't set up the unload rules")
         return None
     light.hold = hold

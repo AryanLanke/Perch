@@ -1,10 +1,10 @@
 """Local LLM backends and clients.
 
-Backends, in the order Milo tries them (RED_LLM_BACKEND=auto):
+Backends, in the order Perch tries them (RED_LLM_BACKEND=auto):
 
 1. RED_LLM_URL, if set: any OpenAI-compatible server you run yourself.
-2. Ollama. If one is already running on 127.0.0.1:11434, Milo uses it.
-   Otherwise Milo starts its own pinned, code-signed Ollama build from
+2. Ollama. If one is already running on 127.0.0.1:11434, Perch uses it.
+   Otherwise Perch starts its own pinned, code-signed Ollama build from
    RED_HOME\\bin, keeps models in RED_HOME\\models\\ollama, and stops it on exit.
 3. Bundled llama.cpp llama-server. Unsigned, so Windows Smart App Control
    blocks it on PCs where that's turned on.
@@ -72,7 +72,7 @@ class LLM(Protocol):
         of base64 pictures that go with the user's message.
 
         Routing uses temperature 0 (the same command, the same tool); chat
-        uses a little more, so Milo doesn't sound like a form letter.
+        uses a little more, so Perch doesn't sound like a form letter.
         max_tokens (default DEFAULT_MAX_TOKENS) is raised for long answers.
         """
         ...
@@ -405,7 +405,7 @@ OLLAMA_START_TIMEOUT = 120.0   # a cold boot's GPU discovery has taken up to 48 
 
 
 def start_ollama(settings: Settings) -> tuple[str, ManagedServer | None]:
-    """Use a running Ollama, or start Milo's own. Returns (base_url, server or None)."""
+    """Use a running Ollama, or start Perch's own. Returns (base_url, server or None)."""
     if http_ok(f"{OLLAMA_DEFAULT_URL}/api/version"):
         log.info("Using the Ollama already running at %s", OLLAMA_DEFAULT_URL)
         return OLLAMA_DEFAULT_URL, None
@@ -456,14 +456,14 @@ class OllamaKeeper:
 
     On 2026-11-14 Perch's Ollama hung at 03:04: it still answered /api/tags, but no
     chat request reached the model again. Every warm-up waited 300 s and every
-    reply 120 s ("Sorry, I lost my train of thought") for five hours, until Milo was
+    reply 120 s ("Sorry, I lost my train of thought") for five hours, until Perch was
     quit. Now the first timed-out request (a reply, a route or the keep-warm ping)
     calls `stalled()`: the old server is stopped (its Job Object ends the runner
     too), a fresh one starts, the client points at it and the model loads again,
     all on a background thread, at most once every RESTART_GAP_SECONDS.
 
-    Only for the Ollama Milo started. Someone else's Ollama is never restarted.
-    It has a `stop()`, so it stands in for the server wherever Milo stops that.
+    Only for the Ollama Perch started. Someone else's Ollama is never restarted.
+    It has a `stop()`, so it stands in for the server wherever Perch stops that.
     """
 
     def __init__(self, settings: Settings, client: OllamaClient, server: ManagedServer, *,
@@ -502,7 +502,7 @@ class OllamaKeeper:
                 old.stop()
             base_url, server = self._start(self.settings)
             with self._lock:
-                if self._stopped:              # Milo is quitting
+                if self._stopped:              # Perch is quitting
                     if server is not None:
                         server.stop()
                     return
@@ -533,7 +533,7 @@ def use_local_tag(client: "OllamaClient", tag: str, spec: ModelSpec) -> None:
     """Chat on a local Ollama tag (RED_LLM_TAG, e.g. a fine-tune) instead of the model's own.
 
     Screenshots still go to the model's own tag when it can see, so describe_screen keeps working; a
-    tag Ollama doesn't list is never pulled (it lives only on this PC): Milo stays on the model's own.
+    tag Ollama doesn't list is never pulled (it lives only on this PC): Perch stays on the model's own.
     """
     before = client.model, client.vision_model
     client.model = tag if ":" in tag else f"{tag}:latest"     # as Ollama lists it (/api/tags)

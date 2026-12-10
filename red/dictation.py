@@ -1,5 +1,5 @@
-"""Dictation (docs/archive/plan-v1.md 1c, W7 step 3): hold a key, talk, and Milo types exactly what you said into the app
-in front. Milo doesn't answer, and nothing leaves the PC.
+"""Dictation (docs/archive/plan-v1.md 1c, W7 step 3): hold a key, talk, and Perch types exactly what you said into the app
+in front. Perch doesn't answer, and nothing leaves the PC.
 
 - **Hold** RED_DICTATION_HOTKEY (default Ctrl+Win) and talk; let go and the words are pasted.
 - **Double-tap** it to keep the microphone on without holding; tap again to stop.
@@ -12,8 +12,8 @@ and Ctrl+V; the old clipboard is put back afterwards. If another window is in fr
 is pasted anywhere ("I didn't type it: the window changed").
 
 Safety, as docs/archive/plan-v1.md 1c says: the user's own words, pasted and never run, no model rewriting them, and the
-only key press is the fixed Ctrl+V. The wake word is paused while you dictate, so "Milo, ..." in what you
-say never wakes Milo.
+only key press is the fixed Ctrl+V. The wake word is paused while you dictate, so "Perch, ..." in what you
+say never wakes Perch.
 
 The parts are injected (record, transcribe, desk), so tests use fakes: no keys, no clipboard, no mic.
 """
@@ -134,7 +134,7 @@ class Win32DeskOps:
         self._desktop = Win32Desktop()
 
     def foreground(self) -> int | None:
-        w = self._desktop.foreground()              # None for Milo's own windows too
+        w = self._desktop.foreground()              # None for Perch's own windows too
         return w.hwnd if w is not None else None
 
     def get_clipboard(self) -> str | None:
@@ -343,6 +343,6 @@ def attach_dictation(app) -> KeyWatch | None:
             dictation.cancel()
     try:
         return KeyWatch(keys, on_event).start()
-    except Exception:  # noqa: BLE001 - Milo works without dictation
+    except Exception:  # noqa: BLE001 - Perch works without dictation
         log.exception("Couldn't start the dictation key")
         return None

@@ -1,4 +1,4 @@
-"""Milo's log files: a rotating handler for our own logs, and a best-effort move-aside for a log an
+"""Perch's log files: a rotating handler for our own logs, and a best-effort move-aside for a log an
 outside program writes (Ollama's), so they don't grow without bound on a laptop disk.
 """
 

@@ -8,10 +8,10 @@ list. "Type continue in VS Code and press Enter."
 - **press_keys** (keys, app): one key or combination from KEYS, nothing else.
 
 Safety (the rules don't change):
-- Milo types only the user's words, pasted, never run. The keys come only from KEYS (no win+r, no alt+f4).
+- Perch types only the user's words, pasted, never run. The keys come only from KEYS (no win+r, no alt+f4).
 - A terminal (Windows Terminal, PowerShell, cmd) runs what is typed when Enter is pressed, so typing or
   pressing a key there is destructive: read back first, every time (`destructive_for`).
-- Never into the Run box, and never into Milo's own windows. A window that went away, or a different
+- Never into the Run box, and never into Perch's own windows. A window that went away, or a different
   window in front, means nothing is typed anywhere.
 """
 
@@ -25,7 +25,7 @@ from ..windows import Window
 from .base import Tool, ToolError
 from .window import AppWindows
 
-# The closed list of keys Milo may press (docs/archive/plan-v1.md 1f).
+# The closed list of keys Perch may press (docs/archive/plan-v1.md 1f).
 KEYS = ("enter", "tab", "esc", "up", "down", "left", "right", "pageup", "pagedown", "home", "end",
         *(f"f{n}" for n in range(1, 13)),
         "ctrl+s", "ctrl+z", "ctrl+y", "ctrl+a", "ctrl+c", "ctrl+v", "ctrl+f", "ctrl+t", "ctrl+w", "ctrl+tab",

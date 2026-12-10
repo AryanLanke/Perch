@@ -8,9 +8,9 @@ RED_HOME\\config\\secrets\\google-token.bin, outside the repo and never
 committed; a plain google-token.json from an older Red is encrypted on first
 use and deleted. `python -m red google-logout` revokes it and deletes it.
 
-Milo needs your own OAuth client (Google Cloud Console > APIs & Services >
+Perch needs your own OAuth client (Google Cloud Console > APIs & Services >
 Credentials > Create OAuth client ID > Desktop app), downloaded as
-RED_HOME\\config\\google-client.json. Milo ships no shared client.
+RED_HOME\\config\\google-client.json. Perch ships no shared client.
 
 Only the standard library (urllib): no Google packages to install, so
 nothing for Smart App Control to block. Every request goes to a fixed
@@ -19,7 +19,7 @@ a JSON value, never part of the address.
 
 Scopes, the smallest that do the job:
 - gmail.readonly: count, list and read your mail
-- gmail.send: send a new mail or a reply (Milo reads it back first)
+- gmail.send: send a new mail or a reply (Perch reads it back first)
 - calendar.events: read, add, move and delete events
 - contacts.readonly: your contacts' names and addresses
 """
@@ -186,7 +186,7 @@ def _wait_for_code(server: http.server.HTTPServer, state: str, timeout: float) -
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.end_headers()
-            done = "Milo is signed in. You can close this tab." if result["code"] else \
+            done = "Perch is signed in. You can close this tab." if result["code"] else \
                 "Sign-in was cancelled. You can close this tab."
             self.wfile.write(f"<html><body style='font-family:sans-serif'><h2>{done}</h2></body></html>".encode())
 
@@ -224,7 +224,7 @@ def login(home: Path | None = None, *, open_browser: Callable[[str], object] = w
                                    "client_secret": client["client_secret"], "redirect_uri": redirect,
                                    "grant_type": "authorization_code", "code_verifier": verifier}, opener)
     if not token.get("refresh_token"):
-        raise GoogleError("Google didn't give Milo a refresh token. Try google-login again.")
+        raise GoogleError("Google didn't give Perch a refresh token. Try google-login again.")
     return save_token(token, home)
 
 
@@ -268,7 +268,7 @@ class GoogleApi:
             if self._token is None:
                 self._token = read_token(self._home)
                 if not self._token:
-                    raise GoogleError("Milo isn't signed in to Google. Run python -m red google-login.")
+                    raise GoogleError("Perch isn't signed in to Google. Run python -m red google-login.")
             if self._token.get("access_token") and self._token.get("expires_at", 0) > self._clock():
                 return self._token["access_token"]
             client = load_client(self._home)

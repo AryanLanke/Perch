@@ -1,13 +1,13 @@
-"""What Milo shows on screen while it works.
+"""What Perch shows on screen while it works.
 
 The looks, picked with RED_OVERLAY:
 
 - "companion" (the default): a character peeking over the bottom edge of the
   screen (red/avatar). Without its pictures, the glow below is shown instead.
-- "glow": an animated glow in Milo's colours along all four
-  edges of the screen, like a phone assistant. It appears when Milo starts
-  listening, changes colour and speed while Milo thinks, asks or speaks, and
-  fades away when Milo is done. It never covers the middle of the screen.
+- "glow": an animated glow in Perch's colours along all four
+  edges of the screen, like a phone assistant. It appears when Perch starts
+  listening, changes colour and speed while Perch thinks, asks or speaks, and
+  fades away when Perch is done. It never covers the middle of the screen.
 - "card": a small frameless card in the bottom-right corner with the state
   and the text.
 
@@ -18,7 +18,7 @@ calling (main) thread and runs your worker in a background thread. The
 worker updates the window with `overlay.set_state()`, which is safe to call
 from any thread: it emits a Qt signal that is delivered on the Qt thread.
 
-If PySide6 can't be imported or Qt can't start, Milo falls back to Windows
+If PySide6 can't be imported or Qt can't start, Perch falls back to Windows
 notifications for the states that matter (confirm, speaking, error).
 
 Try it: python -m red.overlay
@@ -65,7 +65,7 @@ def _run_worker(worker: Worker, overlay: Overlay) -> int:
     except Exception as e:  # noqa: BLE001 - report, never crash the UI thread
         log.exception("Worker failed")
         try:
-            overlay.set_state("error", f"Milo stopped: {e}")
+            overlay.set_state("error", f"Perch stopped: {e}")
         except Exception:  # noqa: BLE001
             pass
         return 1

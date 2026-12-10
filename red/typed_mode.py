@@ -35,7 +35,7 @@ def _run(router: Router, executor: Executor, command: str, chat: Chat | None = N
         return
     named = chat.take_name(command) if chat is not None else None   # "call me Ari" (red/memory.py)
     if named is not None:
-        print(f"  Milo: {named}")
+        print(f"  Perch: {named}")
         return
     switched = companions.handle_switch(command)           # "switch to Remy"
     if switched is not None:
@@ -46,7 +46,7 @@ def _run(router: Router, executor: Executor, command: str, chat: Chat | None = N
     quick = dismissal_reply(command) or quick_reply(command, name=chat.user_name() if chat else None)
     if quick is not None:
         logging.getLogger("red.commands").info("%r -> small talk", command)
-        print(f"  Milo: {quick}")
+        print(f"  Perch: {quick}")
         if chat is not None:
             chat.remember(command, quick)
         return
@@ -64,7 +64,7 @@ def _run(router: Router, executor: Executor, command: str, chat: Chat | None = N
             executor.finish()
             if replies[-1][2] in ("error", "cancelled"):
                 break
-        print(f"  Milo: {steps_reply(replies, len(steps))}")
+        print(f"  Perch: {steps_reply(replies, len(steps))}")
         return
     route = steps[0][1]
     logging.getLogger("red.commands").info("%r -> %s", command, route.to_json())
@@ -75,7 +75,7 @@ def _run(router: Router, executor: Executor, command: str, chat: Chat | None = N
     executor.finish()
     if chat is not None and not route.is_none:
         chat.remember(command, reply)
-    print(f"  Milo: {reply}")
+    print(f"  Perch: {reply}")
     if executor.last_details:
         for line in executor.last_details.splitlines():
             print(f"       {line}")

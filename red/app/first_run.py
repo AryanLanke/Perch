@@ -70,10 +70,10 @@ def done_text(name: str, mic_mode: str = DEFAULT_MIC_MODE, dictation: str | None
     if mic_mode == "button":
         call = f"Click {name}'s microphone button or press Ctrl+Alt+R when you want to talk."
     elif mic_mode == "always":
-        call = (f"\"Hey Milo\" calls {name} when hidden; on screen, {name} hears you without a name. "
+        call = (f"\"Hey Perch\" calls {name} when hidden; on screen, {name} hears you without a name. "
                 f"Ctrl+Alt+R works too.")
     else:
-        call = (f"\"Hey Milo\" calls {name}; then just say \"{name}\". Ctrl+Alt+R works too.")
+        call = (f"\"Hey Perch\" calls {name}; then just say \"{name}\". Ctrl+Alt+R works too.")
     parts = ["Press Finish and Perch starts. It takes about ten seconds to load.", call]
     if dictation:
         parts.append(f"To type by voice into any app, hold {dictation} and talk.")
@@ -95,9 +95,9 @@ class DonePage(QWizardPage):
     def initializePage(self):  # noqa: N802
         self.setFinalPage(True)
         wizard = self.wizard()
-        name, mode, dictation = "Milo", DEFAULT_MIC_MODE, DICTATION_HOTKEYS[DEFAULT_DICTATION_HOTKEY]
+        name, mode, dictation = "Perch", DEFAULT_MIC_MODE, DICTATION_HOTKEYS[DEFAULT_DICTATION_HOTKEY]
         if isinstance(wizard, FirstRunWizard):
-            name = wizard.character.packs[wizard.character.companion.currentData()].name or "Milo"
+            name = wizard.character.packs[wizard.character.companion.currentData()].name or "Perch"
             mode = wizard.listening.mode.currentData()
             dictation = wizard.listening.hotkey_words()
         self.text.setText(done_text(name, mode, dictation))

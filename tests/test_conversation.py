@@ -46,7 +46,7 @@ def test_chat_answers_like_a_friend_and_remembers():
     system, prompt, kw = llm.calls[1]
     assert system == CHAT_SYSTEM
     assert "User: What's going on in your mind?" in prompt
-    assert "Milo: Pretty chill evening. How was yours?" in prompt
+    assert "Perch: Pretty chill evening. How was yours?" in prompt
     assert prompt.endswith("The user now says: Bad day at college.")
     assert "Sunday 9:30 PM" in prompt
     assert kw["temperature"] > 0                       # not the routing's temperature 0
@@ -64,7 +64,7 @@ def test_commands_join_the_memory():
     chat = Chat(llm, now=lambda: NOW)
     chat.remember("What's the weather in Pune?", "Rain later, 24 degrees.")
     chat.reply("Should I go out?")
-    assert "Milo: Rain later, 24 degrees." in llm.calls[0][1]
+    assert "Perch: Rain later, 24 degrees." in llm.calls[0][1]
 
 
 def test_memory_is_forgotten_after_a_quiet_spell():
@@ -81,7 +81,7 @@ def test_memory_is_bounded():
     chat = Chat(None, max_turns=4)
     for i in range(10):
         chat.remember(f"q{i}", f"a{i}")
-    assert len(chat.turns) == 4 and chat.turns[-1] == ("Milo", "a9")
+    assert len(chat.turns) == 4 and chat.turns[-1] == ("Perch", "a9")
 
 
 def test_chat_falls_back_when_the_model_fails():
@@ -157,7 +157,7 @@ def test_harmless_requests_just_run(said):
 
 
 def test_the_podcast_request_from_the_log_runs_without_asking():
-    # 22:24: Milo asked "Should I go ahead?", heard "Yeah, you don't need my
+    # 22:24: Perch asked "Should I go ahead?", heard "Yeah, you don't need my
     # permission. Go ahead." and answered "Okay, I won't." Now it just runs.
     tool = Opener()
     ex, ask = executor(["Yeah, you don't need my permission. Go ahead."], tool)

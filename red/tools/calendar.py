@@ -249,7 +249,7 @@ class CalendarMove(_Calendar):
 class CalendarCancel(_Calendar):
     name = "calendar_cancel"
     description = ("Delete (cancel) an event on the user's Google Calendar ('cancel my 4 pm', "
-                   "'delete the dentist tomorrow'). Milo reads it back before deleting.")
+                   "'delete the dentist tomorrow'). Perch reads it back before deleting.")
     destructive = True       # it deletes: read back once first
     args_schema = {
         "type": "object",

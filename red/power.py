@@ -5,12 +5,12 @@ Windows crashed during the shutdown (bugcheck 0x3B). An app can't bugcheck Windo
 is no reason for CUDA work to be under way while the drivers unload. So:
 
 - "Shut down now" asks Windows for the shutdown GRACE_SECONDS from now instead of at once. The voice says
-  "Shutting down now." and, after it (the tool's finish_later), Milo lets go: the model is unloaded,
-  Whisper's GPU memory given back, and Milo quits the normal way (Ollama's Job Object and SearXNG stop with
+  "Shutting down now." and, after it (the tool's finish_later), Perch lets go: the model is unloaded,
+  Whisper's GPU memory given back, and Perch quits the normal way (Ollama's Job Object and SearXNG stop with
   it, and red.pid goes, so the watchdog doesn't start it again). Windows' own timer still runs, so the PC
   shuts down even if letting go hangs, and "cancel the shutdown" still works for those seconds.
 - A shutdown or restart set for later also arms a timer here that lets go LEAD_SECONDS before Windows'
-  time. "Cancel the shutdown" disarms it. A Milo restarted in between loses the timer and Windows shuts
+  time. "Cancel the shutdown" disarms it. A Perch restarted in between loses the timer and Windows shuts
   down as before (no worse than today).
 
 `let_go` is set by the voice loop (VoiceApp.let_go). Without it (typed mode, tests), nothing is released
@@ -26,8 +26,8 @@ from typing import Callable
 
 log = logging.getLogger(__name__)
 
-GRACE_SECONDS = 10     # "now": Windows shuts down this long after the request; Milo lets go meanwhile
-LEAD_SECONDS = 30      # a shutdown set for later: Milo lets go this long before it
+GRACE_SECONDS = 10     # "now": Windows shuts down this long after the request; Perch lets go meanwhile
+LEAD_SECONDS = 30      # a shutdown set for later: Perch lets go this long before it
 
 let_go: Callable[[], None] | None = None
 _timer: threading.Timer | None = None
@@ -42,14 +42,14 @@ def release(reason: str) -> None:
     start = time.perf_counter()
     try:
         hook()
-        log.info("Let go of the GPU and Milo's servers before the %s (%.1f s)", reason,
+        log.info("Let go of the GPU and Perch's servers before the %s (%.1f s)", reason,
                  time.perf_counter() - start)
     except Exception:  # noqa: BLE001
         log.exception("Couldn't let go of everything before the %s", reason)
 
 
 def delay_for(minutes: int) -> int:
-    """The seconds Windows is asked to wait: a "now" gets the grace, so Milo can let go first."""
+    """The seconds Windows is asked to wait: a "now" gets the grace, so Perch can let go first."""
     return minutes * 60 if minutes > 0 or let_go is None else GRACE_SECONDS
 
 

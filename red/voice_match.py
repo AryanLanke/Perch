@@ -1,14 +1,14 @@
-"""Answer only the owner: is this "Hey Milo" in your voice? (docs/archive/plan-v1.md task 8)
+"""Answer only the owner: is this "Hey Perch" in your voice? (docs/archive/plan-v1.md task 8)
 
-`python -m red voice-setup` records "Hey Milo" 10 times. Besides the words
+`python -m red voice-setup` records "Hey Perch" 10 times. Besides the words
 (red/voice_setup.py), each recording is turned into a voice embedding: 512
 numbers from a small speaker-recognition model, CAM++ from 3D-Speaker (29.6 MB
-ONNX, pinned by SHA-256, run with onnxruntime, which Milo already uses). The
+ONNX, pinned by SHA-256, run with onnxruntime, which Perch already uses). The
 embeddings, never the audio, are saved in
 RED_HOME\\models\\wakeword\\owner_voice.json.
 
-With RED_VOICE_MATCH=on, every "Hey Milo" the detector hears is compared with
-them (cosine similarity). Below RED_VOICE_MATCH_THRESHOLD, Milo stays silent.
+With RED_VOICE_MATCH=on, every "Hey Perch" the detector hears is compared with
+them (cosine similarity). Below RED_VOICE_MATCH_THRESHOLD, Perch stays silent.
 The hotkey always works. Off by default until the user has tried it with
 another person speaking.
 
@@ -146,7 +146,7 @@ def make_profile(embeddings: Sequence[np.ndarray], now: datetime | None = None) 
         raise ValueError("no usable recordings")
     mean = np.mean(vecs, axis=0)
     mean /= np.linalg.norm(mean) + 1e-9
-    # Each recording against the others' average: how a new "Hey Milo" of yours
+    # Each recording against the others' average: how a new "Hey Perch" of yours
     # will score. Your threshold sits a little below the weakest.
     if len(vecs) >= 3:
         own = [similarity(v, np.mean(vecs[:i] + vecs[i + 1:], axis=0)) for i, v in enumerate(vecs)]
@@ -202,7 +202,7 @@ class OwnerCheck:
 
     @classmethod
     def create(cls, model_dir: Path) -> "OwnerCheck | None":
-        """None when voice match is off or there's no profile (then everyone wakes Milo)."""
+        """None when voice match is off or there's no profile (then everyone wakes Perch)."""
         on, threshold = settings_from_env()
         if not on:
             return None

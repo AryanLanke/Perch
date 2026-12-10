@@ -1,6 +1,6 @@
 """The nightly self-test: every automated test layer, run at night while the PC is idle.
 
-    python -m red nightly on       a scheduled task "Milo nightly": 03:00, only once the PC has been idle 10 min
+    python -m red nightly on       a scheduled task "Perch nightly": 03:00, only once the PC has been idle 10 min
     python -m red nightly off      remove it
     python -m red nightly          is it on, and what did the last run say
     python -m red nightly run      run it now (--force even with the user at the PC, --only unit,installer,
@@ -18,7 +18,7 @@ Then report.md (what got worse since the last run, the 5 worst replies) and resu
 run compares against and `morning_line()` turns into one line for the morning greeting.
 
 It tests origin/main in its own detached worktree (RED_HOME\\worktrees\\nightly), so the user's checkout
-and the hidden Milo are never touched. It starts no Ollama: the simulator uses the one that is running.
+and the hidden Perch are never touched. It starts no Ollama: the simulator uses the one that is running.
 To add a test layer (the voice simulator, the soak), add a Step to STEPS.
 """
 
@@ -38,7 +38,7 @@ from pathlib import Path
 from typing import Callable
 from xml.sax.saxutils import escape
 
-TASK_NAME = "Milo nightly"
+TASK_NAME = "Perch nightly"
 START_AT = "03:00"
 IDLE_MINUTES = 10              # the task starts only after this long without input
 IDLE_WAIT_HOURS = 4            # ...and gives up for the night if the PC never gets idle by then
@@ -85,7 +85,7 @@ def task_xml(python: str, workdir: Path, home: Path, user: str, start: date | No
     return f"""<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.4" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
-    <Description>Milo's nightly self-test: unit, replay, simulator and installer tests while the PC is idle. Turn it off with: python -m red nightly off</Description>
+    <Description>Perch's nightly self-test: unit, replay, simulator and installer tests while the PC is idle. Turn it off with: python -m red nightly off</Description>
     <URI>\\{escape(TASK_NAME)}</URI>
   </RegistrationInfo>
   <Triggers>
@@ -190,7 +190,7 @@ class Context:
     tree: Path                     # the source tree under test
     home: Path                     # RED_HOME
     night: Path                    # RED_HOME\cache\nightly\<date>
-    python: str                    # a console python.exe with Milo's packages
+    python: str                    # a console python.exe with Perch's packages
     away: bool                     # the user is away: no cap on real-model runs
     results: dict = field(default_factory=dict)
 
@@ -240,7 +240,7 @@ def _cmd_footprint(ctx: Context) -> list[str] | None:
 
 
 def _footprint_numbers(ctx: Context, log: str) -> dict:
-    """What the idle hidden Milo used before the other steps woke it (red/footprint.py)."""
+    """What the idle hidden Perch used before the other steps woke it (red/footprint.py)."""
     start = log.find("{")
     try:
         d = json.loads(log[start:log.rfind("}") + 1]) if start >= 0 else {}
@@ -326,7 +326,7 @@ def _install_numbers(ctx: Context, log: str) -> dict:
 
 
 STEPS: list[Step] = [
-    Step("footprint", "what the idle Milo uses of the PC", _cmd_footprint, 2, numbers=_footprint_numbers),
+    Step("footprint", "what the idle Perch uses of the PC", _cmd_footprint, 2, numbers=_footprint_numbers),
     Step("unit", "the full unit suite", lambda ctx: _pytest(ctx, "tests"), 90,
          numbers=lambda ctx, log: _pytest_counts(log)),
     Step("replay", "the user's real sentences", _cmd_replay, 20, numbers=lambda ctx, log: _pytest_counts(log)),
@@ -456,7 +456,7 @@ def worse(now: dict, before: dict | None) -> list[str]:
             lines.append(f"first word {n['first_word_median']:.2f} s median (was {p['first_word_median']:.2f} s)")
         if n.get("commit_gb") and p.get("commit_gb") and n.get("loaded") == p.get("loaded") and \
                 n["commit_gb"] > p["commit_gb"] * 1.1 + 0.1:
-            lines.append(f"the idle Milo commits {n['commit_gb']:.2f} GB (was {p['commit_gb']:.2f} GB)")
+            lines.append(f"the idle Perch commits {n['commit_gb']:.2f} GB (was {p['commit_gb']:.2f} GB)")
         if "setup_mb" in n and "setup_mb" in p and n["setup_mb"] > p["setup_mb"] * 1.05:
             lines.append(f"Perch-Setup.exe {n['setup_mb']} MB (was {p['setup_mb']} MB)")
     return lines
@@ -490,7 +490,7 @@ def render(results: dict, night: Path) -> str:
     steps = results["steps"]
     bad = [s for s in steps if s["status"] == "fail"]
     head = "all green" if not bad else f"{len(bad)} of {sum(s['status'] != 'skipped' for s in steps)} steps failed"
-    lines = [f"# Milo nightly, {results['date']}", "",
+    lines = [f"# Perch nightly, {results['date']}", "",
              f"_{results['started']} to {results['finished']}; origin/main at `{results.get('commit') or '?'}`; "
              f"user away: {'yes' if results['away'] else 'no (simulator capped at 10)'}_", "",
              f"**{head}.**", ""]

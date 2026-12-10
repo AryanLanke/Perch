@@ -1,13 +1,13 @@
 """notify_when_done: tell the user when an app or a build is finished.
 
-"When VS Code finishes, remind me", "tell me when the build is done". Milo
+"When VS Code finishes, remind me", "tell me when the build is done". Perch
 watches the window you're using (its title and the text on the screen, read
 with Windows' OCR through red.screen) every 15 seconds and says so when:
 
 - a completion phrase appears ("finished", "done", "completed", "exit code 0",
   or the user's own target text), or
 - for two minutes the screen text hasn't changed at all, or
-- three hours have passed (then Milo stops watching).
+- three hours have passed (then Perch stops watching).
 
 Only the window you're using is looked at, and the text read from the screen
 stays on this PC. The screen is read only while this tool is watching, and
@@ -185,7 +185,7 @@ class Watch:
 
 
 class Watchers:
-    """The watches Milo has running, by app name, and how it tells the user they're done."""
+    """The watches Perch has running, by app name, and how it tells the user they're done."""
 
     def __init__(self, *, read: Callable[[], object] | None = None,
                  announce: Callable[[str], None] | None = None,
@@ -249,7 +249,7 @@ class Watchers:
                 log.exception("notify_when_done: couldn't speak the result")
         if self._notify is not None:
             try:
-                self._notify("Milo", message)
+                self._notify("Perch", message)
             except Exception:  # noqa: BLE001
                 log.exception("notify_when_done: couldn't show the notification")
 

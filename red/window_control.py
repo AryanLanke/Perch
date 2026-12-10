@@ -2,10 +2,10 @@
 
 Everything here is a normal request to a window, the same as its title-bar buttons:
 - close posts WM_CLOSE, exactly what the X button sends. The app decides; its own "Save changes?"
-  still shows. Milo never terminates a process (no TerminateProcess, no taskkill).
+  still shows. Perch never terminates a process (no TerminateProcess, no taskkill).
 - the keys are fixed combinations chosen here (Win+Left, Win+Right, Win+D), never by the model.
 
-Reading the windows reuses `red.windows.Win32Desktop` (visible, titled, top-level, not Milo's own).
+Reading the windows reuses `red.windows.Win32Desktop` (visible, titled, top-level, not Perch's own).
 """
 
 from __future__ import annotations

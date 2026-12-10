@@ -157,7 +157,7 @@ def make_window_class():
             self._clipboard = clipboard
             self._open_file = open_file if open_file is not open_in_vscode or vscode_exe() else None
             self.saved: list[Path] = []
-            self.setWindowTitle("Milo")
+            self.setWindowTitle("Perch")
             self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Tool
                                 | Qt.WindowType.WindowStaysOnTopHint)
             self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
@@ -170,7 +170,7 @@ def make_window_class():
             outer.setSpacing(10)
 
             head = QtWidgets.QHBoxLayout()
-            title = QtWidgets.QLabel("Milo")
+            title = QtWidgets.QLabel("Perch")
             title.setStyleSheet(f"color: {INK}; font-size: 17px; font-weight: 700;")
             head.addWidget(title)
             self.status = QtWidgets.QLabel("")
@@ -201,7 +201,7 @@ def make_window_class():
             outer.addWidget(self.scroll, 1)
 
             self.input = Input()
-            self.input.setPlaceholderText("Type to Milo. Enter sends, Shift+Enter for a new line.")
+            self.input.setPlaceholderText("Type to Perch. Enter sends, Shift+Enter for a new line.")
             self.input.setFixedHeight(64)
             self.input.setStyleSheet(f"QPlainTextEdit {{ background: rgba(255,255,255,0.78); "
                                      f"border: none; color: {INK}; padding: 6px; font-size: 13px; }}")

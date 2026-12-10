@@ -10,7 +10,7 @@ LABELS = {
     "listening": "Listening",
     "thinking": "Thinking",
     "confirm": "Confirm",
-    "speaking": "Milo",
+    "speaking": "Perch",
     "error": "Problem",
 }
 

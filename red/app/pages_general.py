@@ -43,7 +43,7 @@ class GeneralSettingsPage(QWidget):
 
         grid.addWidget(QLabel("Listening"), 2, 0)
         self.mic_mode = QComboBox()
-        self.mic_mode.addItem("By name: say \"Hey Milo\" (default)", "name")
+        self.mic_mode.addItem("By name: say \"Hey Perch\" (default)", "name")
         self.mic_mode.addItem("Always listening", "always")
         self.mic_mode.addItem("Only when you click: tap to start, tap to end", "button")
         index = self.mic_mode.findData(getattr(settings, "mic_mode", "name"))

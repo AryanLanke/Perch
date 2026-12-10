@@ -1,15 +1,15 @@
-"""Bring the window Milo just opened to the front.
+"""Bring the window Perch just opened to the front.
 
-Milo usually runs hidden, and Windows doesn't let a background process push
+Perch usually runs hidden, and Windows doesn't let a background process push
 a window in front of what you're using (the "foreground lock"): a new Edge
 window would only flash in the taskbar. So after open_app, open_folder,
-open_url or play_online starts something, Milo waits up to about 5 seconds
+open_url or play_online starts something, Perch waits up to about 5 seconds
 for its top-level window and brings it to the front:
 
 1. Snapshot the visible top-level windows before launching.
 2. After launching, look for a new window from the same process, program or
    with the expected title. Browsers often open a tab in a window that's
-   already there, so for a browser Milo fronts the window whose title shows
+   already there, so for a browser Perch fronts the window whose title shows
    the page (it has the site's name, like "YouTube"), or else one whose title
    changed after the launch. A browser window whose title never changed
    isn't showing the page, so it's never fronted.
@@ -84,7 +84,7 @@ def _activate(ops: FrontOps, hwnd: int) -> bool:
     if ops.foreground() == hwnd:
         return True
     # Share input with the window that has the foreground now: then
-    # Windows treats Milo's request like one from that window.
+    # Windows treats Perch's request like one from that window.
     me = ops.current_thread()
     foreground = ops.foreground()
     other = ops.thread_of(foreground) if foreground else 0
@@ -281,7 +281,7 @@ class Win32Desktop:
             u.GetWindowTextW(hwnd, buf, length + 1)
             pid = self._wt.DWORD(0)
             u.GetWindowThreadProcessId(hwnd, self._ct.byref(pid))
-            if pid.value != self._own_pid:          # never Milo's own glow
+            if pid.value != self._own_pid:          # never Perch's own glow
                 found.append(self._window(hwnd, buf.value, pid.value))
             return True
 
@@ -289,7 +289,7 @@ class Win32Desktop:
         return found
 
     def foreground(self) -> Window | None:
-        """The window in front (with its frame), or None. Milo's own windows count as nothing."""
+        """The window in front (with its frame), or None. Perch's own windows count as nothing."""
         u = self.user32
         hwnd = u.GetForegroundWindow()
         if not hwnd:

@@ -59,7 +59,7 @@ def test_the_reply_is_spoken_while_the_follow_through_runs(world, monkeypatch):
     app, speaker, *_ = make_app(world, "Open Edge.")
     speaker.say = lambda text, block=True: (events.append(f"said {text}"), speaker.said.append(text))
     app.handle("wakeword")
-    assert events[0] == "launched"                      # launched before Milo speaks
+    assert events[0] == "launched"                      # launched before Perch speaks
     assert sorted(events[1:]) == ["brought to the front", "said Opening Edge."]
     assert app.executor.last_later is None
 
@@ -126,7 +126,7 @@ def test_go_away_in_a_follow_up(world, monkeypatch):
     app, speaker, overlay, record, out = follow_app(
         world, monkeypatch, "Banana.", "Just go from here, I don't need your help.")
     app.handle("wakeword")
-    assert speaker.said[-1] == 'Okay. Say "Hey Milo" when you need me.'
+    assert speaker.said[-1] == 'Okay. Say "Hey Perch" when you need me.'
     assert len(record.calls) == 2
 
 

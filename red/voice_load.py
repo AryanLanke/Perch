@@ -136,10 +136,10 @@ def pretty_hotkey(hotkey: str) -> str:
 
 
 def pretty_wakeword(wakeword: str) -> str:
-    """"hey_red" -> "Hey Milo"; a model path -> its file name."""
+    """"hey_red" -> "Hey Perch"; a model path -> its file name."""
     pretty = Path(wakeword).stem.replace("_", " ").split(" v0")[0].title()
     if pretty == "Hey Red":              # the shipped phrase; its model folder keeps the old name
-        return "Hey Milo"
+        return "Hey Perch"
     return pretty
 
 
@@ -193,7 +193,7 @@ class SpeechLoad:
         start = time.perf_counter()
         try:
             transcriber.upgrade_to(target)
-            log.info("Whisper %s is loaded and hears from now on (%.1f s to load, %.1f s after Milo started)",
+            log.info("Whisper %s is loaded and hears from now on (%.1f s to load, %.1f s after Perch started)",
                      target, time.perf_counter() - start, since_start())
         except BaseException:  # noqa: BLE001 - the stand-in keeps hearing
             log.exception("Couldn't load Whisper %s; the stand-in keeps hearing", target)

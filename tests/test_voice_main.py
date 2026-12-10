@@ -65,12 +65,12 @@ def test_pretty_hotkey(hotkey, text):
 
 
 def test_pretty_wakeword():
-    assert cli.pretty_wakeword("hey_red") == "Hey Milo"
-    assert cli.pretty_wakeword("D:\\models\\hey_red_v0.1.onnx") == "Hey Milo"
+    assert cli.pretty_wakeword("hey_red") == "Hey Perch"
+    assert cli.pretty_wakeword("D:\\models\\hey_red_v0.1.onnx") == "Hey Perch"
 
 
 def test_small_talk_is_answered_without_the_model(world):
-    app, speaker, overlay, asked, out = make_app(world, "Thanks, Milo.")
+    app, speaker, overlay, asked, out = make_app(world, "Thanks, Perch.")
     app.handle("wakeword")
     assert speaker.said == ["Anytime!"]
     # "thinking" once while Whisper transcribes, then straight to the answer:

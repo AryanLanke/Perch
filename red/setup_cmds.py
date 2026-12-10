@@ -61,7 +61,7 @@ def _setup_model(settings: Settings, detect: Callable | None = None) -> Settings
     """Pick a starting model for this PC's GPU and RAM (red.hardware).
 
     A new RED_HOME\\config\\.env gets it written in. An existing .env is
-    never changed: Milo only says what it would pick.
+    never changed: Perch only says what it would pick.
     """
     from .hardware import detect as detect_hardware
     from .llm import MODELS
@@ -85,7 +85,7 @@ def _setup_model(settings: Settings, detect: Callable | None = None) -> Settings
 
 def _setup_web_search(settings: Settings) -> None:
     """Install Perch's own SearXNG, so look_up can check web pages. Optional: a
-    failure is reported and Milo works without it (Wikipedia only)."""
+    failure is reported and Perch works without it (Wikipedia only)."""
     if not settings.web_search:
         print("Web search is off (RED_WEB_SEARCH=off), so SearXNG isn't installed.")
         return
@@ -97,13 +97,13 @@ def _setup_web_search(settings: Settings) -> None:
         install(settings)
     except (DownloadError, SearxngError, CalledProcessError, OSError) as e:
         log.warning("SearXNG install failed: %s", e)
-        print(f"Web search couldn't be installed ({e}). Milo works without it, answering from "
+        print(f"Web search couldn't be installed ({e}). Perch works without it, answering from "
               "Wikipedia. Run python -m red setup again to retry.")
 
 
 def _google_command(cmd: str, settings: Settings) -> int:
     from .google_auth import GoogleError, login, logout
-    restart = "Restart Milo to use it: python -m red stop, then python -m red background."
+    restart = "Restart Perch to use it: python -m red stop, then python -m red background."
     try:
         if cmd == "google-login":
             path = login(settings.home)
@@ -111,7 +111,7 @@ def _google_command(cmd: str, settings: Settings) -> int:
         elif logout(settings.home):
             print(f"Signed out of Google, and the token is deleted. {restart}")
         else:
-            print("Milo wasn't signed in to Google.")
+            print("Perch wasn't signed in to Google.")
     except GoogleError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1

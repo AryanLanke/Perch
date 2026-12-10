@@ -1,4 +1,4 @@
-"""The allowlist: the only folders and apps Milo may open besides the built-ins.
+"""The allowlist: the only folders and apps Perch may open besides the built-ins.
 
 It lives in RED_HOME\\config\\allowlist.toml (copied from
 allowlist.example.toml). A missing file means only the built-in defaults.

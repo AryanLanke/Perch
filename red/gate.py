@@ -3,7 +3,7 @@
 Every sentence used to go to the router (one model call with a 4,000-token prompt),
 and only then, for talk, to the chat (a second call). On 2026-11-13 the router
 alone took 1 to 32 s on "What's up?", "Don't sleep, OK?" and "You're crazy.",
-before Milo had said a word. Most of what people say to a companion is talk.
+before Perch had said a word. Most of what people say to a companion is talk.
 
 `needs_router(text)` is plain word matching, well under a millisecond. It sends a
 sentence to the router whenever it *might* be a command or a question about the
@@ -12,7 +12,7 @@ site or folder name, the screen, music, a number, a question about facts ("what
 is", "who made", "how tall", "do you know X") or anything fresh ("latest",
 "today", "news"). Only what is clearly talk ("What's up?", "You're crazy.",
 "I'm feeling lonely.", "what's on your mind") skips it. When unsure, it routes:
-a slow answer is better than a command Milo ignores.
+a slow answer is better than a command Perch ignores.
 """
 
 from __future__ import annotations
@@ -58,7 +58,7 @@ _NAMES = sorted({*_APPS, *_fastpath.SITES, *_known.FOLDER_IDS, *_known.ALIASES},
                 key=len, reverse=True)
 _NAMES_RE = re.compile(r"\b(?:%s)\b" % "|".join(re.escape(n) for n in _NAMES if n))
 
-# A question about the world, not about Milo or the user's feelings.
+# A question about the world, not about Perch or the user's feelings.
 _FACT_QUESTION = re.compile(
     r"\b(?:what (?:time|day|date|year|month|song|movie|show|game|app)\b|what (?:is|are|was|were|does|do) (?!you\b|your\b|up\b|going\b|happening\b|wrong\b|it\b|that\b|this\b)"
     r"|what's (?!up\b|going\b|happening\b|wrong\b|on your\b|in your\b|your\b|good\b|new with you\b)"
@@ -71,7 +71,7 @@ _FACT_QUESTION = re.compile(
 
 _NUMBER = re.compile(r"\d")
 
-# Talk about Milo or the user: these never need the router, even with a word above
+# Talk about Perch or the user: these never need the router, even with a word above
 # ("what's going on in your mind right now", "are you mad at me").
 _ABOUT_US = re.compile(
     r"^(?:(?:hey|yo|so|and|but|well|okay|ok|man|bro|dude|red)[, ]+)*"
@@ -115,7 +115,7 @@ _ABOUT_A_WORK = re.compile(
 def needs_router(text: str) -> bool:
     """True when `text` might be a command or a question about the world (so it is routed).
 
-    False only for plain talk, which goes straight to Milo's chat.
+    False only for plain talk, which goes straight to Perch's chat.
     """
     words = _clean(text)
     if not words:

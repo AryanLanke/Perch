@@ -4,10 +4,10 @@
     actions.remind("call mom", "in 20 minutes")      # or "at 3 pm", "tomorrow 9am", "15:30", or a datetime
     actions.add_task("finish the slides")
     actions.list_tasks()                             # ["finish the slides", ...]  (open ones, in order)
-    actions.play_music("Believer")                   # or "" for a song Milo picks
-    actions.talk()                                   # the same as the hotkey: Milo starts listening
+    actions.play_music("Believer")                   # or "" for a song Perch picks
+    actions.talk()                                   # the same as the hotkey: Perch starts listening
 
-Each returns what Milo would say ("Okay, I'll remind you at 3 PM: call mom.") and raises `ToolError`
+Each returns what Perch would say ("Okay, I'll remind you at 3 PM: call mom.") and raises `ToolError`
 (a message fit to show or say) when it can't. They run the same tools a spoken command runs, so a
 reminder rings through the same scheduler, a task lands in the same list, and nothing here ever
 passes text to a shell. `bind(app)` (done by the voice loop) lets them use the running app's tools
@@ -150,7 +150,7 @@ def list_tasks() -> list[str]:
 
 
 def play_music(query: str = "") -> str:
-    """Play something: `query` on YouTube (play_online), or, with no query, a song Milo picks
+    """Play something: `query` on YouTube (play_online), or, with no query, a song Perch picks
     (your Music folder, YouTube or Spotify, as for his own idle song)."""
     from .executor import run_later
     query = " ".join(str(query or "").split())[:100]

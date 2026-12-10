@@ -1,14 +1,14 @@
-"""One look for Milo's own screens (W5): the model picker, the reminder and to-do cards, the menu tiles.
+"""One look for Perch's own screens (W5): the model picker, the reminder and to-do cards, the menu tiles.
 
 Colours and one stylesheet, so the Settings pages, the wizard, the cards and the companion's menu look like
-one app. The look is Milo's own: a white card with a soft border and a rounded corner, one accent colour
-(the companion's, Milo's by default), and plain words. Light by default, since the Settings window follows
+one app. The look is Perch's own: a white card with a soft border and a rounded corner, one accent colour
+(the companion's, Perch's by default), and plain words. Light by default, since the Settings window follows
 the system; the companion's own surfaces use `DARK`.
 """
 
 from __future__ import annotations
 
-ACCENT = "#e5484d"           # Milo's colour: the listening dot, the primary button, the chosen card
+ACCENT = "#e5484d"           # Perch's colour: the listening dot, the primary button, the chosen card
 INK = "#1f2328"
 MUTED = "#6b6b6b"
 LINE = "#e3e3e8"
@@ -22,7 +22,7 @@ DARK = {"bg": "#1b1c22", "card": "#25262e", "line": "#34353f", "ink": "#f1f1f4",
 
 
 def accent_of(accent: str | None) -> str:
-    """A companion's accent colour if it is a real "#rrggbb", else Milo's."""
+    """A companion's accent colour if it is a real "#rrggbb", else Perch's."""
     text = (accent or "").strip()
     if len(text) == 7 and text[0] == "#" and all(c in "0123456789abcdefABCDEF" for c in text[1:]):
         return text

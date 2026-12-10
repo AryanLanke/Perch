@@ -54,7 +54,7 @@ class ModelSpec:
     repo: str                 # Hugging Face GGUF, for llama-server
     revision: str
     files: tuple[Asset, ...]  # split GGUFs: first file is the one to load
-    # Qwen3.5 thinks before answering unless told not to. Milo needs speed, so
+    # Qwen3.5 thinks before answering unless told not to. Perch needs speed, so
     # it always turns thinking off (Ollama "think": false; llama-server
     # enable_thinking false).
     thinking: bool = False

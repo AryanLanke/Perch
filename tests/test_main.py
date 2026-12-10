@@ -62,9 +62,9 @@ def test_loop_runs_actions_and_logs(env, monkeypatch, capsys):
     _type(monkeypatch, ["open downloads", "shut down in 1 hour", "banana", "quit"])
     assert cli.main(["--typed"]) == 0
     out = capsys.readouterr().out
-    assert "Milo: Opening Downloads." in out
-    assert "Milo: Cancelled." in out
-    assert "Milo: What should I do?" in out
+    assert "Perch: Opening Downloads." in out
+    assert "Perch: Cancelled." in out
+    assert "Perch: What should I do?" in out
     assert len(start.calls) == 1 and runner.calls == []
     lines = (home / "logs" / "commands.jsonl").read_text(encoding="utf-8").splitlines()
     assert [json.loads(l)["status"] for l in lines] == ["ok", "cancelled", "none"]

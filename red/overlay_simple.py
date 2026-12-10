@@ -13,7 +13,7 @@ log = logging.getLogger(__name__)
 
 
 class NullOverlay(Overlay):
-    """Shows nothing (RED_OVERLAY=off). Milo still prints and speaks."""
+    """Shows nothing (RED_OVERLAY=off). Perch still prints and speaks."""
 
     def set_state(self, state: str, text: str = "") -> None:
         _check_state(state)
@@ -65,7 +65,7 @@ class NotificationOverlay(Overlay):
             if state != "error":
                 return
             text = "Something went wrong."
-        self.notify(f"Milo: {LABELS[state]}" if state != "speaking" else "Milo", text)
+        self.notify(f"Perch: {LABELS[state]}" if state != "speaking" else "Perch", text)
 
     def notify(self, title: str, body: str) -> None:
         show_notification(title, body, runner=self._runner)

@@ -154,7 +154,7 @@ def test_mid_conversation_a_fact_question_goes_to_the_model():
                     fast=lambda c: fp.match(c, apps=lambda n: False, folders=lambda n: False))
     router.route("who is the lead actor")
     assert model.calls == 0                                          # no conversation: fast
-    router.route("who is the lead actor", context="User: tell me about Punisher\nMilo: ...")
+    router.route("who is the lead actor", context="User: tell me about Punisher\nPerch: ...")
     assert model.calls == 1                                          # "the" one just named
 
 

@@ -1,22 +1,22 @@
-"""Plugins: Milo grows by adding folders, not by editing Milo (docs/archive/plan-v1.md B1).
+"""Plugins: Perch grows by adding folders, not by editing Perch (docs/archive/plan-v1.md B1).
 
 A plugin is a folder with two files:
 
     plugin.toml   name, version, description, author, and what it needs
     tools.py      plain Tool subclasses, the same format as red/tools/
 
-Milo's own plugins ship in red/plugins/ and always load from there (so an update
+Perch's own plugins ship in red/plugins/ and always load from there (so an update
 reaches them). The user's plugins live in RED_HOME\\plugins\\<name>\\ and win
 over a built-in one of the same name. `python -m red setup` copies the
 built-in ones to RED_HOME\\plugins\\_examples\\ to read and copy from; folders
 starting with "_" or "." are never loaded.
 
-Loading never stops Milo: a plugin that's broken, has no tools, ships native
+Loading never stops Perch: a plugin that's broken, has no tools, ships native
 code (.pyd or .dll, which Smart App Control blocks anyway), or clashes with a
 tool name that's already taken is skipped and logged, with the reason shown
 on the Plugins page and in `python -m red plugins list`.
 
-Safety is the same as for Milo's own tools. A plugin is code the user chose to
+Safety is the same as for Perch's own tools. A plugin is code the user chose to
 install; the model only picks one of its tools and fills its schema-checked
 arguments. Model text never reaches a shell. Turning a plugin off
 (RED_HOME\\config\\plugins.json) means its tools.py isn't even imported.
@@ -86,7 +86,7 @@ def read_state(home: Path) -> dict:
 
 
 def set_enabled(home: Path, name: str, on: bool) -> None:
-    """Turn one plugin on or off (picked up the next time Milo starts)."""
+    """Turn one plugin on or off (picked up the next time Perch starts)."""
     state = read_state(home)
     off = set(state.get("off", []))
     forced_on = set(state.get("on", []))
@@ -149,7 +149,7 @@ def discover(home: Path | None, builtin_dir: Path = BUILTIN_DIR) -> list[Plugin]
                 plugin = Plugin(name=folder.name, folder=folder, error=str(e))
             plugin.builtin = builtin
             if plugin.name in found and not builtin:
-                log.info("Plugin %s in %s replaces Milo's own", plugin.name, folder)
+                log.info("Plugin %s in %s replaces Perch's own", plugin.name, folder)
             found[plugin.name] = plugin
     return list(found.values())
 
@@ -188,7 +188,7 @@ def _import_tools(plugin: Plugin) -> list[Tool]:
 def load(home: Path | None, taken: set[str] = frozenset(), builtin_dir: Path = BUILTIN_DIR) -> list[Plugin]:
     """Discover and import every plugin that's on. Never raises.
 
-    `taken` is the tool names already in use (Milo's own); a plugin tool with
+    `taken` is the tool names already in use (Perch's own); a plugin tool with
     one of those names is left out, and the plugin noted.
     """
     state = read_state(home) if home is not None else {}
@@ -203,7 +203,7 @@ def load(home: Path | None, taken: set[str] = frozenset(), builtin_dir: Path = B
             continue
         try:
             tools = _import_tools(plugin)
-        except (Exception, SystemExit) as e:  # noqa: BLE001 - a broken plugin never stops Milo
+        except (Exception, SystemExit) as e:  # noqa: BLE001 - a broken plugin never stops Perch
             plugin.error = f"{type(e).__name__}: {e}" if not isinstance(e, ValueError) else str(e)
             log.warning("Plugin %s skipped: %s", plugin.name, plugin.error)
             continue
@@ -225,7 +225,7 @@ def load(home: Path | None, taken: set[str] = frozenset(), builtin_dir: Path = B
 
 
 def install_examples(home: Path, builtin_dir: Path = BUILTIN_DIR) -> Path:
-    """Copy Milo's own plugins to RED_HOME\\plugins\\_examples (setup). Returns the folder."""
+    """Copy Perch's own plugins to RED_HOME\\plugins\\_examples (setup). Returns the folder."""
     target = user_plugins_dir(home) / "_examples"
     for folder in _folders(builtin_dir):
         dest = target / folder.name
@@ -266,7 +266,7 @@ def main(home: Path, args: list[str]) -> int:
             print(f"No plugin called {args[1]}. Try: python -m red plugins list", file=sys.stderr)
             return 1
         set_enabled(home, args[1], action == "on")
-        print(f"{args[1]} is {action}. Restart Milo to pick it up.")
+        print(f"{args[1]} is {action}. Restart Perch to pick it up.")
         return 0
     print("Usage: python -m red plugins list | on NAME | off NAME", file=sys.stderr)
     return 2

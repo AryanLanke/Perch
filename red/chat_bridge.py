@@ -25,7 +25,7 @@ class Line:
 _YOU = re.compile(r"^You said: (.*)$", re.S)
 
 
-_RED = re.compile(r"^(?:  )?Milo(?: \((?:reminder|hello)\))?(?: asks)?: (.*)$", re.S)
+_RED = re.compile(r"^(?:  )?Perch(?: \((?:reminder|hello)\))?(?: asks)?: (.*)$", re.S)
 
 
 _DETAIL = re.compile(r"^ {5}(\S.*)$", re.S)

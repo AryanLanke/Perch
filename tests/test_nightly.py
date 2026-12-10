@@ -78,7 +78,7 @@ def test_task_on_writes_utf16_xml_and_calls_schtasks(tmp_path):
     msg = task.on()
     assert "03:00" in msg and "idle" in msg
     argv, kw = runner.calls[-1]
-    assert argv[:4] == ["schtasks.exe", "/Create", "/TN", "Milo nightly"]
+    assert argv[:4] == ["schtasks.exe", "/Create", "/TN", "Perch nightly"]
     assert "/F" in argv
     xml_path = Path(argv[argv.index("/XML") + 1])
     assert xml_path.read_bytes()[:2] in (b"\xff\xfe", b"\xfe\xff")          # UTF-16 with a BOM
@@ -95,7 +95,7 @@ def test_task_off_and_status(tmp_path):
     runner = FakeRunner()
     task = nightly.NightlyTask(tmp_path, runner=runner, python="python.exe")
     assert task.off() == "The nightly self-test is off."
-    assert runner.commands("/Delete")[0][:4] == ["schtasks.exe", "/Delete", "/TN", "Milo nightly"]
+    assert runner.commands("/Delete")[0][:4] == ["schtasks.exe", "/Delete", "/TN", "Perch nightly"]
 
 
 def test_task_error_is_reported(tmp_path, capsys):
@@ -185,7 +185,7 @@ def test_full_run_writes_report_and_numbers(tmp_path):
     assert steps["score"]["numbers"] == {"score": 6.2}
     assert steps["footprint"]["numbers"] == {"loaded": True, "ram_gb": 3.7, "commit_gb": 9.63, "vram_gb": 3.88,
                                              "cpu_percent": 0.2, "plugged_in": True, "targets_met": False}
-    assert r["steps"][0]["name"] == "footprint"                      # the idle Milo, before the rest wake it
+    assert r["steps"][0]["name"] == "footprint"                      # the idle Perch, before the rest wake it
     assert steps["sim"]["numbers"]["pass_rate"] == 0.5
     assert steps["installer-build"]["numbers"] == {"setup_mb": 3}
     assert steps["installer-test"]["numbers"]["mode"] == "staged"
