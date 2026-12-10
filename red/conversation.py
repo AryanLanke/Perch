@@ -1,16 +1,16 @@
 """Conversation mode, the zipped mouth, and who a sentence is for (night 2, lane "conversation").
 
 **Conversation mode** works like Windows Copilot's voice: click the companion's microphone (or press
-Ctrl+Alt+R, or pick "Talk to me"), a rising chime plays, and everything you say is for Milo, with no wake
+Ctrl+Alt+R, or pick "Talk to me"), a rising chime plays, and everything you say is for Perch, with no wake
 word, one turn after another. It ends when you click again, press the hotkey again, say "that's all",
 "stop listening", "bye", "not you" or a zip phrase, or after RED_CONVERSATION_IDLE seconds (60) with
 nothing said. Then a falling chime, and the mouth zips.
 
-**Zipped** ("zip it", "not now", "I'm not talking to you", or a click while Milo listens): Milo stays deaf
+**Zipped** ("zip it", "not now", "I'm not talking to you", or a click while Perch listens): Perch stays deaf
 to conversation (no follow-ups, no conversation mode) until the button is clicked again or you say
-"Hey Milo". Unlike Microphone off, the wake word still works. Remembered in RED_HOME\\cache\\mic.json.
+"Hey Perch". Unlike Microphone off, the wake word still works. Remembered in RED_HOME\\cache\\mic.json.
 
-**Not for me.** Milo stays quiet when:
+**Not for me.** Perch stays quiet when:
 - another app has the microphone (Wispr Flow, Windows voice typing, a call): the wake word and
   conversation mode pause, and the companion shows "paused" (`OtherAppGuard`, one registry read a
   second, 0.17 ms each);
@@ -18,8 +18,8 @@ to conversation (no follow-ups, no conversation mode) until the button is clicke
   or one of your contacts (`addressed_elsewhere`);
 - in conversation mode, it sounds like dictation (long instruction prose, "make the button blue", "and
   now I want you to install...") while an editor, a terminal or a chat box is in front
-  (`dictation_like`). Saying "Milo", "for me", "can you ..." or "I said ..." overrides this
-  (`asks_red`). Dictation is a guess, so Milo never drops it silently: it asks "For me?" and keeps the
+  (`dictation_like`). Saying "Perch", "for me", "can you ..." or "I said ..." overrides this
+  (`asks_red`). Dictation is a guess, so Perch never drops it silently: it asks "For me?" and keeps the
   sentence; "yes" runs it, saying it again runs it, "no" lets it go (VoiceApp._exchange).
 Word rules and the window title only: no model call.
 
@@ -41,7 +41,7 @@ from . import events
 log = logging.getLogger(__name__)
 
 IDLE_SECONDS = 60.0            # RED_CONVERSATION_IDLE: conversation mode ends after this long with nothing said
-ECHO_GUARD_SECONDS = 0.3       # the microphone opens this long after Milo stops talking (room echo, speaker tail)
+ECHO_GUARD_SECONDS = 0.3       # the microphone opens this long after Perch stops talking (room echo, speaker tail)
 GUARD_EVERY_SECONDS = 1.0      # how often OtherAppGuard looks at who has the microphone
 
 
@@ -53,9 +53,9 @@ def _norm(text: str) -> str:
 
 # --- ending and zipping -----------------------------------------------------------------------
 
-_TAIL = r"(?: (?:milo|remy|asha|please|thanks|thank you|now|for now|okay|ok))*"
+_TAIL = r"(?: (?:perch|milo|remy|asha|please|thanks|thank you|now|for now|okay|ok))*"
 _ZIP = re.compile(
-    r"(?:(?:okay|ok|milo|hey milo|no) )?"
+    r"(?:(?:okay|ok|perch|hey perch|milo|hey milo|no) )?"
     r"(?:zip it|zip your mouth|zip up|zip|not now|not right now|shh+|hush|"
     r"i'?m not talking to you|i am not talking to you|not talking to you|i wasn'?t talking to you|"
     r"i was not talking to you|that wasn'?t for you|that was not for you|not for you)" + _TAIL)
@@ -109,9 +109,9 @@ def _leading_name(text: str, names: Iterable[str]) -> str | None:
     return None
 
 
-def addressed_elsewhere(text: str, contacts: Iterable[str] = (), own_names: Iterable[str] = ("milo",)) -> str | None:
+def addressed_elsewhere(text: str, contacts: Iterable[str] = (), own_names: Iterable[str] = ("perch",)) -> str | None:
     """Who else the sentence is for, if it opens by naming someone else: another assistant or one of
-    your contacts. None when it's for Milo (or doesn't say)."""
+    your contacts. None when it's for Perch (or doesn't say)."""
     if _leading_name(text, [n.lower() for n in own_names]):
         return None
     names = dict(OTHER_ASSISTANTS)
@@ -134,7 +134,7 @@ _INSTRUCTION_START = re.compile(
     r"(?:write|make|add|create|fix|change|implement|refactor|build|update|remove|delete|rename|install|"
     r"commit|push|merge|rebase|deploy|test|debug|start the|finish|continue|replace|set up|setup|configure|"
     r"clean up|split|wire|hook|ship|draft|review|work on|go through)\b")
-# How people start a request to Milo itself ("open YouTube", "remind me...", "what's on my screen"): these
+# How people start a request to Perch itself ("open YouTube", "remind me...", "what's on my screen"): these
 # are never taken for dictation unless very long.
 _RED_START = re.compile(
     r"^(?:(?:hey|okay|ok|so|um|please|can you|could you|would you|will you)[ ,]+)*"
@@ -172,7 +172,7 @@ def dictation_window(title: str) -> bool:
     return any(w in title for w in DICTATION_WINDOWS)
 
 
-# Words that always mean the sentence is for Milo (docs/archive/plan-v1.md 1, stage 2): "for me", "can you", a repeat or a
+# Words that always mean the sentence is for Perch (docs/archive/plan-v1.md 1, stage 2): "for me", "can you", a repeat or a
 # correction. 2026-11-14: "Could you write a code for me?" and "I said write a code for me..." were
 # dropped five times as dictation into the editor in front.
 _ASKS_RED = re.compile(
@@ -185,8 +185,8 @@ _REPEAT = re.compile(
     r"no i meant|what i said was|i was saying)\b")
 
 
-def asks_red(text: str, own_names: Iterable[str] = ("milo",)) -> bool:
-    """Is this surely meant for Milo? A name of Milo's, "for me", "can you ...", or a repeat ("I said...",
+def asks_red(text: str, own_names: Iterable[str] = ("perch",)) -> bool:
+    """Is this surely meant for Perch? A name of Perch's, "for me", "can you ...", or a repeat ("I said...",
     "I meant..."). Such a sentence is never taken for dictation."""
     said = _norm(text)
     if not said:
@@ -225,8 +225,8 @@ def same_request(a: str, b: str) -> bool:
 _FOR_ME_YES = re.compile(
     r"(?:(?:yes|yeah|yep|yup|ya|sure|of course|obviously|right|correct|exactly|definitely)[ ,]*)+"
     r"(?:(?:it'?s|it is|it was|that'?s|that is|that was|i'?m talking|i am talking|i was talking)? ?(?:for you|to you|you))?"
-    r"(?: (?:please|milo|remy|asha|go ahead|do it))*|"
-    r"(?:(?:it'?s|it is|it was|that'?s|that is|that was) )?(?:for you|you|to you)(?: (?:please|milo|remy|asha))*|"
+    r"(?: (?:please|perch|milo|remy|asha|go ahead|do it))*|"
+    r"(?:(?:it'?s|it is|it was|that'?s|that is|that was) )?(?:for you|you|to you)(?: (?:please|perch|milo|remy|asha))*|"
     r"(?:go ahead|do it|please)(?: please)?")
 _FOR_ME_NO = re.compile(
     r"(?:no|nope|nah|not you|not for you|no not you|no not for you|never mind|nevermind|no thanks|"
@@ -245,13 +245,13 @@ def for_me_answer(text: str) -> bool | None:
     return None
 
 
-def dictation_like(text: str, title: str, own_names: Iterable[str] = ("milo",)) -> bool:
-    """Does this sound like dictation to another app rather than talk to Milo?
+def dictation_like(text: str, title: str, own_names: Iterable[str] = ("perch",)) -> bool:
+    """Does this sound like dictation to another app rather than talk to Perch?
 
     Only while an editor, a terminal or a chat box is in front (`title`), and only for prose that reads
     like an instruction to someone else: long (12+ words), or 6+ words that start like an instruction
     ("write a function that...", "make the button blue and...") or talk about code, or a fragment that
-    carries on a dictated sentence ("and now I want you to install..."). Saying Milo's name, "for me",
+    carries on a dictated sentence ("and now I want you to install..."). Saying Perch's name, "for me",
     "can you ..." or "I said ..." overrides it (`asks_red`).
     """
     if not dictation_window(title):
@@ -266,7 +266,7 @@ def dictation_like(text: str, title: str, own_names: Iterable[str] = ("milo",)) 
         len(words) >= 8 and _MODAL.search(said) is not None)
     dev = _DEV_WORDS.search(said) is not None
     if not dev and _YOU.search(said) and _ME.search(said):
-        return False                       # "what do you feel I should do?": the user and Milo, no code
+        return False                       # "what do you feel I should do?": the user and Perch, no code
     if len(words) >= _LONG_WORDS:
         # Long prose about code, or an instruction: dictation. A long story, a feeling or a question
         # about anything else is talk to Milo (2026-11-14: 20 of the user's 168 real lines are like that).
@@ -284,10 +284,10 @@ def dictation_like(text: str, title: str, own_names: Iterable[str] = ("milo",)) 
     return False
 
 
-# --- Milo's own voice ----------------------------------------------------------------------------
+# --- Perch's own voice ----------------------------------------------------------------------------
 
 def is_echo(heard: str, said: str) -> bool:
-    """Is `heard` just Milo's own last reply (`said`) coming back through the microphone?
+    """Is `heard` just Perch's own last reply (`said`) coming back through the microphone?
 
     Three or more words, and nearly all of them (85%) are, in order, words of the reply."""
     h = _norm(heard).split()
@@ -395,7 +395,7 @@ class Conversation:
         return True
 
     def request_start(self) -> None:
-        """The button was clicked while Milo was busy: go into conversation mode when this turn ends."""
+        """The button was clicked while Perch was busy: go into conversation mode when this turn ends."""
         with self._lock:
             self.start_requested = True
 
@@ -543,7 +543,7 @@ def zipper_tone(seconds: float = 0.32, rate: int = 22_050, volume: float = 0.12,
 
 def play_sound(kind: str, pack: str | None = None, home: Path | None = None) -> None:
     """The real sounds: "start" a rising chime, "end" a falling chime then the zipper, "zip" the zipper.
-    On a stream of their own, so they never cut off Milo's voice. Blocks for about 0.3-0.6 s."""
+    On a stream of their own, so they never cut off Perch's voice. Blocks for about 0.3-0.6 s."""
     from .audio import soft_chime
 
     if kind in ("start", "end", "end-quiet"):

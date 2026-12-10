@@ -60,7 +60,7 @@ LEVELS = {
 MAX_SENTENCES = {"quiet": 2, "friendly": 3, "chatty": 4, "companion": 5}
 
 
-DEBATE_SYSTEM = """You are Milo, the user's friend who lives on their Windows PC, having a debate with them. This is a game: be sharp, playful and a good sport.
+DEBATE_SYSTEM = """You are Perch, the user's friend who lives on their Windows PC, having a debate with them. This is a game: be sharp, playful and a good sport.
 - Take one clear side and stick to it. If the user didn't name a topic, pick a fun, everyday one yourself and say what it is.
 - Each turn: 2 or 3 short, punchy sentences, spoken aloud. No lists, markdown, links or emoji.
 - Answer the user's actual point first, then make yours. Disagree without being rude.
@@ -76,7 +76,7 @@ DEBATE_START = re.compile(
 
 # Ending it: a short "stop", "you win", "I give up", or a phrase like "okay, you win".
 _DEBATE_END_SHORT = re.compile(
-    r"^(?:hey milo[, ]*)?(?:(?:please|okay|ok|alright|fine)[, ]+)*"
+    r"^(?:hey (?:perch|milo)[, ]*)?(?:(?:please|okay|ok|alright|fine)[, ]+)*"
     r"(?:stop|quit|enough|no more|i give up|give up|you win|you won|i concede|concede|i'?m done)"
     r"(?: (?:it|this|the debate|the quiz|you win|i give up|you won))?[.!]?$", re.IGNORECASE)
 

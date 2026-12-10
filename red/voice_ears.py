@@ -20,7 +20,7 @@ log = logging.getLogger("red")
 DEBATE_FOLLOW_UP_SECONDS = 15.0
 
 
-# "Remy, switch to Milo" heard by the wake check (A-4): the caller's own switch waits for the command.
+# "Remy, switch to Perch" heard by the wake check (A-4): the caller's own switch waits for the command.
 _SWITCH_WORD = re.compile(r"\b(?:switch\w*|swap\w*|change\w*|talk to|bring\w*)", re.IGNORECASE)
 
 
@@ -36,7 +36,7 @@ SHORT_REPLY_SILENCE = 0.8
 UNSURE_ANSWER_SECONDS = 30.0
 
 
-# Milo's last line helps Whisper hear the answer (red/stt.py context_prompt) when it ended this soon
+# Perch's last line helps Whisper hear the answer (red/stt.py context_prompt) when it ended this soon
 # before: a follow-up, conversation mode, an answer to a question. A command minutes later is new.
 CONTEXT_SECONDS = 60.0
 
@@ -72,7 +72,7 @@ class EarsMixin:
     def _switch_to_called(self) -> None:
         """Woken as "Hey Asha" (or "Remy, ..."): that companion takes over.
 
-        "Remy, switch to Milo" (A-4): the wake heard a switch word after the name, so the caller waits
+        "Remy, switch to Perch" (A-4): the wake heard a switch word after the name, so the caller waits
         until the command is heard (`_settle_called`); the command's own switch is then the only handover."""
         name = getattr(self.listener, "wake_name", "") or ""
         self._called = ""
@@ -102,9 +102,9 @@ class EarsMixin:
     def _who(self) -> tuple[list[str], list[str]]:
         """(the companions' names, the contacts' names), read once."""
         if self._names is None:
-            own = ["milo"]
+            own = ["perch"]
             if self.settings.assistant_name:
-                own.append(self.settings.assistant_name.lower())     # A-5: "Nova, ..." is for Milo too
+                own.append(self.settings.assistant_name.lower())     # A-5: "Nova, ..." is for Perch too
             contacts: list[str] = []
             try:
                 own += [c.name.lower() for c in companions.load_all(self.settings.home).values()]
@@ -119,7 +119,7 @@ class EarsMixin:
         return self._names
 
     def _not_for_me(self, text: str, conversation: bool) -> str:
-        """Why `text` isn't for Milo ("echo", "for claude", "dictation"), or "" when it is."""
+        """Why `text` isn't for Perch ("echo", "for claude", "dictation"), or "" when it is."""
         if self._last_said and is_echo(text, self._last_said):
             return "echo"
         own, contacts = self._who()
@@ -131,7 +131,7 @@ class EarsMixin:
         return ""
 
     def _echo_guard(self) -> None:
-        """Open the microphone a moment after Milo stops talking, so the room's echo isn't heard."""
+        """Open the microphone a moment after Perch stops talking, so the room's echo isn't heard."""
         wait = self._spoke_at + ECHO_GUARD_SECONDS - time.monotonic()
         if 0 < wait <= ECHO_GUARD_SECONDS:
             time.sleep(wait)
@@ -253,7 +253,7 @@ class EarsMixin:
                               rejoin=audio)
 
     def _hear(self, audio) -> Heard:
-        """The transcript with Whisper's word confidence when the transcriber gives it (hear()), so Milo
+        """The transcript with Whisper's word confidence when the transcriber gives it (hear()), so Perch
         can ask about a word it isn't sure of (red/unsure.py); plain text from one that doesn't."""
         transcriber = self.voice.transcriber
         context = self._context()
@@ -265,7 +265,7 @@ class EarsMixin:
         return Heard((transcriber.transcribe(audio, **extra) or "").strip())
 
     def _context(self) -> str:
-        """What Milo said a moment ago, for Whisper to hear the answer in context (red/stt.py), or ""."""
+        """What Perch said a moment ago, for Whisper to hear the answer in context (red/stt.py), or ""."""
         if not getattr(self.settings, "hear_in_context", True) or not self._last_said:
             return ""
         if time.monotonic() - self._spoke_at > CONTEXT_SECONDS:

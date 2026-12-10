@@ -1,18 +1,18 @@
-"""Teach Milo your voice: python -m red voice-setup
+"""Teach Perch your voice: python -m red voice-setup
 
-Like setting up "Hey Siri" or "Hey Google": you say "Hey Milo" a few times
-after a beep. Milo runs each recording through the same small Whisper model
-the wake word detector uses and notes how it hears *your* "Hey Milo" (an
+Like setting up "Hey Siri" or "Hey Google": you say "Hey Perch" a few times
+after a beep. Perch runs each recording through the same small Whisper model
+the wake word detector uses and notes how it hears *your* "Hey Perch" (an
 accent or a microphone can turn it into "hey rat" or "hey ret"). Those
 versions are saved in RED_HOME\\models\\wakeword\\hey_red_profile.json and
-count as "Hey Milo" from then on. It also learns how long you take to say
-it, so a slower "Hey Milo" isn't cut off.
+count as "Hey Perch" from then on. It also learns how long you take to say
+it, so a slower "Hey Perch" isn't cut off.
 
 It also learns your voice: each recording becomes a voice embedding (512
 numbers, red/voice_match.py), and their average is saved in
 RED_HOME\models\wakeword\owner_voice.json with a threshold worked out from
-how alike your own recordings are. With RED_VOICE_MATCH=on, Milo then answers
-only your "Hey Milo". It's off until you turn it on.
+how alike your own recordings are. With RED_VOICE_MATCH=on, Perch then answers
+only your "Hey Perch". It's off until you turn it on.
 
 The recordings themselves are never saved, only the words Whisper heard and
 the voice numbers, which can't be turned back into sound.
@@ -35,7 +35,7 @@ RECORD_SECONDS = 4.0
 END_SILENCE = 0.6
 START_TIMEOUT = 6.0
 
-# Phrases too common to ever count as "Hey Milo", however Whisper heard you.
+# Phrases too common to ever count as "Hey Perch", however Whisper heard you.
 RISKY = {"hey there", "hey you", "hi there", "hey guys", "hey man", "thank you", "okay", "yeah",
          "hello", "hey", "hi", "yes", "no", "the", "a", "and", "i", "you", "it", "is", "what"}
 COMMON = {"the", "a", "an", "i", "you", "it", "is", "to", "and", "of", "there", "that", "this",
@@ -57,7 +57,7 @@ def learn_profile(samples: list[tuple[str, float]], now: datetime | None = None)
     """Build the profile from (what Whisper heard, seconds of speech) per sample.
 
     A misheard version is added only when it came up at least twice, so one
-    odd recording can't teach Milo to wake on something random.
+    odd recording can't teach Perch to wake on something random.
     """
     heard = [text for text, _ in samples]
     already = sum(1 for text in heard if match_score(text) >= 0.5)
@@ -85,6 +85,8 @@ def profile_path(model_dir: Path) -> Path:
 def save_profile(model_dir: Path, profile: dict) -> Path:
     path = profile_path(model_dir)
     path.parent.mkdir(parents=True, exist_ok=True)
+    from .wakeword import WAKE_HOTWORDS
+    profile = {**profile, "phrase": WAKE_HOTWORDS}      # learned for this phrase (wakeword.profile_phrases)
     path.write_text(json.dumps(profile, indent=2), encoding="utf-8")
     return path
 
@@ -94,11 +96,11 @@ def run_setup(model_dir: Path, *, record: Callable[..., object], transcribe: Cal
               out: Callable[[str], None] = print, samples: int = SAMPLES,
               max_attempts: int = MAX_ATTEMPTS,
               embed: Callable[[object], object] | None = None) -> dict | None:
-    """Record `samples` "Hey Milo"s, learn the profile and save it. None if too few were heard.
+    """Record `samples` "Hey Perch"s, learn the profile and save it. None if too few were heard.
 
     embed (red.voice_match.VoiceModel.embed) also learns your voice from the same recordings.
     """
-    intro = (f"Let's teach me your voice. After each beep, say \"Hey Milo\" the way you "
+    intro = (f"Let's teach me your voice. After each beep, say \"Hey Perch\" the way you "
              f"normally would. We'll do it {samples} times.")
     out(intro)
     say(intro)
@@ -107,7 +109,7 @@ def run_setup(model_dir: Path, *, record: Callable[..., object], transcribe: Cal
     attempts = 0
     while len(got) < samples and attempts < max_attempts:
         attempts += 1
-        out(f"\n[{len(got) + 1}/{samples}] Say \"Hey Milo\" after the beep...")
+        out(f"\n[{len(got) + 1}/{samples}] Say \"Hey Perch\" after the beep...")
         chime()
         audio = record(max_seconds=RECORD_SECONDS, silence_seconds=END_SILENCE,
                        start_timeout=START_TIMEOUT)
@@ -142,7 +144,7 @@ def run_setup(model_dir: Path, *, record: Callable[..., object], transcribe: Cal
     if embed is not None:
         _save_voice(model_dir, voices, out)
     if profile["recognized"] >= profile["samples"] - 1:
-        done = "All set. I know how you say Hey Milo now."
+        done = "All set. I know how you say Hey Perch now."
     else:
         done = ("Done, but I didn't recognize every try. Run voice setup again in a quieter "
                 "place, or use Control Alt R.")
@@ -159,11 +161,11 @@ def _save_voice(model_dir: Path, voices: list, out: Callable[[str], None]) -> No
     voice = make_profile(voices)
     path = save_profile(model_dir, voice)
     out(f"Saved your voice ({voice['samples']} recordings, threshold {voice['threshold']:.2f}) to {path}.")
-    out("To have Milo answer only you, set RED_VOICE_MATCH=on in your .env and restart Milo.")
+    out("To have Perch answer only you, set RED_VOICE_MATCH=on in your .env and restart Perch.")
 
 
 def main(settings) -> int:
-    """python -m red voice-setup: stops a hidden Milo while recording, then starts it again."""
+    """python -m red voice-setup: stops a hidden Perch while recording, then starts it again."""
     from . import background
     from .audio import chime, record_command
     from .tts_kokoro import make_speaker
@@ -172,7 +174,7 @@ def main(settings) -> int:
     model_dir = settings.models_dir / "wakeword"
     was_running = background.stop(settings.home)
     if was_running:
-        print("Paused the Milo running in the background while we record.")
+        print("Paused the Perch running in the background while we record.")
     print("Loading the speech models...")
     whisper = make_wake_transcriber(model_dir)
     whisper.load()
@@ -196,5 +198,5 @@ def main(settings) -> int:
     finally:
         if was_running:
             background.start(settings.home)
-            print("Milo is running in the background again.")
+            print("Perch is running in the background again.")
     return 0 if profile is not None else 1

@@ -1,4 +1,4 @@
-"""The "Hey Milo" wake word, without a trained model.
+"""The "Hey Perch" wake word, without a trained model.
 
 How it works:
 1. A voice activity detector (Silero VAD, which ships with faster-whisper)
@@ -7,13 +7,14 @@ How it works:
    people say a wake phrase, is passed on. Long speech, as in a conversation
    or a video, is skipped without running anything else.
 3. That clip goes to Whisper base.en on the CPU (well under a second on four
-   threads), nudged towards "Hey Milo" with Whisper's hotwords option.
-4. The transcript is matched against "hey milo" and close variants.
+   threads), nudged towards "Hey Perch" with Whisper's hotwords option.
+4. The transcript is matched against "hey perch" and close variants.
 
-The score is 1.0 for an exact "hey milo", lower for close variants, and 0
+The score is 1.0 for an exact "hey perch", lower for close variants, and 0
 otherwise; RED_WAKEWORD_THRESHOLD (default 0.5) decides which count.
 
-Say "Hey Milo", pause briefly, then wait for the beep before the command.
+Say "Hey Perch", pause briefly, then wait for the beep before the command.
+(Until 2026-12-10 the phrase was "Hey Milo": the tuning numbers below were measured with it.)
 """
 
 from __future__ import annotations
@@ -56,11 +57,23 @@ MAX_GAIN = 20.0
 _HEY = {"hey", "hay", "hei", "heh", "hej"}
 # Not "a": "a red car" must not match. "here": a quiet "Hey Milo" came out as "Here Milo" (red.log, 2026-11-13).
 _HEY_CLOSE = {"hi", "eh", "ay", "ey", "heyy", "here"}
-_MERGED = {"heymilo": 0.9, "haymilo": 0.8, "heymylo": 0.8, "heymelo": 0.8}
+# "Heyperch": Whisper runs the two words together. word -> (score, the companion it calls).
+_MERGED = {"heyperch": (0.9, "perch"), "hayperch": (0.8, "perch"), "heypurch": (0.8, "perch"),
+           "heypearch": (0.8, "perch")}
+# Shelved with Milo, kept for when he comes back.
+SHELVED_MERGED = {"heymilo": (0.9, "red"), "haymilo": (0.8, "red"), "heymylo": (0.8, "red"), "heymelo": (0.8, "red")}
+DEFAULT_CALLED = "perch"        # who a wake by *your* learned phrase calls: the default companion
 
 # The companions' names: (exactly, close to it). The close ones are how Whisper mishears them; they count
-# only after "hey" ("Hey Asia" wakes Asha, "Asia" alone doesn't). Milo's are guesses until red.log has real ones.
+# only after "hey" ("Hey Asia" would wake Asha, "Asia" alone doesn't). Perch's close ones are guesses until
+# red.log has real ones. Only Perch is called today; the others are on the shelf (red/companions.py).
 NAMES: dict[str, tuple[frozenset[str], frozenset[str]]] = {
+    "perch": (frozenset({"perch"}),
+              frozenset({"purch", "pearch", "pirch", "perge", "purge", "birch", "burch", "perches", "perched",
+                         "porch", "perth", "parch", "pertch"})),
+}
+# The shelved companions' names, kept for when they come back (add them to NAMES then).
+SHELVED_NAMES: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     "red": (frozenset({"milo"}), frozenset({"mylo", "melo", "milow", "miloh"})),
     "remy": (frozenset({"remy", "remi", "remmy"}),
              frozenset({"rami", "ramy", "remey", "ramey", "reme", "rennel", "renny", "rimi", "reemy", "rammy",
@@ -71,8 +84,8 @@ NAMES: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     "bruno": (frozenset({"bruno"}), frozenset({"bruna", "brunno", "bruneau", "brunel"})),
     "winston": (frozenset({"winston"}), frozenset({"winstone", "winstun", "weston"})),
 }
-NAME_ALONE_SCORE = 0.6      # "Milo." said on its own (a quiet "Hey Milo" whose "Hey" was lost)
-NAME_FIRST_SCORE = 0.75     # "Milo, open YouTube": the name, set off by a comma, at the start
+NAME_ALONE_SCORE = 0.6      # "Perch." said on its own (a quiet "Hey Perch" whose "Hey" was lost)
+NAME_FIRST_SCORE = 0.75     # "Perch, open YouTube": the name, set off by a comma, at the start
 NAME_CLOSE_FIRST_SCORE = 0.6   # "Asa switch to Remy": a close spelling, then a word said to someone
 
 # A name with no comma after it still calls the companion when the next word is one you say *to*
@@ -88,7 +101,9 @@ ADDRESS_NEXT = frozenset({
 })
 # Spellings of a name that count on their own or first in a sentence, though not exactly the name.
 # Never everyday words: a close spelling only counts after "hey" unless it is listed here.
-NAME_ALONE_CLOSE = {"red": frozenset({"mylo", "melo"}),
+NAME_ALONE_CLOSE = {"perch": frozenset({"purch", "pearch", "pirch", "pertch"}),
+                    # shelved, kept for when they come back:
+                    "red": frozenset({"mylo", "melo"}),
                     "remy": frozenset({"rami", "ramy", "remie", "remey", "reemy", "rammy"}),
                     "asha": frozenset({"asa", "aasha", "ashah", "ashaa"})}   # not "usha": a common name
 
@@ -191,12 +206,12 @@ def collapse_repeats(words: list[str]) -> list[str]:
 
 
 def _separated_after_one_word(text: str) -> bool:
-    """Is there a comma, full stop, '!' or '?' right after the transcript's first word ("Milo, open...")?"""
+    """Is there a comma, full stop, '!' or '?' right after the transcript's first word ("Perch, open...")?"""
     return bool(re.match(r"\s*[^\w']*[\w'-]+(\s*[,.!?])", text))
 
 
 def match_score(text: str, personal: frozenset[str] = frozenset(), head: bool = False) -> float:
-    """How much a short transcript sounds like a wake phrase ("Hey Milo", "Hey Asha"...): 1.0, partial, or 0."""
+    """How much a short transcript sounds like a wake phrase ("Hey Perch", "Hey Asha"...): 1.0, partial, or 0."""
     return match_wake(text, personal, head)[0]
 
 
@@ -205,10 +220,10 @@ def match_wake(text: str, personal: frozenset[str] = frozenset(), head: bool = F
 
     Only the start of the clip counts, so "I read the red book" or "they said
     red" never match. A clip with more than a couple of extra words isn't a
-    wake phrase either. `personal` holds how Whisper hears *your* "Hey Milo"
+    wake phrase either. `personal` holds how Whisper hears *your* "Hey Perch"
     (from python -m red voice-setup); those count as a strong match.
     Any companion's name works the same way ("Hey Remy", "Hey Asha"), and so does a name said on its own
-    at the start, set off by a comma ("Milo, open YouTube", "Asha?").
+    at the start, set off by a comma ("Perch, open YouTube", "Asha?").
     """
     words = collapse_repeats(_words(text))
     if not words:
@@ -224,7 +239,7 @@ def match_wake(text: str, personal: frozenset[str] = frozenset(), head: bool = F
         words = words[:2]                # the rest of the sentence was cut off; only its start counts
     best = (0.0, "", 0)
     if len(words) <= 4:
-        mine = 0.0                       # how well it matches *your* "Hey Milo" (voice-setup, --learn)
+        mine = 0.0                       # how well it matches *your* "Hey Perch" (voice-setup, --learn)
         if personal and " ".join(words[:2]) in personal:
             mine = 0.9 if len(words) <= 2 else 0.6
         # Only a clip that is just those one or two words: "The rest of us..." starts like "here at".
@@ -232,14 +247,14 @@ def match_wake(text: str, personal: frozenset[str] = frozenset(), head: bool = F
             mine = PERSONAL_CLOSE_SCORE  # "Headered", "Head in": how the user says it, heard a bit off
         standard = _standard_score(words)
         # A plain "Hey Milo" keeps its full score even when it is also close to a learned phrase.
-        best = standard if standard[0] >= mine else (mine, "red", min(2, len(words)))
+        best = standard if standard[0] >= mine else (mine, DEFAULT_CALLED, min(2, len(words)))
     if named is not None and named[0] > best[0]:
         best = named
     return best
 
 
 def _name_first(text: str, words: list[str]) -> tuple[float, str, int] | None:
-    """"Milo." alone, or "Asha, what's up?": a companion's name (exactly) said first, on its own."""
+    """"Perch." alone, or "Asha, what's up?": a companion's name (exactly) said first, on its own."""
     found = name_of(words[0], close=False)
     close = found is None
     if close:
@@ -267,7 +282,7 @@ def _addressed(word: str) -> bool:
 def _standard_score(words: list[str]) -> tuple[float, str, int]:
     """'hey milo', 'hey asha' and their close variants, from the start of the clip."""
     if words[0] in _MERGED:
-        return _MERGED[words[0]], "red", 1
+        return _MERGED[words[0]][0], _MERGED[words[0]][1], 1
     if words[0][:3] in ("hey", "hay") and len(words[0]) > 5:
         merged = name_of(words[0][3:], close=False)      # "Heyasha", "Hayremy"
         if merged is not None:
@@ -291,8 +306,8 @@ def _standard_score(words: list[str]) -> tuple[float, str, int]:
 
 
 def strip_wake_phrase(text: str, personal: frozenset[str] = frozenset()) -> str:
-    """'Hey Milo, open YouTube.' -> 'open YouTube.'; text that doesn't start with the wake phrase
-    is returned unchanged. Used when the command was said in the same breath as "Hey Milo"."""
+    """'Hey Perch, open YouTube.' -> 'open YouTube.'; text that doesn't start with the wake phrase
+    is returned unchanged. Used when the command was said in the same breath as "Hey Perch"."""
     words = collapse_repeats(_words(text))
     score, _, drop = match_wake(text, personal, head=True)
     if not words or score <= 0:
@@ -354,7 +369,17 @@ def load_profile(model_dir: Path) -> dict:
     return data if isinstance(data, dict) else {}
 
 
-WAKE_HOTWORDS = "Hey Milo"
+WAKE_HOTWORDS = "Hey Perch"
+OLD_PHRASE = "Hey Milo"        # what a profile with no "phrase" was learned for
+
+
+def profile_phrases(profile: dict) -> frozenset[str]:
+    """The learned ways Whisper hears *your* wake phrase, if the profile was learned for today's phrase.
+    A profile learned for "Hey Milo" ("headed", "here at") must not wake Perch: voice-setup learns again."""
+    phrase = profile.get("phrase", OLD_PHRASE)
+    if not isinstance(phrase, str) or phrase.strip().lower() != WAKE_HOTWORDS.lower():
+        return frozenset()
+    return frozenset(p for p in profile.get("phrases", []) if isinstance(p, str))
 
 
 def companion_names(home: Path | None = None) -> dict[str, tuple[str, ...]]:
@@ -427,12 +452,15 @@ class HeyRedDetector:
         whisper = make_wake_transcriber(model_dir)
         whisper.load()
         profile = load_profile(model_dir)
-        personal = frozenset(p for p in profile.get("phrases", []) if isinstance(p, str))
+        personal = profile_phrases(profile)
+        if profile.get("phrases") and not personal:
+            log.info("Your voice profile was learned for another wake phrase; run voice-setup to teach me %s",
+                     WAKE_HOTWORDS)
         max_clip = profile.get("max_clip_seconds", MAX_CLIP_SECONDS)
         if not isinstance(max_clip, (int, float)) or not 1.0 <= max_clip <= 3.0:
             max_clip = MAX_CLIP_SECONDS
         if personal:
-            log.info("Using your voice profile for \"Hey Milo\": %s", ", ".join(sorted(personal)))
+            log.info("Using your voice profile for \"%s\": %s", WAKE_HOTWORDS, ", ".join(sorted(personal)))
         from .voice_match import OwnerCheck
         return cls(StreamingVAD(), whisper.transcribe, personal=personal,
                    max_clip_seconds=float(max_clip), owner=OwnerCheck.create(model_dir))
@@ -455,7 +483,7 @@ class HeyRedDetector:
         return int(round(seconds * SAMPLE_RATE / VAD_CHUNK))
 
     def _evaluate(self, chunks: list | None = None, head: bool = False) -> float:
-        """Score a clip. head: only the start of a longer burst ("Hey Milo, open YouTube")."""
+        """Score a clip. head: only the start of a longer burst ("Hey Perch, open YouTube")."""
         # How long ago the clip's last chunk arrived: the rest of the burst after its head, and the rest
         # of the microphone's frame after this chunk.
         after = (len(self._clip) - len(chunks)) if chunks and self._clip else 0
@@ -463,7 +491,7 @@ class HeyRedDetector:
         if verdict is not None and verdict.own:
             self.own_voice_skips += 1
             self.last_text, self.last_name, self.command_audio = "", "", None
-            log.info("Wake skip: Milo's own voice (%s)", verdict)
+            log.info("Wake skip: Perch's own voice (%s)", verdict)
             return 0.0
         clip = np.concatenate((chunks or self._clip) + [np.zeros(int(0.2 * SAMPLE_RATE), np.float32)])
         peak = float(np.abs(clip).max()) if clip.size else 0.0
@@ -480,8 +508,8 @@ class HeyRedDetector:
         # The loudness shows a microphone that is too quiet.
         log.info("Wake check: heard %r (score %.2f, %s, peak %.2f%s%s)", text[:60], score,
                  "start of a longer phrase" if head else "short phrase", peak,
-                 f", {name}" if score > 0 and name and name != "red" else "",
-                 f"; while Milo talks: {verdict}" if verdict is not None and verdict.playing else "")
+                 f", {name}" if score > 0 and name and name != DEFAULT_CALLED else "",
+                 f"; while Perch talks: {verdict}" if verdict is not None and verdict.playing else "")
         if score > 0 and self.owner is not None and not self.owner(clip):
             return 0.0                       # the right words, but not your voice
         # "Hey Milo, open YouTube" (or "Milo, open YouTube") in one breath: keep the whole burst so far, so
@@ -502,7 +530,7 @@ class HeyRedDetector:
             return None
 
     def _skip(self, reason: str) -> None:
-        """Logged so a "Hey Milo" that never reached Whisper can be explained too."""
+        """Logged so a "Hey Perch" that never reached Whisper can be explained too."""
         log.info("Wake skip: %s (speech %.2f s, quiet before %.2f s, peak %.2f)", reason,
                  self._speech_chunks * VAD_CHUNK / SAMPLE_RATE,
                  min(self._start_quiet, 99) * VAD_CHUNK / SAMPLE_RATE,
