@@ -2,7 +2,7 @@
 notch. It sits upright, the pocket's two raised corners against the screen's top edge.
 
 Only the eyes are alive (since 2026-12-11; everything else starts again from scratch). They are always
-out and mostly rest (a slow blink about once a minute); the mouse resting on Perch makes it watch the cursor
+out and mostly rest (no eyelids: about once a minute they glide to look around); the mouse resting on Perch makes it watch the cursor
 anywhere on the screen for a few seconds. After a minute with nothing going on it tucks itself away, slid up
 into the top edge with a sliver showing; the mouse on the sliver, or the voice loop, brings it back
 (red/avatar/notch.py decides; the eyes are drawn live by red/avatar/perch_draw.py, so they glide instead of
@@ -38,7 +38,7 @@ from .frames import _PIXMAPS, _pixmap, forget_pixmaps, Frames  # noqa: F401 - th
 log = logging.getLogger(__name__)
 
 MOVING_MS = 16                # the frame rate while the eyes move or watch the cursor (60 a second)
-UP_MS = 50                    # the eyes still: often enough to start a blink on time
+UP_MS = 50                    # the eyes still: often enough to start a look-around on time
 AWAY_MS = 250                 # tucked away and still: only watching for news
 SLIVER = 5                    # pixels of the pocket left showing when tucked away (the mouse brings it back)
 EYES_X, EYES_Y = 351.5, 362.0  # between the eyes, in icon units: where Perch looks from

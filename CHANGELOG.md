@@ -6,10 +6,10 @@ All notable changes to Perch are listed here. Versions follow [Semantic Versioni
 
 ### Changed
 - **Perch is now the companion.** A small creature peeking out of the pocket from the app icon, pale and
-  see-through on your desktop, with eyes that look around, blink, bob when it talks and curve when it's happy.
+  see-through on your desktop, with eyes that look around, bob when it talks and curve when it's happy.
 - **Perch lives at the notch:** small (60 px wide; Small and Large in the menu), sitting at the top centre of
-  the screen just below the camera, its pocket's corners against the top edge. Its eyes are calm: a slow, soft blink
-  about once a minute, and only rarely a slow look around. After a quiet minute it tucks itself away into the
+  the screen just below the camera, its pocket's corners against the top edge. Its eyes are calm and have no eyelids:
+  about once a minute they slowly look around, then come back to the middle. After a quiet minute it tucks itself away into the
   top edge, leaving a thin strip; touch the strip with your mouse (or say "Hey Perch") and it slides back out. Rest your mouse on Perch and it watches your cursor wherever
   it goes for a few seconds. Its eyes rise a little and bob when it listens or talks, and show how it feels. Speech bubbles,
   sleep, picking it up, moving it and the other effects of the old companions are gone while new ones are made.
@@ -19,6 +19,11 @@ All notable changes to Perch are listed here. Versions follow [Semantic Versioni
   again for "Hey Perch".
 - Milo, Remy, Asha, Bruno and Winston are resting for now. They will come back in a later version; your edits
   to them are kept. Every feature stays.
+
+### Fixed
+- Only one Perch runs at a time. Pressing Ctrl+Alt+R while Perch was already running could start a second
+  copy, and the two would talk over each other (one cutting in and starting the sentence again) and miss
+  "Hey Perch". A second start now stops straight away.
 
 ## [1.0.0] - 2026-12-09
 

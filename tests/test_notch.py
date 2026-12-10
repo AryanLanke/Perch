@@ -12,7 +12,8 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from red.avatar import SIZES, blinking  # noqa: E402
-from red.avatar.notch import (BLINK_EVERY, EMOTION_HOLD, LOOK_EVERY, LOOK_FOR, NOTCH_TOP, REST,  # noqa: E402
+from red.avatar.perch_draw import OPEN_LID  # noqa: E402
+from red.avatar.notch import (EMOTION_HOLD, LOOK_EVERY, LOOK_FOR, LOOKS, NOTCH_TOP, REST,  # noqa: E402
                               TUCK_AFTER, TUCK_SECONDS, WATCH_AFTER, WATCH_DWELL, Eyes, at_notch,
                               look_toward)
 from red.avatar.perch_draw import EYE_CENTRE, EYE_TOP, POSES, Pose, blend, settled  # noqa: E402
@@ -28,8 +29,8 @@ def run(eyes, clock, seconds, step=0.016):
 
 
 def awake(clock, eyes=None):
-    """Move the clock to a moment that isn't a blink."""
-    while blinking(clock.t) or (eyes is not None and eyes.blinking(clock.t)):
+    """Move the clock to a moment that isn't a blink (of a companion drawn from pictures)."""
+    while blinking(clock.t):
         clock.t += 0.05
 
 
@@ -50,18 +51,29 @@ def test_the_eyes_are_always_out_and_mostly_rest(eyes):
     assert eyes.cur.rise == pytest.approx(0, abs=0.01) and eyes.still() and eyes.pose_name == "idle"
 
 
-def test_glances_are_rare(eyes):
-    assert LOOK_EVERY[0] >= 20                           # never every few seconds: it would distract
-    seen, t_end = 0, eyes.clock_.t + 600
-    last = None
+def test_it_looks_around_about_once_a_minute(eyes):
+    assert LOOK_EVERY[0] >= 45                           # never every few seconds: it would distract
+    rounds, was, t_end = 0, False, eyes.clock_.t + 600
     while eyes.clock_.t < t_end:
         eyes.clock_.t += 0.25
         eyes.last_activity = eyes.clock_.t                # out on screen the whole time (no tucking away)
         eyes.step()
-        if eyes.glance and eyes.glance != last:
-            seen += 1
-        last = eyes.glance
-    assert 600 / LOOK_EVERY[1] - 2 <= seen <= 600 / LOOK_EVERY[0] + 1
+        looking = eyes.glance is not None
+        rounds += looking and not was
+        was = looking
+    assert 600 / LOOK_EVERY[1] - 1 <= rounds <= 600 / LOOK_EVERY[0] + 1
+
+
+def test_a_look_around_goes_two_ways_then_back(eyes):
+    eyes.next_glance = eyes.clock_.t
+    seen = []
+    for _ in range(round((LOOKS * LOOK_FOR + 2) / 0.016)):
+        eyes.clock_.t += 0.016
+        eyes.step()
+        if eyes.glance and (not seen or seen[-1] != eyes.glance):
+            seen.append(eyes.glance)
+    assert len(seen) == LOOKS and seen[0] != seen[1]
+    assert eyes.glance is None and math.dist(eyes.cur.look, REST.look) < 1
 
 
 def test_a_glance_glides_and_comes_back(eyes):
@@ -76,7 +88,7 @@ def test_a_glance_glides_and_comes_back(eyes):
         run(eyes, eyes.clock_, 0.016)
         steps.append(math.dist(before, eyes.cur.look))
     assert max(steps) < 4.0 and sum(steps) > 15          # a glide, a few units a frame
-    run(eyes, eyes.clock_, LOOK_FOR + 1.5)
+    run(eyes, eyes.clock_, LOOKS * LOOK_FOR + 1.5)
     assert eyes.glance is None and math.dist(eyes.cur.look, REST.look) < 1
 
 
@@ -183,32 +195,17 @@ def test_blend_and_settled():
     assert not settled(half, b) and settled(blend(a, b, 1.0), b)
 
 
-def test_a_blink_is_the_lid_sliding_down_and_up_never_a_jump(eyes):
+def test_no_eyelids_ever(eyes):
+    for name, pose in POSES.items():
+        fitted = at_notch(pose)
+        assert fitted.lid is None, name                       # no half-closed lids (think, sad, angry...)
+        assert fitted.closed in (None, "happy", "squeeze"), name   # no shut-lid line (blink, sleep)
     eyes.next_glance = float("inf")
-    eyes.blink_at = eyes.clock_.t + 0.1
-    lids, shapes = [], set()
-    for _ in range(60):
-        eyes.clock_.t += 0.016
+    for _ in range(round(130 / 0.05)):                         # two minutes: never a blink
+        eyes.clock_.t += 0.05
+        eyes.last_activity = eyes.clock_.t
         pose = eyes.step()
-        shapes.add(pose.closed)
-        lids.append(pose.lid[0] if pose.lid else 280.0)
-    assert shapes == {None}                                  # the eye keeps its shape: no swap to a line
-    assert max(lids) > 390                                   # shut for a moment...
-    assert lids[0] == lids[-1] == 280.0                      # ...open before and after
-    assert max(abs(a - b) for a, b in zip(lids, lids[1:])) < 25   # in small steps, not one jump
-
-
-def test_blinks_are_rare(eyes):
-    assert BLINK_EVERY[0] >= 45                              # about once a minute (the owner's choice)
-    eyes.next_glance = float("inf")
-    starts, was = 0, False
-    for _ in range(round(300 / 0.02)):
-        eyes.clock_.t += 0.02
-        now = eyes.blinking(eyes.clock_.t)
-        eyes.step()
-        starts += now and not was
-        was = now
-    assert 300 / BLINK_EVERY[1] - 1 <= starts <= 300 / BLINK_EVERY[0] + 1
+        assert pose.lid in (None, (OPEN_LID, OPEN_LID)) and pose.closed is None   # an open lid covers nothing
 
 
 # --- tucking away --------------------------------------------------------------------------------------
@@ -269,7 +266,6 @@ def test_it_sits_at_the_top_centre_of_the_screen(app, window):
 
 def test_it_is_upright_corners_up_and_eyes_out(app, window):
     w = window.window
-    awake(window.clock, w.eyes)
     w.tick()
     image = w.grab().toImage()
     mid = image.width() // 2
@@ -319,7 +315,7 @@ def test_it_works_little_when_still_and_hurries_when_moving(app, window):
     for _ in range(10):
         window.clock.t += 0.3
         w.tick()
-    assert w.timer.interval() == 50                                     # still: only blinks to show
+    assert w.timer.interval() == 50                                     # still: nothing moving to show
     w._apply("listening", "")
     window.clock.t += 0.016
     w.tick()

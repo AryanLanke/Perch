@@ -2,8 +2,8 @@
 
 Perch sits upright at the top centre of the screen, its pocket's raised corners against the top edge, its
 eyes always out between them (the owner's choices, 2026-12-11). Calm first: mostly the eyes rest.
-- They blink about once a minute, slowly: a pale lid slides down and back up, never a jump to another shape.
-  Only now and then they glide to look left, right or up (every 25-60 s).
+- No eyelids (the owner's choice, 2026-12-11): they never blink and never half close. About once a minute
+  they look around: they glide to one side, then another, then back to the middle.
 - After a minute with nothing going on, Perch tucks itself away: it slides up into the top edge, leaving a
   thin strip of the pocket. The mouse on that strip, or anything from the voice loop, brings it back down.
 - The mouse resting on Perch (half a second; passing by does nothing) makes it watch the cursor: the eyes
@@ -32,18 +32,16 @@ HEADROOM = 6.0                # the eyes stop this far under the screen's edge
 RISE_SCALE = 0.6              # the poses' rises are made for the open edge: smaller under the screen's top
 GAZE_DOWN = 10.0              # the pupils sit a little low, looking down at the user
 TALK_BOB = 16.0               # how far the voice lifts the eyes at full loudness
-LOOK_EVERY = (25.0, 60.0)     # seconds between glances while resting: rare, so it never distracts
-LOOK_FOR = 1.8                # how long a glance lasts
+LOOK_EVERY = (50.0, 70.0)     # seconds between look-arounds: about once a minute, so it never distracts
+LOOK_FOR = 1.6                # how long each look of a look-around lasts
+LOOKS = 2                     # looks in a look-around (one side, then another), then back
 GLANCES = ("look_left", "look_right", "look_up")
 EMOTION_HOLD = 4.0            # a feeling from the reply stays this long after Perch stops talking
-BLINK_EVERY = (50.0, 70.0)    # seconds between blinks: about once a minute (the owner's choice)
-BLINK_CLOSE, BLINK_HOLD, BLINK_OPEN = 0.22, 0.08, 0.32   # the lid's way down, shut, and back up
-BLINK_LID = 396.0             # the lid line when shut: just over the pocket's rim, so it shows as a line
 WATCH_DWELL = 0.5             # the mouse must rest on Perch this long before it watches (passing by: nothing)
 WATCH_AFTER = 4.0             # seconds the eyes keep following the cursor after it leaves Perch
 WATCH_REACH = (36.0, 8.0, -18.0)   # the farthest the pupils go to watch: sideways, down, up (icon units)
 WATCH_NEAR = 260.0            # pixels: a cursor this far away or more gets the full turn
-GLIDE = 0.14                  # seconds: the time constant of the lids, size and blush
+GLIDE = 0.14                  # seconds: the time constant of the size and blush
 GLIDE_LOOK = 0.22             # the pupils: a little slower, so a glance is a glide
 SPRING, DAMPING = 220.0, 22.0 # the height's spring
 MAX_STEP = 0.05               # longer gaps (a busy PC, a test's clock) are taken as this
@@ -64,9 +62,10 @@ def _max_rise(scale: float) -> float:
 
 
 def at_notch(pose: Pose) -> Pose:
-    """A pose from the table, fitted under the screen's top edge."""
+    """A pose from the table, fitted under the screen's top edge, with no eyelids."""
     rise = min(pose.rise * RISE_SCALE, _max_rise(pose.scale))
-    return replace(pose, rise=rise, look=(pose.look[0], pose.look[1] + GAZE_DOWN))
+    closed = pose.closed if pose.closed in ("happy", "squeeze") else None     # ^ ^ and > < stay; a shut lid doesn't
+    return replace(pose, rise=rise, look=(pose.look[0], pose.look[1] + GAZE_DOWN), lid=None, closed=closed)
 
 
 def look_toward(dx: float, dy: float) -> tuple[float, float]:
@@ -100,8 +99,8 @@ class Eyes:
         self.watch_look = (0.0, 0.0)          # where the cursor is, as a pupil offset
         self.glance: str | None = None
         self.glance_until = 0.0
+        self.looks_left = 0                   # looks still to come in this look-around
         self.next_glance = now + self.rng.uniform(*LOOK_EVERY)
-        self.blink_at = now + self.rng.uniform(*BLINK_EVERY)
         self.pose_name = "idle"
         self.cur = REST
         self.goal = REST                      # the target of the last step
@@ -187,18 +186,24 @@ class Eyes:
             self.pose_name = "idle"
             return REST
         if self.glance and now >= self.glance_until:
-            self.glance = None
-            self.next_glance = now + self.rng.uniform(*LOOK_EVERY)
+            if self.looks_left > 0:            # the next look of this look-around: another way
+                self.looks_left -= 1
+                self.glance = self.rng.choice([g for g in GLANCES if g != self.glance])
+                self.glance_until = now + LOOK_FOR
+            else:
+                self.glance = None
+                self.next_glance = now + self.rng.uniform(*LOOK_EVERY)
         elif not self.glance and now >= self.next_glance:
             self.glance = self.rng.choice(GLANCES)
             self.glance_until = now + LOOK_FOR
+            self.looks_left = LOOKS - 1
         self.pose_name = self.glance or "idle"
         return at_notch(POSES[self.pose_name])
 
     # --- moving there ---------------------------------------------------------------------
 
     def step(self, now: float | None = None) -> Pose:
-        """Move toward the target and give the pose to draw now (with a blink when it's time)."""
+        """Move toward the target and give the pose to draw now."""
         now = self.clock() if now is None else now
         dt = max(0.0, min(MAX_STEP, now - self.last))
         self.last = now
@@ -227,40 +232,14 @@ class Eyes:
         self.goal = self.cur
         return self.drawn(now)
 
-    def blink(self, now: float) -> float:
-        """How shut the lids are for the blink right now: 0 open .. 1 shut, eased both ways."""
-        t = now - self.blink_at
-        total = BLINK_CLOSE + BLINK_HOLD + BLINK_OPEN
-        if t >= total:
-            self.blink_at = now + self.rng.uniform(*BLINK_EVERY)
-            return 0.0
-        if t < 0:
-            return 0.0
-        if t < BLINK_CLOSE:
-            x = t / BLINK_CLOSE
-            return x * x * (3 - 2 * x)
-        if t < BLINK_CLOSE + BLINK_HOLD:
-            return 1.0
-        x = 1.0 - (t - BLINK_CLOSE - BLINK_HOLD) / BLINK_OPEN
-        return x * x * (3 - 2 * x)
-
-    def blinking(self, now: float, lead: float = 0.0) -> bool:
-        """A blink is on (or starts within `lead` seconds)."""
-        return self.blink_at - lead <= now < self.blink_at + BLINK_CLOSE + BLINK_HOLD + BLINK_OPEN
-
     def drawn(self, now: float) -> Pose:
-        """The pose to paint: the current one with the blink's lids over it."""
-        shut = self.blink(now) if self.cur.closed is None else 0.0
-        if shut <= 0.0:
-            return self.cur
-        outer, inner = self.cur.lid if self.cur.lid is not None else (EYE_TOP - 25, EYE_TOP - 25)
-        return replace(self.cur, lid=(outer + (BLINK_LID - outer) * shut, inner + (BLINK_LID - inner) * shut))
+        """The pose to paint (no blink: Perch has no eyelids)."""
+        return self.cur
 
     def still(self) -> bool:
-        """At the last target and not moving (only a blink can change what is drawn)."""
+        """At the last target and not moving: nothing to draw until something happens."""
         now = self.clock()
         return (abs(self.rise_v) < 0.5 and settled(self.cur, self.goal)
-                and (self.away() or not self.blinking(now, lead=0.06))
                 and self.tuck_pos == self.tucked_target(now))
 
     def away(self) -> bool:
@@ -269,5 +248,5 @@ class Eyes:
 
 
 __all__ = ["Eyes", "at_notch", "look_toward", "REST", "NOTCH_TOP", "EMOTION_HOLD", "WATCH_AFTER", "WATCH_DWELL",
-           "BLINK_EVERY", "TUCK_AFTER", "TUCK_SECONDS",
+           "LOOKS", "TUCK_AFTER", "TUCK_SECONDS",
            "LOOK_EVERY", "LOOK_FOR"]
