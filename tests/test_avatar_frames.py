@@ -1,4 +1,6 @@
-"""The companion's pictures: loading sprites, frames for each state, the mouth meter, clips."""
+"""The companion's pictures: loading sprites, frames for each state, the mouth meter.
+
+The tests of the old effects (placements, marks, pickup clips) are on the shelf: shelf/tests/."""
 
 import json
 import numpy as np
@@ -9,7 +11,7 @@ import wave
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from red import avatar
-from red.avatar import BLINK_EVERY, BLINK_LENGTH, Look, MouthMeter, MouthPlayer, blinking, clip_paths, emotion_from_text, load_sprites, make_clips, mark_for, meter_speaker, pick_frame
+from red.avatar import BLINK_EVERY, BLINK_LENGTH, Look, MouthMeter, MouthPlayer, blinking, emotion_from_text, load_sprites, meter_speaker, pick_frame
 from red.config import load_settings
 from avatar_support import AWAKE, Clock, FakeSpeaker, make_sprites  # noqa: F401
 
@@ -41,26 +43,6 @@ def test_any_installed_model_is_a_companion(tmp_path):
     assert avatar.available_companions(models) == {"bruno": "Bruno", "red": "Milo"}
     assert load_sprites(bruno).voice == "am_fenrir"
     assert avatar.available_companions(tmp_path / "nothing") == {}
-
-
-def test_corners():
-    have = {"peek_idle", "cornerR_idle", "cornerL_idle", "peek_talk_1"}.__contains__
-    assert avatar.frame_for_side("peek_idle", "right", have) == "cornerR_idle"
-    assert avatar.frame_for_side("peek_idle", "left", have) == "cornerL_idle"
-    assert avatar.frame_for_side("peek_idle", "edge", have) == "peek_idle"
-    assert avatar.frame_for_side("peek_talk_1", "right", have) == "peek_talk_1"   # no corner frame: the edge one
-    assert avatar.frame_for_side("body_drag_1", "right", have) == "body_drag_1"
-    assert avatar.side_for(1900, 0, 1919, 180) == "right"
-    assert avatar.side_for(100, 0, 1919, 180) == "left"
-    assert avatar.side_for(900, 0, 1919, 180) == "edge"
-    assert avatar.side_for(900, 0, 1919, 180, y=60, top=0) == "top"
-    assert avatar.side_for(1900, 0, 1919, 180, y=60, top=0) == "top-right"   # near the top and a side
-    assert avatar.side_for(100, 0, 1919, 180, y=60, top=0) == "top-left"
-    assert avatar.side_for(1900, 0, 1919, 180, y=600, top=0) == "right"      # near a side, lower down
-    assert avatar.side_for(900, 0, 1919, 180, y=600, top=0) == "edge"
-    assert avatar.frame_for_side("peek_sad", "top-left") == "topL_sad"
-    assert avatar.frame_for_side("peek_sad", "top-right") == "topR_sad"
-    assert avatar.frame_for_side("peek_sad", "top") == "top_sad"
 
 
 def test_load_sprites_needs_peek_idle(tmp_path):
@@ -129,15 +111,6 @@ def test_missing_frames_fall_back():
     assert pick_frame(Look(state="listening"), blink_at, have.__contains__) == "peek_listen"
 
 
-def test_marks_over_the_head():
-    assert mark_for(Look(state="sleeping")) == "zzz"
-    assert mark_for(Look(state="thinking")) == "dots"
-    assert mark_for(Look(emotion="sad")) == "tear"
-    assert mark_for(Look(emotion="angry")) == "anger"
-    assert mark_for(Look()) is None
-    assert mark_for(Look(dragging=True, emotion="sad")) is None
-
-
 @pytest.mark.parametrize("text, feeling", [
     ("Hey! Good to see you.", "greeting"),
     ("Good morning. Coffee first?", "greeting"),
@@ -186,22 +159,15 @@ def test_meter_wraps_the_speakers_player_once():
     assert [c[0] for c in inner.calls] == ["play", "wait", "stop"]
 
 
-# --- pickup clips ----------------------------------------------------------------------------------
+# --- a wav for the voice sample ------------------------------------------------------------------
 
-def test_make_clips_once(tmp_path):
-    said = []
-
-    def synthesize(text, voice):
-        said.append((text, voice))
-        return np.full(2400, 0.2, np.float32), 24_000
-
-    made = make_clips(tmp_path, "af_bella", synthesize)
-    assert made == len(avatar.PICKUP_LINES) + len(avatar.DROP_LINES)
-    assert {v for _, v in said} == {"af_bella"}
-    path = clip_paths(tmp_path, "af_bella", "pickup")[0]
+def test_write_wav(tmp_path):
+    path = tmp_path / "sounds" / "sample.wav"
+    avatar.write_wav(path, np.full(2400, 2.0, np.float32), 24_000)       # loud: clipped, not wrapped
     with wave.open(str(path)) as w:
         assert (w.getframerate(), w.getnchannels(), w.getnframes()) == (24_000, 1, 2400)
-    assert make_clips(tmp_path, "af_bella", synthesize) == 0     # already there
+        assert int.from_bytes(w.readframes(1), "little", signed=True) == 32767
+    assert not path.with_suffix(".part").exists()
 
 
 # --- settings --------------------------------------------------------------------------------------

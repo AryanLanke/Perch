@@ -4,7 +4,7 @@
 - a voice dropdown with a ▶ sample, and a sound-pack dropdown with a ▶ sample
 - who they are: persona text, humour, chattiness, temper and the idle switches (look around, sleep,
   wander, grumble, play music)
-- the size and placement of the companion on screen
+- the size of the companion on screen (the placement row is hidden: Perch always hangs at the notch)
 
 Saving writes only what differs from the shipped pack, to RED_HOME\\companions\\<id>\\companion.toml and
 persona.md (red/companions.py reads them, your fields winning one by one). A persona or file you replace
@@ -287,8 +287,11 @@ class CompanionsPage(QWidget):
         self.placement = self._combo(PLACEMENT_LABELS)
         screen.addRow("Size", self.size)
         screen.addRow("Where it sits", self.placement)
-        self.screen_hint = _hint("Size and place apply to the companion on duty, and Perch picks them up within a "
-                                 "couple of seconds.")
+        # Perch always hangs at the top of the screen, under the camera (2026-12-11): no choice of place
+        # for now. The row comes back with the other companions (shelf/README.md).
+        screen.setRowVisible(self.placement, False)
+        self.screen_hint = _hint("Perch hangs at the top of the screen, under the camera. A new size applies "
+                                 "within a couple of seconds.")
         form.addLayout(screen)
         form.addWidget(self.screen_hint)
         self.reset_button = QPushButton("Back to the shipped version")

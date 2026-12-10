@@ -1,17 +1,18 @@
-"""The companion's window (PySide6): it peeks over the bottom edge of the screen.
+"""Perch's window (PySide6): a small pocket hanging from the top centre of the screen, just below the
+camera, like a notch. Its eyes peek out from under it.
 
-- It sits on the bottom edge of the work area (above the taskbar), anywhere along it or in a corner,
-  forearms on the edge. Breathing is a slight stretch of the picture, so it never looks frozen.
-- Hover: it brightens up (or wakes up if it was asleep). Click: the chat window opens. Right-click: a menu.
-- Press and drag: you pick it up. The whole body shows, dangling and swinging under the cursor, and it
-  says "whoa!". Let go and it drops back to the edge where you let go.
-- While Perch talks, the mouth follows the voice (MouthMeter) and a speech bubble types the reply out.
-- Marks over the head (zzz, !, ?, a tear, an anger mark, a note) make the feeling readable when small.
-- Asleep after 5 minutes of nothing; hidden while a full-screen app or game is in front.
+Only the eyes are alive (since 2026-12-11; everything else starts again from scratch):
+- they blink, and now and then look left, right or up;
+- while Perch talks they bob with the voice (MouthMeter), and they show a feeling from the reply
+  (happy, sad, angry, surprised, shy) for a few seconds after it;
+- they listen and think with the voice loop's states.
+
+Click: the chat window opens. Right-click: the menu. Hidden while a full-screen app or game is in front;
+the summon hotkey shows or hides it. No bubbles, marks, mic badge, zip, hearts, sleep, dragging, falling,
+waving or wandering: the old window with all of that is on the shelf (shelf/avatar/, see shelf/README.md).
 
 `set_state()` is safe from any thread (a Qt signal), like the other overlays in red/overlay.py.
-Transparent pixels let clicks through to the window below (a Windows layered window), so only the
-character itself is clickable.
+Transparent pixels let clicks through to the window below (a Windows layered window).
 """
 
 from __future__ import annotations
@@ -24,62 +25,75 @@ import time
 from pathlib import Path
 from typing import Callable
 
-from . import (SIZES, Look, MouthMeter, Sprites, available_companions, companion_folder, hover_look,
-               kokoro_synthesizer, load_sprites, make_clips, meter_speaker, play_clip)
+from . import (SIZES, Look, MouthMeter, Sprites, available_companions, companion_folder, emotion_from_text,
+               load_sprites, meter_speaker, pick_frame)
 from .. import events
-from . import idle
 from ..overlay import Overlay, _check_state, _clean
-
-# What the helper modules define is also read from here (the tests, the overlay, the other windows).
-from .tuning import (
-    BUBBLE_SPACE, BUBBLE_WIDTH, BUBBLE_TEXT, HEARD_TEXT, TYPE_SPEED, SAID_SPEED, NEW_REPLY_GAP, USER_INK, BUBBLE_HOLD,
-    DRAG_START, GRAVITY, HOVER_SECONDS, NOTICE_SECONDS, GREETING_SECONDS, SLIDE_IN_SECONDS, SLIDE_OUT_SECONDS,
-    EMOTION_HOLD, FAST, NORMAL, SLOW, SIDE_PAD, CORNER_SNAP, JUMP_PX, BLEND_SECONDS, TUCK_LENGTH, TUCK_THICK,
-    TUCK_HOVER_SECONDS, FADE_FROM, ANIM_SECONDS, MAX_SWING, STRETCH, CARRY_MARGIN, WARM_EVERY, WARM_BATCH
-)  # noqa: F401
-from .frames import (
-    _PIXMAPS, _pixmap, forget_pixmaps, Frames
-)  # noqa: F401
-from .geometry import (
-    body_edge, carry_box, fullscreen_app_in_front
-)  # noqa: F401
+from .frames import _PIXMAPS, _pixmap, forget_pixmaps, Frames  # noqa: F401 - the tests read them here
 
 log = logging.getLogger(__name__)
+
+TICK_MS = 60                  # the eyes' frame rate
+CHECK_MS = 2000               # full-screen app in front? a new size from the app?
+LOOK_EVERY = (6.0, 14.0)      # seconds between glances while idle
+LOOK_FOR = 1.2                # how long a glance lasts
+GLANCES = ("look_left", "look_right", "look_up")
+EMOTION_HOLD = 4.0            # a feeling from the reply stays this long after Perch stops talking
+
+
+def fullscreen_app_in_front() -> bool:
+    """True when Perch should stay out of the way: a game in front (even windowed), or any window
+    covering its whole monitor (a video, a presentation). red.windows.foreground_app() decides."""
+    try:
+        from ..windows import foreground_app
+        app = foreground_app()
+        return app.full_screen or app.kind == "game"
+    except Exception:  # noqa: BLE001 - not Windows, or the call failed: never hide by mistake
+        return False
+
+
+def notch_frame(look: Look, now: float, available: Callable[[str], bool]) -> str:
+    """The picture for this moment at the notch: pick_frame()'s choice from the top set (the pocket
+    turned over, eyes below). Frames the notch doesn't draw fall back to their open-eyed base, then
+    to top_idle; a companion with no top set uses its peek set."""
+    name = pick_frame(look, now)
+    prefix = "top_" if available("top_idle") else "peek_"
+    rest = name.split("_", 1)[1] if "_" in name else "idle"
+    for candidate in (prefix + rest, prefix + rest.removesuffix("_blink")):
+        if available(candidate):
+            return candidate
+    return prefix + "idle"
 
 
 @functools.cache
 def _window_class():
-    from PySide6.QtCore import QPointF, QRectF, QTimer, Qt, Signal
-    from PySide6.QtWidgets import QWidget
-    from .win_place import PlaceMixin
-    from .win_talk import TalkMixin
-    from .win_life import LifeMixin
-    from .win_drag import DragMixin
-    from .win_menu import MenuMixin
-    from .win_companion import CompanionMixin
-    from .win_paint import PaintMixin
+    from PySide6.QtCore import QRectF, QTimer, Qt, Signal
+    from PySide6.QtGui import QGuiApplication, QPainter
+    from PySide6.QtWidgets import QMenu, QWidget
+    from . import dialogs
 
-    class CompanionWindow(PlaceMixin, TalkMixin, LifeMixin, DragMixin, MenuMixin, CompanionMixin, PaintMixin, QWidget):
+    class CompanionWindow(QWidget):
         state_changed = Signal(str, str)
         heard_signal = Signal(str)            # events "heard", "said" and "mic" arrive on Perch's voice
         said_signal = Signal(str)             # thread: these queued signals hand them to Qt
         mic_signal = Signal(bool)
         conv_signal = Signal(str, bool)       # events conversation / zipped / paused / not_for_me (kind, on)
         summon_signal = Signal()              # the summon/hide hotkey (pynput's thread -> Qt)
-        companion_signal = Signal(str)        # event "companion": switched by a voice command or the app
-        idle_signal = Signal(str)             # event "idle_action": look around, yawn, doze, wander...
+        companion_signal = Signal(str)        # event "companion" (one companion for now: unused)
+        idle_signal = Signal(str)             # event "idle_action" (no idle actions for now: unused)
         finished = Signal()
 
+        MENU_GROUPS = ("Talk", "Do", "Perch")
+
         def __init__(self, sprites: Sprites, *, size: str = "medium", models_dir: Path | None = None,
-                     companion: str = "red", state_file: Path | None = None,
+                     companion: str = "perch", state_file: Path | None = None,
                      clock: Callable[[], float] = time.monotonic, meter: MouthMeter | None = None,
-                     check_fullscreen: Callable[[], bool] = fullscreen_app_in_front):
+                     check_fullscreen: Callable[[], bool] = fullscreen_app_in_front, rng=None):
             super().__init__(None)
             self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint
                                 | Qt.WindowType.Tool | Qt.WindowType.WindowDoesNotAcceptFocus)
             self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
             self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
-            self.setMouseTracking(True)
             self.setWindowTitle("Perch companion")
             self.clock = clock
             self.meter = meter or MouthMeter()
@@ -87,204 +101,361 @@ def _window_class():
             self.companion = companion
             self.state_file = state_file
             self.check_fullscreen = check_fullscreen
-            self.on_click: Callable[[], None] | None = None
+            self.rng = rng or random.Random()
             self.size_name = size if size in SIZES else "medium"
-            self.look = Look(since=clock())
-            self.last_activity = clock()
-            self.until: dict[str, float] = {}           # temporary states and emotions -> end time
-            self.turn_emotion: str | None = None
-            self.bubble_text = ""
-            self.bubble_started = 0.0
-            self.bubble_until = 0.0
-            self.pieces: list[tuple[str, float]] = []   # what Perch has said this reply, with when each began
-            self.pending_text = ""                       # the reply text of a "speaking" state, not yet voiced
-            self.said_this_turn = False
-            self.fresh = True                            # the next `said` starts a new reply
-            self.pending_shown = False                   # the bubble shows a fallback line, not pieces
-            self.reveal_from = 0                         # the characters before this are already shown
-            self.type_speed = TYPE_SPEED
-            self.heard_text = ""                         # what the user said, shown as "you: ..."
-            self.heard_at = 0.0
-            self.heard_until = 0.0
-            self.muted = False                           # microphone off: a crossed mic on the companion
-            self.on_mic: Callable[[bool], None] | None = None     # the host mutes the listener
-            # Conversation mode (the mic button, like Windows Copilot): red/conversation.py
-            self.convo = False                           # every sentence is for Perch: a glowing ring
-            self.zipped = False                          # the mouth is zipped: deaf until clicked or Hey Perch
-            self.paused = False                          # another app has the microphone
-            self.not_for_me_until = 0.0                  # not for me? in grey on the bubble
-            self.not_for_me_at = (QRectF(), QPointF())   # where it was last painted, and the head (tests)
-            self.on_conversation: Callable[[], bool] | None = None   # VoiceApp.toggle_conversation
-            self.mic_rect = QRectF()                     # where the mic button was painted (for clicks)
-            self.rng = random.Random()
-            self.actions = None                           # MenuActions: reminders, tasks, talk, music
+            now = clock()
+            self.look = Look(since=now)
+            self.emotion_until = 0.0              # the reply's feeling stays until then (after speaking)
+            self.glance_until = 0.0
+            self.next_glance = now + self.rng.uniform(*LOOK_EVERY)
+            self.frame_name = ""
+            self.muted = False                    # the microphone is off (the menu and the tray say so)
+            self.convo = False                    # conversation mode: the menu offers "Zip it"
+            self.hidden_for_fullscreen = False
+            self.note = ""                        # the last short line from a menu action (no bubble now)
+            self.dialogs: list = []
+            self.on_click: Callable[[], None] | None = None
+            self.on_mic: Callable[[bool], None] | None = None
+            self.on_conversation: Callable[[], bool] | None = None
+            self.actions = None                   # MenuActions: reminders, tasks, talk, music
             self.on_settings: Callable[[], None] | None = None
             self.on_quit: Callable[[], None] | None = None
-            self.on_quiet: Callable[[bool], None] | None = None
-            self.on_switch: Callable[[str], None] | None = None   # switch everywhere (voice, persona)
-            self.quiet = False
-            self.script: idle.Script | None = None        # an idle frame sequence being played
-            self.walk: idle.Walk | None = None            # a hop-walk along the edge
-            self.idle_frame: str | None = None
-            self.idle_next = clock() + idle.next_gap(self.rng, first=True)
-            self.idle_events_until = 0.0                  # idle_action events are arriving: no own timer
-            self.idle_switches: dict = {}                 # companion.toml [idle]; missing means on
-            self._load_traits()
-            self.press_at: QPointF | None = None
-            self.grab_offset = QPointF(0, 0)
-            self.drag_pos = QPointF(0, 0)
-            self.last_drag = (QPointF(0, 0), 0.0)
-            self.swing = 0.0
-            self.swing_speed = 0.0
-            self.fall_y = 0.0
-            self.fall_v = 0.0
-            self.hidden_for_fullscreen = False
-            self.frame_name = ""
-            self.pickup_clips: list[Path] = []
-            self.drop_clips: list[Path] = []
-            self.x_center: float | None = None
-            self.side = "right"                          # edge, left, right (bottom corners) or top
-            self.side_y: float | None = None             # left/right only: the picture's top when it holds the
-            #                                              side edge above the corner (B-2); None: the corner
-            self.blend: tuple[str, float] | None = None  # B-4: (the frame fading out, when it began)
-            self.tucked = False                          # B-3: shrunk to a thin bar at its edge
-            self.tuck_hover: float | None = None         # when the mouse came onto the bar
-            self.anims: dict[str, float] = {}
-            self.hover_kind: str | None = None           # wave, smile, curious or shy (HOVER_LOOKS)
-            self.handover: tuple[str, float] | None = None   # (the named companion, when it slides in)
-            self.load(sprites)
+            self.on_quiet: Callable[[bool], None] | None = None   # set by wire_menu; nothing uses it now
+            self.on_switch: Callable[[str], None] | None = None   # one companion for now: nothing to switch
             self._restore()
+            self.load(sprites)
             self._state_seen = self._state_stamp()
-            self._pack_seen = self._pack_stamp()
 
             self.state_changed.connect(self._apply, Qt.ConnectionType.QueuedConnection)
-            self.heard_signal.connect(self._on_heard, Qt.ConnectionType.QueuedConnection)
             self.said_signal.connect(self._on_said, Qt.ConnectionType.QueuedConnection)
             self.mic_signal.connect(self._on_mic, Qt.ConnectionType.QueuedConnection)
             self.conv_signal.connect(self._on_conv, Qt.ConnectionType.QueuedConnection)
-            self.idle_signal.connect(self._on_idle_action, Qt.ConnectionType.QueuedConnection)
-            self.companion_signal.connect(self._on_companion, Qt.ConnectionType.QueuedConnection)
             self.summon_signal.connect(self.summon, Qt.ConnectionType.QueuedConnection)
             self.timer = QTimer(self)
             self.timer.timeout.connect(self.tick)
-            self.timer.start(NORMAL)
+            self.timer.start(TICK_MS)
             self.full_timer = QTimer(self)
             self.full_timer.timeout.connect(self._slow_checks)
-            self.full_timer.start(2000)
-            self.warm_timer = QTimer(self)                 # preloading pictures, a few at a time
-            self.warm_timer.timeout.connect(self._warm)
-            if self.warm_queue:
-                self.warm_timer.start(WARM_EVERY)
+            self.full_timer.start(CHECK_MS)
 
-        def _react(self, kind: str, every: float = 0.0, quiet: bool | None = None) -> bool:
-            """A sound of the companion's own pack (companion.toml `sounds`, red/sounds.py) for `kind`
-            (pickup, drop, hover, poke, dizzy...). False when there is none, so the caller can fall
-            back. At most one reaction a second (`sounds.MIN_GAP`), never over Perch's voice, and none
-            in quiet mode (`quiet` overrides the window's own flag)."""
-            try:
-                from .. import companions, sounds
-                now = self.clock()
-                last = self.__dict__.setdefault("_react_at", {})
-                if every and now - last.get(kind, -1e9) < every:
-                    return True                                   # too soon: say nothing, not the old clip
-                if self.quiet if quiet is None else quiet:
-                    return True                                   # quiet mode: no sounds
-                if now - last.get("*", -1e9) < sounds.MIN_GAP:
-                    return True                                   # one reaction a second at most
-                if self.meter.level() != 0.0 or sounds.red_speaking():
-                    return True                                   # never over Perch's own voice
-                home = Path(self.state_file).parent.parent if self.state_file else None
-                path = sounds.pick(companions.load(self.companion, home=home).sounds, kind, home=home,
-                                   avoid=self.__dict__.get("_react_last"))
-                if path is None:
-                    return False
-                last[kind] = last["*"] = now
-                self._react_last = path
-                sounds.play(path)
-                return True
-            except Exception:  # noqa: BLE001 - sounds are a nicety
-                log.debug("Reaction sound failed", exc_info=True)
-                return False
+        # --- pictures and place -------------------------------------------------
 
-        def react(self, kind: str, *, quiet: bool | None = None) -> bool:
-            """The one call the motion code makes for a funny reaction: "poke", "drag_fast", "dizzy",
-            "pout", "sneeze", "hiccup", "climb", "zip" (or any kind in `sounds.KINDS`). True when a
-            sound played or was held back on purpose (too soon, quiet, Perch is talking); False when
-            this companion's pack has no sound of that kind. Never raises."""
-            from .. import sounds
-            if kind not in sounds.KINDS:
-                return False
-            return self._react(kind, quiet=quiet)
+        def load(self, sprites: Sprites) -> None:
+            """Use these pictures at this size: the picture is SIZES[size] pixels wide."""
+            self.sprites = sprites
+            set_name = "top" if "top" in sprites.sizes else "peek"
+            w, h = sprites.sizes[set_name]
+            self.scale = SIZES[self.size_name] / w
+            screen = self.screen() or QGuiApplication.primaryScreen()
+            dpr = screen.devicePixelRatio() if screen is not None else 1.0
+            self.frames = Frames(sprites, self.scale, dpr)
+            forget_pixmaps(lambda key: abs(key[1] - self.scale) < 1e-6)
+            self.setFixedSize(round(w * self.scale), round(h * self.scale))
+            self.frame_name = ""
+            self.perch()
+            self.tick()
 
-        def _sound(self, clips: list[Path], kind: str | None = None) -> None:
-            if kind and self._react(kind):
+        def notch_screen(self):
+            return QGuiApplication.primaryScreen()
+
+        def perch(self) -> None:
+            """At the top centre of the screen, flush with its top edge (under the camera)."""
+            screen = self.notch_screen()
+            if screen is None:
                 return
-            existing = [p for p in clips if p.exists()]
-            if existing and self.meter.level() == 0.0:          # never over Perch's own voice
-                play_clip(random.choice(existing))
+            geo = screen.geometry()
+            self.move(round(geo.x() + (geo.width() - self.width()) / 2), geo.y())
 
-        # --- Qt events --------------------------------------------------------
+        # --- the eyes -----------------------------------------------------------
 
-        def mousePressEvent(self, event):  # noqa: N802
-            if event.button() == Qt.MouseButton.LeftButton:
-                self.press(event.globalPosition())
+        def tick(self) -> None:
+            now = self.clock()
+            look = self.look
+            look.mouth = self.meter.level() if look.state == "speaking" else 0.0
+            if look.state != "speaking" and now >= self.emotion_until:
+                look.emotion = None
+            if look.state == "idle" and look.emotion is None:
+                if look.action and now >= self.glance_until:
+                    look.action = None
+                    self.next_glance = now + self.rng.uniform(*LOOK_EVERY)
+                elif not look.action and now >= self.next_glance:
+                    look.action = self.rng.choice(GLANCES)
+                    self.glance_until = now + LOOK_FOR
+            else:
+                look.action = None
+            name = notch_frame(look, now, self.frames.__contains__)
+            if name != self.frame_name:
+                self.frame_name = name
+                self.update()
 
-        def mouseMoveEvent(self, event):  # noqa: N802
-            self.move(event.globalPosition())
+        def paintEvent(self, event):  # noqa: N802
+            pm = self.frames.get(self.frame_name) if self.frame_name else None
+            if pm is None:
+                return
+            p = QPainter(self)
+            p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+            p.drawPixmap(QRectF(0, 0, self.width(), self.height()), pm, QRectF(pm.rect()))
+            p.end()
+
+        # --- the voice loop -----------------------------------------------------
+
+        def _apply(self, state: str, text: str) -> None:
+            now = self.clock()
+            if state == "speaking":
+                feeling = emotion_from_text(text)
+                self.look.emotion = "happy" if feeling == "greeting" else feeling
+            elif state == "idle" and self.look.state == "speaking" and self.look.emotion:
+                self.emotion_until = now + EMOTION_HOLD
+            elif state in ("listening", "thinking"):
+                self.look.emotion = None
+                self.emotion_until = 0.0
+            if state != "idle" and not self.hidden_for_fullscreen and not self.isVisible():
+                self.show()                       # "Hey Perch" while it was hidden: it comes back
+            self.look.state = state
+            self.look.since = now
+            self.tick()
+
+        def _on_said(self, text: str) -> None:
+            feeling = emotion_from_text(text or "")
+            if feeling and self.look.state == "speaking":
+                self.look.emotion = "happy" if feeling == "greeting" else feeling
+
+        def _on_mic(self, muted: bool) -> None:
+            self.muted = bool(muted)
+
+        def _on_conv(self, kind: str, on: bool) -> None:
+            if kind == "conversation":
+                self.convo = bool(on)
+
+        # --- mouse ----------------------------------------------------------------
 
         def mouseReleaseEvent(self, event):  # noqa: N802
             if event.button() == Qt.MouseButton.LeftButton:
-                self.release(event.globalPosition())
+                self.click()
 
-        def leaveEvent(self, event):  # noqa: N802
-            if self.tucked:
-                self.tuck_hover = None
-                self.update()
-
-        def enterEvent(self, event):  # noqa: N802
-            now = self.clock()
-            if self.tucked:                              # the bar: it comes back once the mouse rests on it
-                self.tuck_hover = now
-                self._speed(FAST)
-                self.update()
+        def click(self) -> None:
+            if self.on_click is None:
                 return
-            if self.look.dragging or self.look.falling:
-                return
-            self.cancel_idle()
-            # Hovering never makes a sound (B3): a wave, a smile, a curious look or a shy one.
-            if self.look.state == "sleeping":
-                self.look.state = "idle"
-                self.until["notice"] = now + NOTICE_SECONDS
-                self.animate("jolt")                      # woken by the mouse: startled, silently
-            elif self.look.state == "idle":
-                if "hover" not in self.until:             # a new hover, not the mouse coming back at once
-                    self.hover_kind = hover_look(self.rng, self.hover_kind)
-                    if self.hover_kind == "wave":
-                        self.until["greeting"] = now + GREETING_SECONDS
-                    if self.hover_kind in ("wave", "smile") and self.anim_age("hop", now, 1.5) is None:
-                        self.animate("hop")              # a little hop toward you, a heart floating off
-                self.until["hover"] = now + HOVER_SECONDS
-            self.last_activity = now
-            self.tick()
+            try:
+                self.on_click()
+            except Exception:  # noqa: BLE001 - the window must survive it
+                log.exception("Opening the chat failed")
 
         def contextMenuEvent(self, event):  # noqa: N802
             self.show_menu()
+
+        # --- the menu -------------------------------------------------------------
+
+        def live_dialogs(self) -> list:
+            """The cards still on screen (a closed card's C++ object is deleted: asking it raises)."""
+            alive = []
+            for card in self.dialogs:
+                try:
+                    if card.isVisible():
+                        alive.append(card)
+                except RuntimeError:
+                    continue
+            return alive
+
+        def _area(self):
+            screen = self.notch_screen()
+            return screen.availableGeometry() if screen is not None else self.geometry()
+
+        def show_menu(self):
+            self.dialogs = self.live_dialogs()
+            for old in self.dialogs:
+                if type(old).__name__ == "MenuCard":
+                    old.close()
+            card = dialogs.menu_card(self.build_menu(), accent=self.sprites.accent, titles=self.MENU_GROUPS)
+            self.dialogs.append(card)
+            card.show_near(self.geometry(), self._area())
+            return card
+
+        def build_menu(self):
+            """Talk, the things Perch does for you, then size, microphone, settings, hide and quit."""
+            menu = QMenu()
+            have = self.actions is not None
+            menu.addAction("Zip it (stop listening)" if self.convo else "Talk to me",
+                           self.click_mic).setEnabled(self.on_conversation is not None)
+            menu.addAction("Talk", self.talk).setEnabled(have and self.actions.can_talk)
+            if self.on_click:
+                menu.addAction("Open chat", self.on_click)
+            menu.addSeparator()
+            menu.addAction("Set a reminder…", self.open_reminder).setEnabled(have)
+            menu.addAction("Add a task…", self.open_task).setEnabled(have)
+            menu.addAction("To-do list…", self.open_todo).setEnabled(have)
+            menu.addAction("Play music", self.play_music).setEnabled(have and self.actions.can_play_music)
+            menu.addSeparator()
+            size = menu.addMenu("Size")
+            for name in SIZES:
+                action = size.addAction(name.capitalize(), functools.partial(self.set_size_name, name))
+                action.setCheckable(True)
+                action.setChecked(name == self.size_name)
+            menu.addAction("Microphone on" if self.muted else "Microphone off", self.toggle_mic)
+            menu.addAction("Settings…", self.open_settings).setEnabled(self.on_settings is not None)
+            menu.addAction("Hide", self.hide)
+            menu.addAction("Quit Perch", self.quit_red)
+            return menu
+
+        def show_note(self, text: str) -> None:
+            """A short line from a menu action. There are no bubbles now: it is the tooltip and the log."""
+            self.note = (text or "").strip()
+            self.setToolTip(self.note)
+            if self.note:
+                log.info("Perch: %s", self.note)
+
+        def click_mic(self) -> None:
+            """Conversation mode on, or (while it listens) zipped."""
+            if self.on_conversation is None:
+                log.warning("No conversation control is connected")
+                return
+            try:
+                self.on_conversation()
+            except Exception:  # noqa: BLE001
+                log.exception("The conversation button failed")
+
+        def toggle_mic(self) -> None:
+            muted = not self.muted
+            if self.on_mic is None:
+                log.warning("No microphone control is connected, so the microphone stays as it is")
+                return
+            try:
+                self.on_mic(muted)
+            except Exception:  # noqa: BLE001 - the menu must survive a listener that can't mute
+                log.exception("Couldn't turn the microphone %s", "off" if muted else "on")
+                return
+            self.muted = muted
+
+        def talk(self) -> None:
+            if self.actions is not None:
+                self.actions.talk()
+
+        def play_music(self) -> None:
+            line = self.actions.play_music() if self.actions is not None else None
+            if line:
+                self.show_note(line)
+
+        def _open_dialog(self, dialog) -> None:
+            self.dialogs = self.live_dialogs()
+            self.dialogs.append(dialog)
+            inner = dialog.on_done
+
+            def done(text: str) -> None:
+                self.show_note(text)
+                if inner is not None:
+                    inner(text)
+            dialog.on_done = done
+            dialog.show_near(self.geometry(), self._area())
+
+        def open_reminder(self) -> None:
+            if self.actions is not None:
+                self._open_dialog(dialogs.reminder_dialog(self.actions, accent=self.sprites.accent))
+
+        def open_task(self) -> None:
+            if self.actions is not None:
+                self._open_dialog(dialogs.task_dialog(self.actions, accent=self.sprites.accent))
+
+        def open_todo(self) -> None:
+            if self.actions is not None:
+                self._open_dialog(dialogs.todo_dialog(self.actions, accent=self.sprites.accent))
+
+        def set_size_name(self, name: str) -> None:
+            if name not in SIZES or name == self.size_name:
+                return
+            self.size_name = name
+            self.load(self.sprites)
+            self._save()
+
+        def summon(self) -> None:
+            """The summon/hide hotkey: showing, it goes away; hidden, it comes back (not over a game)."""
+            if self.isVisible():
+                self.hide()
+                return
+            if self.check_fullscreen():
+                return
+            self.hidden_for_fullscreen = False
+            self.perch()
+            self.show()
+            self.tick()
+
+        def open_settings(self) -> None:
+            if self.on_settings is not None:
+                self.on_settings()
+
+        def quit_red(self) -> None:
+            if self.on_quit is not None:
+                self.on_quit()
+            else:
+                QGuiApplication.instance().quit()
+
+        # --- full screen, and the app's size choice ----------------------------------
+
+        def _slow_checks(self) -> None:
+            full = bool(self.check_fullscreen())
+            if full and self.isVisible():
+                self.hidden_for_fullscreen = True
+                self.hide()
+            elif not full and self.hidden_for_fullscreen:
+                self.hidden_for_fullscreen = False
+                self.perch()
+                self.show()
+            stamp = self._state_stamp()
+            if stamp != self._state_seen:          # the Perch app picked a size
+                self._state_seen = stamp
+                size = self._saved().get("size")
+                if size in SIZES and size != self.size_name:
+                    self.size_name = size
+                    self.load(self.sprites)
+
+        def _state_stamp(self) -> int:
+            try:
+                return Path(self.state_file).stat().st_mtime_ns if self.state_file else 0
+            except OSError:
+                return 0
+
+        def _saved(self) -> dict:
+            try:
+                data = json.loads(Path(self.state_file).read_text(encoding="utf-8")) if self.state_file else {}
+                return data if isinstance(data, dict) else {}
+            except (OSError, ValueError):
+                return {}
+
+        def _restore(self) -> None:
+            size = self._saved().get("size")
+            if size in SIZES:
+                self.size_name = size
+
+        def _save(self) -> None:
+            """The size and companion go to cache/companion.json; other keys there are kept."""
+            if not self.state_file:
+                return
+            try:
+                path = Path(self.state_file)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                data = self._saved()
+                data.update({"companion": self.companion, "size": self.size_name})
+                path.write_text(json.dumps(data), encoding="utf-8")
+                self._state_seen = self._state_stamp()     # our own write is not news
+            except OSError:
+                log.debug("Couldn't save Perch's size", exc_info=True)
 
     return CompanionWindow
 
 
 class CompanionOverlay(Overlay):
-    """The companion as Perch's overlay: `set_state()` from any thread, like GlowOverlay."""
+    """Perch as the voice loop's overlay: `set_state()` from any thread, like GlowOverlay."""
 
     def __init__(self, sprites: Sprites, *, size: str = "medium", models_dir: Path | None = None,
-                 companion: str = "red", state_file: Path | None = None, voice: str | None = None,
+                 companion: str = "perch", state_file: Path | None = None, voice: str | None = None,
                  **window_args):
         self.meter = MouthMeter()
         self.window = _window_class()(sprites, size=size, models_dir=models_dir, companion=companion,
                                       state_file=state_file, meter=self.meter, **window_args)
         self.voice = voice
-        self.window.set_clips(self.window._clips_for(companion, voice))
-        self.window.show()
+        if self.window.check_fullscreen():
+            self.window.hidden_for_fullscreen = True      # a game is in front: it shows once it's gone
+        else:
+            self.window.show()
         self._closed = False
         # red.events handlers run on Perch's voice thread: each one only emits a queued Qt signal.
         self._unsubscribe = [events.on("heard", self._heard), events.on("said", self._said),
@@ -292,21 +463,13 @@ class CompanionOverlay(Overlay):
                              events.on("conversation", lambda on=False, **_: self._conv("conversation", on)),
                              events.on("zipped", lambda on=False, **_: self._conv("zipped", on)),
                              events.on("paused", lambda on=False, **_: self._conv("paused", on)),
-                             events.on("not_for_me", lambda **_: self._conv("not_for_me", True)),
-                             events.on("idle_action", self._idle_action),
-                             events.on("companion", self._companion)]
+                             events.on("not_for_me", lambda **_: self._conv("not_for_me", True))]
 
     def _heard(self, text: str = "", **_) -> None:
         self._emit(self.window.heard_signal, str(text))
 
     def _said(self, text: str = "", **_) -> None:
         self._emit(self.window.said_signal, str(text))
-
-    def _companion(self, id: str = "", **_) -> None:  # noqa: A002 - the event's payload key
-        self._emit(self.window.companion_signal, str(id))
-
-    def _idle_action(self, name: str = "", **_) -> None:
-        self._emit(self.window.idle_signal, str(name))
 
     def _mic(self, muted: bool = False, **_) -> None:
         self._emit(self.window.mic_signal, bool(muted))
@@ -318,14 +481,6 @@ class CompanionOverlay(Overlay):
             except RuntimeError:
                 pass
 
-    @property
-    def on_conversation(self):
-        return self.window.on_conversation
-
-    @on_conversation.setter
-    def on_conversation(self, callback) -> None:
-        self.window.on_conversation = callback
-
     def _emit(self, signal, value) -> None:
         if self._closed:
             return
@@ -333,6 +488,14 @@ class CompanionOverlay(Overlay):
             signal.emit(value)
         except RuntimeError:          # the window is already gone
             pass
+
+    @property
+    def on_conversation(self):
+        return self.window.on_conversation
+
+    @on_conversation.setter
+    def on_conversation(self, callback) -> None:
+        self.window.on_conversation = callback
 
     @property
     def on_mic(self):
@@ -360,22 +523,8 @@ class CompanionOverlay(Overlay):
             pass
 
     def attach_speaker(self, speaker) -> None:
-        """Let the mouth follow Perch's voice, and make the "whoa!" clips in this voice if missing."""
+        """Let the eyes bob with Perch's voice."""
         meter_speaker(speaker, self.meter)
-        synthesize = kokoro_synthesizer(speaker)
-        voice = self.voice or getattr(speaker, "voice_name", None)
-        if synthesize is None or self.window.models_dir is None:
-            return
-        import threading
-
-        def make() -> None:
-            for cid in available_companions(self.window.models_dir):
-                try:
-                    sprites = load_sprites(companion_folder(self.window.models_dir, cid))
-                    make_clips(sprites.folder, sprites.voice or voice or "af_bella", synthesize)
-                except Exception:  # noqa: BLE001 - sounds are a nicety
-                    log.exception("Couldn't make the pickup clips for %s", cid)
-        threading.Thread(target=make, name="red-companion-clips", daemon=True).start()
 
     def close(self) -> None:
         self._closed = True
@@ -401,7 +550,7 @@ class CompanionOverlay(Overlay):
 
 
 def companion_overlay(settings) -> CompanionOverlay:
-    """Perch's companion from its settings. Raises if the companion's pictures aren't there."""
+    """Perch from its settings. Raises if its pictures aren't there."""
     models_dir = settings.models_dir
     state_file = settings.home / "cache" / "companion.json"
     companion = settings.companion
@@ -423,4 +572,4 @@ def companion_overlay(settings) -> CompanionOverlay:
                             companion=companion, state_file=state_file, voice=settings.voice)
 
 
-__all__ = ["CompanionOverlay", "companion_overlay", "fullscreen_app_in_front", "STATES"]
+__all__ = ["CompanionOverlay", "companion_overlay", "fullscreen_app_in_front", "notch_frame"]

@@ -9,7 +9,6 @@ import numpy as np
 import pytest
 
 from red import sounds
-from avatar_support import app, window  # noqa: F401  (fixtures)
 
 # Written for several companions with Milo on duty: run in that world (tests/conftest.py with_shelf).
 pytestmark = pytest.mark.usefixtures("with_shelf")
@@ -262,48 +261,3 @@ def test_preview_voice_checks_its_input(tmp_path):
 def test_preview_voice_without_kokoro_says_so(tmp_path):
     with pytest.raises(FileNotFoundError):
         sounds.preview_voice("af_bella", "hello", tmp_path)
-
-
-# --- the companion plays them ----------------------------------------------------------------------
-
-def test_picking_up_and_hovering_play_the_companions_pack(window, tmp_path, monkeypatch):
-    w = window.window
-    make_pack(tmp_path, "jp-male-1", kinds=("pickup", "drop", "hover", "surprised", "happy"))
-    w.state_file = tmp_path / "cache" / "companion.json"
-    played = []
-    monkeypatch.setattr(sounds, "play", played.append)
-    w._sound(w.pickup_clips, "pickup")
-    assert len(played) == 1 and played[0].name.startswith("pickup_") and window.played == []
-    w._sound(w.drop_clips, "drop")
-    assert len(played) == 1 and window.played == []         # held back: one reaction a second at most
-    window.clock.t += 1.1
-    w._sound(w.drop_clips, "drop")
-    assert played[-1].name.startswith("drop_")
-    window.clock.t += 1.1
-    assert w._react("hover", every=12.0) is True and played[-1].name.startswith("hover_")
-    count = len(played)
-    window.clock.t += 1.1
-    w._react("hover", every=12.0)
-    assert len(played) == count                                            # not again within 12 s
-    w.quiet = True
-    window.clock.t += 20
-    assert w.react("poke") is True and len(played) == count                # quiet mode: no sounds
-    assert w.react("not a kind") is False
-
-
-def test_no_pack_falls_back_to_the_old_clips(window, tmp_path):
-    w = window.window
-    w.state_file = tmp_path / "cache" / "companion.json"                   # no sounds folder there
-    w._sound(w.pickup_clips, "pickup")
-    assert len(window.played) == 1 and "pickup" in window.played[0].name
-
-
-def test_reactions_stay_quiet_while_red_talks(window, tmp_path, monkeypatch):
-    w = window.window
-    make_pack(tmp_path, "jp-male-1", kinds=("pickup",))
-    w.state_file = tmp_path / "cache" / "companion.json"
-    played = []
-    monkeypatch.setattr(sounds, "play", played.append)
-    sounds.watch_voice(lambda: True)
-    w._sound(w.pickup_clips, "pickup")
-    assert played == [] and window.played == []

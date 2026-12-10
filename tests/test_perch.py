@@ -1,6 +1,7 @@
 """Perch is the only companion for now (2026-12-10); the others are on the shelf (shelf/companions)."""
 
 import json
+import os
 
 import pytest
 
@@ -89,7 +90,7 @@ def test_perchs_pictures_ship_with_its_pack(tmp_path):
     assert folder == companions.SHIPPED_DIR / "perch" / "look"
     sprites = load_sprites(folder)
     assert sprites.name == "Perch" and sprites.accent == COMPANIONS["perch"]["accent"]
-    assert sprites.sizes["peek"] == sprites.sizes["body"]
+    assert sprites.sizes["peek"] == sprites.sizes["top"] and "body" not in sprites.sizes   # no drag pictures
     for frame in sprites.frames.values():
         assert frame.path.is_file() and frame.marks["head"] and not frame.cut
 
@@ -105,15 +106,16 @@ def test_a_look_rendered_on_this_pc_wins_over_the_shipped_one(tmp_path):
     ("idle", None, 0.0), ("listening", None, 0.0), ("thinking", None, 0.0), ("confirm", None, 0.0),
     ("speaking", None, 0.3), ("speaking", None, 0.9), ("speaking", "happy", 0.3), ("speaking", "happy", 0.9),
     ("speaking", "sad", 0.9), ("speaking", "angry", 0.9), ("speaking", "laugh", 0.9), ("notice", None, 0.0),
-    ("sleeping", None, 0.0), ("error", None, 0.0), ("idle", "surprised", 0.0), ("idle", "shy", 0.0),
+    ("error", None, 0.0), ("idle", "surprised", 0.0), ("idle", "shy", 0.0),
 ])
-def test_every_look_has_its_own_picture_not_a_fallback(tmp_path, state, emotion, mouth):
+def test_every_look_has_its_own_picture_at_the_notch(tmp_path, state, emotion, mouth):
+    from red.avatar.window import notch_frame
     sprites = load_sprites(companion_folder(tmp_path, "perch"))
     for now in (0.0, 1.0, 2.5):
-        wanted = pick_frame(Look(state=state, emotion=emotion, mouth=mouth), now)
+        look = Look(state=state, emotion=emotion, mouth=mouth)
+        wanted = "top_" + pick_frame(look, now).split("_", 1)[1]
         assert sprites.has(wanted), wanted
-    for dragging, falling in ((True, False), (False, True)):
-        assert sprites.has(pick_frame(Look(dragging=dragging, falling=falling), 0.3))
+        assert notch_frame(look, now, sprites.has) == wanted
 
 
 def test_perch_is_pale_see_through_and_has_no_white_square():
@@ -145,3 +147,18 @@ def test_perch_speaks_with_bella_and_settings_offer_echo(tmp_path, monkeypatch):
 def test_the_example_settings_ship_bella():
     from red.app.env_file import EXAMPLE_ENV
     assert "RED_VOICE=af_bella" in EXAMPLE_ENV.read_text(encoding="utf-8").splitlines()
+
+
+def test_the_companions_page_offers_no_place_only_a_size(tmp_path, monkeypatch):
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtWidgets import QApplication, QFormLayout
+    app = QApplication.instance() or QApplication(["test"])  # noqa: F841
+    from red.app.companions_page import CompanionsPage
+    from red.config import load_settings
+    for key in [k for k in os.environ if k.startswith("RED_")]:
+        monkeypatch.delenv(key)
+    page = CompanionsPage(load_settings(tmp_path))
+    layouts = [lay for lay in page.findChildren(QFormLayout) if lay.indexOf(page.placement) >= 0]
+    assert layouts and not layouts[0].isRowVisible(page.placement)
+    assert layouts[0].isRowVisible(page.size)
+    assert "top of the screen" in page.screen_hint.text()

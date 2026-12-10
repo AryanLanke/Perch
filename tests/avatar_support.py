@@ -1,10 +1,10 @@
-"""Shared by the avatar tests: the sprite fixtures, the window fixtures and the fakes."""
+"""Shared by the avatar tests: the sprite fixtures, Perch's notch window and the fakes.
+
+The old window's helpers (placements, idle, motion, menu tiles) are on the shelf: shelf/tests/avatar_support.py."""
 
 import json
-import numpy as np
 import os
 import pytest
-import re
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -91,11 +91,6 @@ class FakeSpeaker:
 
 # --- the window ------------------------------------------------------------------------------------
 
-def as_peek(name):
-    """A frame name with the corner taken out: cornerR_happy -> peek_happy."""
-    return re.sub(r"^corner[LR]_", "peek_", name)
-
-
 @pytest.fixture
 def app():
     from PySide6 import QtWidgets
@@ -103,57 +98,16 @@ def app():
 
 
 @pytest.fixture
-def window(app, tmp_path, monkeypatch):
+def window(app, tmp_path):
+    """Perch's notch window on test pictures, with a clock the test moves."""
     from red.avatar import window as win
-    played = []
-    monkeypatch.setattr(win, "play_clip", played.append)
     clock = Clock()
-    sprites = load_sprites(make_sprites(tmp_path / "models" / "companion" / "red"))
+    sprites = load_sprites(make_sprites(tmp_path / "models" / "companion" / "perch"))
     overlay = win.CompanionOverlay(sprites, models_dir=tmp_path / "models", state_file=tmp_path / "spot.json",
-                                   voice="af_heart", clock=clock, check_fullscreen=lambda: False)
-    for path in overlay.window.pickup_clips + overlay.window.drop_clips:
-        avatar.write_wav(path, np.zeros(10, np.float32), 24_000)
-    overlay.played, overlay.clock = played, clock
+                                   clock=clock, check_fullscreen=lambda: False)
+    overlay.clock = clock
     yield overlay
     overlay.close()
-
-
-def avatar_window():
-    from red.avatar import window as win
-    return win
-
-
-def flag_frames(folder, names=(), heads=None):
-    """Mark frames of a test sprite folder as cut (audit.py's flag), and/or move their head marks."""
-    meta = json.loads((folder / "frames.json").read_text())
-    for block in meta["sets"].values():
-        for f in block["frames"]:
-            if f["name"] in names:
-                f["cut"] = True
-            if heads and f["name"] in heads:
-                f["marks"]["head"] = heads[f["name"]]
-    (folder / "frames.json").write_text(json.dumps(meta))
-    return folder
-
-
-def _audit():
-    import importlib.util
-    from pathlib import Path
-    path = Path(__file__).resolve().parents[1] / "scripts" / "avatar_render" / "audit.py"
-    spec = importlib.util.spec_from_file_location("avatar_audit", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def idle_window(window):
-    import random
-    w = window.window
-    w.rng = random.Random(7)
-    w.idle_switches = {}
-    w.idle_next = float("inf")                               # only what a test starts
-    w.until.clear()
-    return w
 
 
 # --- the right-click menu and its dialogs -----------------------------------------------------------
@@ -175,47 +129,3 @@ class FakeActions:
 
 def menu_labels(menu):
     return [a.text() for a in menu.actions() if not a.isSeparator()]
-
-
-def tile_window(window, tmp_path):
-    w = window.window
-    w.on_click = lambda: None
-    w.actions = FakeActions(tmp_path).real
-    w.on_settings = lambda: None
-    w.on_conversation = lambda: True
-    return w
-
-
-def press_on(card, global_point, button):
-    """A mouse press as Qt hands it to an open Popup: every press in Red's windows goes to the popup,
-    at the popup's own coordinates, even one on the companion."""
-    from PySide6.QtCore import QEvent, QPointF, Qt
-    from PySide6.QtGui import QMouseEvent
-    from PySide6.QtWidgets import QApplication
-    local = QPointF(card.mapFromGlobal(global_point))
-    event = QMouseEvent(QEvent.Type.MouseButtonPress, local, QPointF(global_point), button, button,
-                        Qt.KeyboardModifier.NoModifier)
-    QApplication.sendEvent(card, event)
-
-
-@pytest.fixture
-def at_once(monkeypatch):
-    """The card answers a right-click outside after the press (QTimer.singleShot(0, ...)); run that at
-    once instead of spinning the event loop. Offscreen, after the other tests in this file, Qt closes
-    any open popup as soon as the loop runs, so a test that spins it can't tell anything."""
-    from PySide6.QtCore import QTimer
-    monkeypatch.setattr(QTimer, "singleShot", staticmethod(lambda msec, call: call()))
-
-
-def live_menus(w):
-    return [d for d in w.live_dialogs() if type(d).__name__ == "MenuCard"]
-
-
-def _sprite_rows(w):
-    """The rows of the window's picture that have any opaque pixel (what's out from behind the edge)."""
-    image = w.grab().toImage()
-    rows = 0
-    for y in range(0, image.height(), 2):
-        if any(image.pixelColor(x, y).alpha() > 40 for x in range(0, image.width(), 3)):
-            rows += 1
-    return rows

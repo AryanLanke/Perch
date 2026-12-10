@@ -5,8 +5,9 @@ The wake phrase is "Hey Perch"; Perch never calls a cloud model; Windows only.
 
 **The redirect (2026-12-10):** Perch is the only companion; Milo, Remy, Asha, Bruno and Winston are on the shelf
 (`shelf/`) until a later version. Every feature stays. Perch's story is in (`persona.md`, `story.md`), and its
-voice is Bella (`af_bella`), with Echo (`am_echo`) the one other choice in Settings (2026-12-11). Still to come
-from the owner: Perch's tastes and songs, and the drop-down effects. The store texts (`docs/accounts.md`, `docs/release/sourceforge.md`) still describe 1.0.0 and change with
+voice is Bella (`af_bella`), with Echo (`am_echo`) the one other choice in Settings (2026-12-11). Since 2026-12-11 Perch hangs small
+at the notch (top centre) with only its eyes alive; every other effect is on the shelf, to be made again from
+scratch. Still to come from the owner: Perch's tastes and songs, and the drop-down effects. The store texts (`docs/accounts.md`, `docs/release/sourceforge.md`) still describe 1.0.0 and change with
 the next release.
 
 **Open work:** the 1.1 backlog, [docs/backlog-1.1.md](docs/backlog-1.1.md). Pick a part there, do one at a time.
