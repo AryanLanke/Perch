@@ -14,8 +14,7 @@ from PySide6.QtWidgets import QVBoxLayout
 from PySide6.QtWidgets import QWidget
 from red.config import Settings
 from red.tts import PIPER_VOICES
-from red.tts_kokoro import DEFAULT_VOICE
-from red.tts_kokoro import VOICES
+from red.tts_kokoro import DEFAULT_VOICE, PERCH_VOICES
 from .mic_test import LevelMeter, MicLevelMonitor, input_devices
 from .widgets import _hint, _title
 
@@ -47,6 +46,8 @@ def assistant_check(text: str) -> tuple[str, str]:
 
 
 def voice_label(name: str) -> str:
+    if name in PERCH_VOICES:
+        return PERCH_VOICES[name]                  # "Bella (woman, default)", "Echo (man)"
     hint = VOICE_HINTS.get(name[:2])
     return f"{name} ({hint})" if hint else name
 
@@ -210,7 +211,7 @@ class VoiceSettingsPage(QWidget):
     def _choices(self) -> list[tuple[str, str]]:
         if self.engine.currentData() == "piper":
             return [(name, name) for name in sorted(PIPER_VOICES)]
-        return [(name, voice_label(name)) for name in VOICES]
+        return list(PERCH_VOICES.items())          # Bella (default) or Echo
 
     def _fill_voices(self, preferred: str = "") -> None:
         self._filling = True

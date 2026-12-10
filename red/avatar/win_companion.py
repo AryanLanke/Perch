@@ -112,7 +112,7 @@ class CompanionMixin:
         self.until["notice"] = self.clock() + NOTICE_SECONDS
 
     def _clips_for(self, companion: str, default_voice: str | None) -> tuple[list[Path], list[Path], str]:
-        voice = self.sprites.voice or default_voice or getattr(self, "default_voice", None) or "af_heart"
+        voice = self.sprites.voice or default_voice or getattr(self, "default_voice", None) or "af_bella"
         self.default_voice = default_voice or getattr(self, "default_voice", None)
         folder = self.sprites.folder
         return clip_paths(folder, voice, "pickup"), clip_paths(folder, voice, "drop"), voice

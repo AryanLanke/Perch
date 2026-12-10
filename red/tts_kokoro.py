@@ -40,7 +40,9 @@ KOKORO_FILES = PinnedFiles(
     "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/",
     (Asset(MODEL_FILE, "6e742170d309016e5891a994e1ce1559c702a2ccd0075e67ef7157974f6406cb"),
      Asset(VOICES_FILE, "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d")))
-DEFAULT_VOICE = "af_heart"
+DEFAULT_VOICE = "af_bella"
+# The voices Perch offers in Settings (the owner's picks, 2026-12-11): Bella by default, Echo for a man's voice.
+PERCH_VOICES = {"af_bella": "Bella (woman, default)", "am_echo": "Echo (man)"}
 # English voices, for RED_VOICE and the setting page. a = American, b = British; f/m = woman/man.
 VOICES = ("af_heart", "af_bella", "af_nicole", "af_sarah", "af_alloy", "af_aoede", "af_jessica",
           "af_kore", "af_nova", "af_river", "af_sky", "am_michael", "am_fenrir", "am_puck",
@@ -265,7 +267,7 @@ class KokoroSpeaker(Speaker):
 def companion_voice(settings, companion_id: str | None = None) -> tuple[str, float]:
     """(Kokoro voice, speed) to speak with: the user's own RED_VOICE / RED_VOICE_SPEED if they set
     them, else the active companion's voice (companions/<id>/companion.toml, plus the user's edits).
-    Perch is a man (am_michael), Remy and Asha women."""
+    Perch speaks with Bella (af_bella) unless the user picks Echo (am_echo) in Settings."""
     explicit_voice = (os.environ.get("RED_VOICE") or "").strip()
     explicit_speed = bool((os.environ.get("RED_VOICE_SPEED") or "").strip())
     voice, speed = settings.voice, settings.voice_speed

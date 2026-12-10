@@ -372,7 +372,7 @@ class CompanionOverlay(Overlay):
             for cid in available_companions(self.window.models_dir):
                 try:
                     sprites = load_sprites(companion_folder(self.window.models_dir, cid))
-                    make_clips(sprites.folder, sprites.voice or voice or "af_heart", synthesize)
+                    make_clips(sprites.folder, sprites.voice or voice or "af_bella", synthesize)
                 except Exception:  # noqa: BLE001 - sounds are a nicety
                     log.exception("Couldn't make the pickup clips for %s", cid)
         threading.Thread(target=make, name="red-companion-clips", daemon=True).start()

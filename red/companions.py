@@ -70,7 +70,7 @@ class Companion:
     tagline: str = ""
     hello: str = ""                       # said when the user switches to this companion
     still_looking: tuple[str, ...] = ()   # said when a look-up takes over 2 s ("Hang on, still digging.")
-    voice: dict = field(default_factory=lambda: {"engine": "kokoro", "id": "af_heart", "speed": 1.0})
+    voice: dict = field(default_factory=lambda: {"engine": "kokoro", "id": "af_bella", "speed": 1.0})
     voices: tuple[str, ...] = ()
     sounds: str = ""
     avatar: str = ""                      # RED_HOME\models\companion\<avatar>; "" = no look yet (text only)
@@ -85,7 +85,7 @@ class Companion:
 
     @property
     def voice_id(self) -> str:
-        return str(self.voice.get("id") or "af_heart")
+        return str(self.voice.get("id") or "af_bella")
 
     def likes_music(self) -> bool:
         return any("music" in like or "song" in like for like in self.likes)

@@ -19,7 +19,7 @@ from red.app import pages  # noqa: E402
 from red.app.main_window import MainWindow, TITLES  # noqa: E402
 from red.stt import WHISPER_MODELS  # noqa: E402
 from red.tts import PIPER_VOICES  # noqa: E402
-from red.tts_kokoro import KOKORO_FILES, VOICES  # noqa: E402
+from red.tts_kokoro import KOKORO_FILES  # noqa: E402
 from red.wakeword import WAKE_WHISPER_MODEL  # noqa: E402
 
 
@@ -270,11 +270,12 @@ def test_the_real_monitor_scales_and_closes_the_stream():
 
 # --- voice -------------------------------------------------------------------------
 
-def test_voice_page_starts_on_kokoro_af_heart(app, settings):
+def test_voice_page_starts_on_kokoro_bella_and_offers_echo(app, settings):
     page = pages.VoiceSettingsPage(settings)
     assert page.engine.currentData() == "kokoro"
-    assert page.voice.currentData() == "af_heart"
-    assert page.voice.count() == len(VOICES)
+    assert page.voice.currentData() == "af_bella"
+    assert [page.voice.itemData(i) for i in range(page.voice.count())] == ["af_bella", "am_echo"]
+    assert page.voice.itemText(0) == "Bella (woman, default)" and page.voice.itemText(1) == "Echo (man)"
     assert page.speed.value() == 100
     assert page.speed_label.text() == "1.00×"
 
@@ -349,7 +350,7 @@ RED_LLM_MODEL=my-model
 RED_HOTKEY=<ctrl>+<alt>+r
 RED_OVERLAY=glow
 RED_TTS=kokoro
-RED_VOICE=af_heart
+RED_VOICE=am_echo
 RED_PIPER_VOICE=en_US-lessac-medium
 RED_VOICE_SPEED=1.0
 RED_MIC_DEVICE=
@@ -361,6 +362,7 @@ def test_save_changes_only_what_the_app_owns(app, settings):
     env = settings.config_dir / ".env"
     env.write_text(ENV, encoding="utf-8")
     window = make_window(settings)
+    window.voice_page.voice.setCurrentIndex(window.voice_page.voice.findData("am_echo"))    # Echo, then Piper
     window.voice_page.engine.setCurrentIndex(window.voice_page.engine.findData("piper"))
     window.voice_page.voice.setCurrentIndex(
         window.voice_page.voice.findData("en_US-amy-medium"))
@@ -379,7 +381,7 @@ def test_save_changes_only_what_the_app_owns(app, settings):
     assert "RED_MIC_MODE=button" in text
     assert "RED_TTS=piper" in text
     assert "RED_VOICE=af_bella" not in text
-    assert "RED_VOICE=af_heart" in text
+    assert "RED_VOICE=am_echo" in text                     # the Kokoro pick stays while Piper speaks
     assert "RED_PIPER_VOICE=en_US-amy-medium" in text
     assert "RED_VOICE_SPEED=1.25" in text
     assert "RED_MIC_DEVICE=2" in text

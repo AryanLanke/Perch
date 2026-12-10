@@ -109,7 +109,7 @@ class Settings:
     piper_voice: str = DEFAULT_PIPER_VOICE
     # The voice engine (red/tts_kokoro.py): kokoro (natural, CPU) or piper (faster, flatter).
     tts: str = "kokoro"
-    voice: str = "af_heart"          # a Kokoro voice
+    voice: str = "af_bella"          # a Kokoro voice (Perch: af_bella or am_echo)
     voice_speed: float = 1.0
     mic_device: str | None = None
     search_engine: str = "google"
@@ -338,7 +338,7 @@ def load_settings(home: Path | None = None) -> Settings:
         whisper_device=whisper_device,
         piper_voice=_env("RED_PIPER_VOICE") or DEFAULT_PIPER_VOICE,
         tts=tts,
-        voice=_env("RED_VOICE") or "af_heart",
+        voice=_env("RED_VOICE") or "af_bella",
         voice_speed=voice_speed,
         mic_device=_env("RED_MIC_DEVICE"),
         search_engine=engine,

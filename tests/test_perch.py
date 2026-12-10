@@ -124,3 +124,24 @@ def test_perch_is_pale_see_through_and_has_no_white_square():
     alpha = img.getchannel("A")
     assert alpha.getpixel((0, 0)) == 0 and alpha.getpixel((img.width // 2, 5)) == 0     # no background
     assert max(alpha.getdata()) <= round(255 * 0.6) + 1                                  # nothing fully solid
+
+
+# --- Perch's voice: Bella, or Echo from Settings (2026-12-11) -----------------------------------------
+
+def test_perch_speaks_with_bella_and_settings_offer_echo(tmp_path, monkeypatch):
+    from red.config import load_settings
+    from red.tts_kokoro import DEFAULT_VOICE, PERCH_VOICES, companion_voice
+    for var in ("RED_VOICE", "RED_VOICE_SPEED", "RED_COMPANION"):
+        monkeypatch.delenv(var, raising=False)
+    perch = companions.load("perch", tmp_path)
+    assert perch.voice_id == DEFAULT_VOICE == "af_bella" and perch.voices == ("af_bella", "am_echo")
+    assert list(PERCH_VOICES) == ["af_bella", "am_echo"]
+    settings = load_settings(tmp_path)
+    assert settings.voice == "af_bella" and companion_voice(settings) == ("af_bella", 1.0)
+    monkeypatch.setenv("RED_VOICE", "am_echo")                      # picked in Settings
+    assert companion_voice(load_settings(tmp_path))[0] == "am_echo"
+
+
+def test_the_example_settings_ship_bella():
+    from red.app.env_file import EXAMPLE_ENV
+    assert "RED_VOICE=af_bella" in EXAMPLE_ENV.read_text(encoding="utf-8").splitlines()

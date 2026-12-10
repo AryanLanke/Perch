@@ -142,7 +142,7 @@ def test_make_speaker_follows_the_settings(monkeypatch, tmp_path):
 
 def test_voice_settings(monkeypatch, tmp_path):
     s = load_settings(tmp_path)
-    assert (s.tts, s.voice, s.voice_speed) == ("kokoro", "af_heart", 1.0)
+    assert (s.tts, s.voice, s.voice_speed) == ("kokoro", "af_bella", 1.0)
     monkeypatch.setenv("RED_VOICE", "bm_george")
     monkeypatch.setenv("RED_VOICE_SPEED", "1.15")
     s = load_settings(tmp_path)
