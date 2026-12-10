@@ -179,17 +179,7 @@ def _setup_voice(settings: Settings) -> int:
 # main
 # --------------------------------------------------------------------------
 
-def main(argv: list[str] | None = None) -> int:
-    given = sys.argv[1:] if argv is None else list(argv)
-    if given[:1] == ["score"]:                 # the Perch Score has options of its own (red/score.py)
-        from .score import main as score_main
-        return score_main(given[1:])
-    if given[:1] == ["bench"]:                 # the tier benchmark has options of its own (red/bench.py)
-        from .bench import main as bench_main
-        return bench_main(given[1:])
-    if given[:1] == ["footprint"]:             # what Milo uses of the PC (red/footprint.py)
-        from .footprint import main as footprint_main
-        return footprint_main(given[1:])
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="red")
     parser.add_argument("--home", metavar="FOLDER",
                         help="use this RED_HOME for this run (the sign-in shortcut uses it)")
@@ -231,24 +221,12 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("score", help="the Perch Score: replay the real sentences and measure (--offline, --big, --persona)")
     sub.add_parser("bench", help="how fast this PC is, and Milo's tier (--hide-gpu, --apply, --lite-run)")
     sub.add_parser("footprint", help="what Milo uses of the PC now: RAM, committed memory, VRAM, CPU (--json)")
-    args = parser.parse_args(argv)
-    if args.home:
-        os.environ["RED_HOME"] = args.home   # this process only
+    return parser
 
-    if args.cmd == "doctor":
-        from .doctor import main as doctor_main
-        return doctor_main()        # only looks: starts nothing, records nothing
 
-    if args.cmd == "mcp":
-        from .mcp_server import main as mcp_main
-        return mcp_main()           # stdout is the protocol: no model, no voice, no Qt
-
-    if args.cmd == "app":
-        from . import app as app_mod
-        return app_mod.main(load_settings())
-
-    settings = load_settings()
-    settings.ensure_dirs()
+def _utility_command(args, settings) -> int | None:
+    """The commands that need Perch's settings but not the language model (wake-test, voice-setup,
+    background and friends, plugins, startup, nightly, Google sign-in). None: not one of them."""
     if args.cmd == "wake-test":
         configure_logs(settings.logs_dir / "red.log")
         from .wake_test import main as wake_test_main
@@ -274,6 +252,11 @@ def main(argv: list[str] | None = None) -> int:
         return nightly_main(args.rest, settings.home)
     if args.cmd in ("google-login", "google-logout"):
         return _google_command(args.cmd, settings)
+    return None
+
+
+def _run_with_model(args, settings) -> int:
+    """Everything that talks to the language model: setup, route, run, dry-run, typed and the voice mode."""
     configure_logs(settings.logs_dir / "red.log")
     if args.cmd == "setup":
         settings.ensure_dirs()
@@ -343,6 +326,42 @@ def main(argv: list[str] | None = None) -> int:
         if server:
             server.stop()
 
+
+
+def main(argv: list[str] | None = None) -> int:
+    given = sys.argv[1:] if argv is None else list(argv)
+    if given[:1] == ["score"]:                 # the Perch Score has options of its own (red/score.py)
+        from .score import main as score_main
+        return score_main(given[1:])
+    if given[:1] == ["bench"]:                 # the tier benchmark has options of its own (red/bench.py)
+        from .bench import main as bench_main
+        return bench_main(given[1:])
+    if given[:1] == ["footprint"]:             # what Milo uses of the PC (red/footprint.py)
+        from .footprint import main as footprint_main
+        return footprint_main(given[1:])
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+    if args.home:
+        os.environ["RED_HOME"] = args.home   # this process only
+
+    if args.cmd == "doctor":
+        from .doctor import main as doctor_main
+        return doctor_main()        # only looks: starts nothing, records nothing
+
+    if args.cmd == "mcp":
+        from .mcp_server import main as mcp_main
+        return mcp_main()           # stdout is the protocol: no model, no voice, no Qt
+
+    if args.cmd == "app":
+        from . import app as app_mod
+        return app_mod.main(load_settings())
+
+    settings = load_settings()
+    settings.ensure_dirs()
+    code = _utility_command(args, settings)
+    if code is not None:
+        return code
+    return _run_with_model(args, settings)
 
 if __name__ == "__main__":
     raise SystemExit(main())
