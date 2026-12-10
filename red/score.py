@@ -235,7 +235,7 @@ def run(*, offline_only: bool = False, big: bool = False, persona: bool = False,
         out_root: Path | None = None, say=print, tag: str | None = None) -> Score:
     from . import replay
     import os
-    home = Path(home or os.environ.get("RED_HOME") or r"D:\RED")
+    home = Path(home or os.environ.get("RED_HOME") or r"D:\Perch")
     now = datetime.now()
     out_dir = Path(out_root or home / "cache" / "score") / now.strftime("%Y-%m-%d-%H%M")
     out_dir.mkdir(parents=True, exist_ok=True)

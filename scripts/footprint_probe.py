@@ -29,7 +29,7 @@ sys.path.insert(0, str(ROOT))
 
 from red import footprint  # noqa: E402
 
-HOME = Path(os.environ.get("RED_HOME") or r"D:\RED")
+HOME = Path(os.environ.get("RED_HOME") or r"D:\Perch")
 OLLAMA = HOME / "bin" / "ollama" / "v0.40.11" / "lib" / "ollama"
 BLOBS = HOME / "models" / "ollama" / "blobs"
 MODEL = BLOBS / "sha256-a9d0a3e1d8c91732a3812becd31f8d4a8ff57414903f226306069f0437e2ac50"     # qwen3.5:4b-q4_K_M

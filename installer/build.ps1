@@ -15,7 +15,7 @@
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File installer\build.ps1
-  powershell -File installer\build.ps1 -Python "D:\RED\.venv\Scripts\python.exe" -Work D:\RED\cache\installer-work
+  powershell -File installer\build.ps1 -Python "D:\Perch\.venv\Scripts\python.exe" -Work D:\Perch\cache\installer-work
 #>
 param(
     [string]$Work = "$PSScriptRoot\work",

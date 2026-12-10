@@ -105,7 +105,7 @@ PACKS = (
 
 
 def home() -> Path:
-    return Path(os.environ.get("RED_HOME", r"D:\RED"))
+    return Path(os.environ.get("RED_HOME", r"D:\Perch"))
 
 
 # --- sources.toml ----------------------------------------------------------------------------------

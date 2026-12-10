@@ -19,7 +19,7 @@ BUSY_LIMIT = 10              # conversations at most while the user is at the PC
 
 def _home() -> Path:
     import os
-    return Path(os.environ.get("RED_HOME") or r"D:\RED")
+    return Path(os.environ.get("RED_HOME") or r"D:\Perch")
 
 
 def _idle() -> float:

@@ -37,7 +37,7 @@ RATE = 24_000
 
 
 def home() -> Path:
-    return Path(os.environ.get("RED_HOME", r"D:\RED"))
+    return Path(os.environ.get("RED_HOME", r"D:\Perch"))
 
 
 def median_f0(audio: np.ndarray, rate: int = RATE) -> tuple[float, float]:

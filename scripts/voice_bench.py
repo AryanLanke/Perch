@@ -37,7 +37,7 @@ NAMES = "Aryan, Red, Remy, Asha, Bruno, Winston, Spotify, Chrome, Edge, Notepad,
 
 
 def home() -> Path:
-    return Path(os.environ.get("RED_HOME", r"D:\RED"))
+    return Path(os.environ.get("RED_HOME", r"D:\Perch"))
 
 
 def bench_dir() -> Path:

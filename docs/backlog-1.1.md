@@ -10,8 +10,8 @@ The full v1 plan (the 10 days, every finished part with its numbers, the design 
 | What | Why |
 |---|---|
 | Accounts (all free): SignPath Foundation, SourceForge, itch.io, Microsoft Partner Center, Chocolatey. Texts are in `docs/accounts.md` | Signed installer and the download sites |
-| Listen to the voice, laugh, whistle and nature sheet (`D:\RED\cache\voice-picks-young\`) and pick; also the bake-off sheet (`D:\RED\cache\voice-bakeoff\2026-11-14-1941\sheet.html`) | Only you can judge how they sound |
-| Look at the UI sheets in `D:\RED\cache\overnight\2026-11-21\sheets\` and approve (W5 steps 1-4) | Ticks W5 |
+| Listen to the voice, laugh, whistle and nature sheet (`D:\Perch\cache\voice-picks-young\`) and pick; also the bake-off sheet (`D:\Perch\cache\voice-bakeoff\2026-11-14-1941\sheet.html`) | Only you can judge how they sound |
+| Look at the UI sheets in `D:\Perch\cache\overnight\2026-11-21\sheets\` and approve (W5 steps 1-4) | Ticks W5 |
 | Say yes to re-rendering the 15 cut hand frames with a wider crop (B-4: Red 11, Remy 3, Asha 1) | Smooth animation |
 | Allow "keep clips Red misheard" (stays on this PC) | Misheard voice feeds the tests |
 | Check on the desktop: right-click menu opens every time (fix is on `main`), Settings… from the menu, `web_search` no longer steals focus | Not confirmed live |
@@ -19,11 +19,11 @@ The full v1 plan (the 10 days, every finished part with its numbers, the design 
 
 ## How a session works
 1. Take the first unchecked part below, unless the user names one. Do only that part.
-2. Work on `main` in `D:\RED\red`. Commit after every small working step (`type(scope): what`), message in a file, `git commit -F <file>`. Push to `main`; never force-push it.
+2. Work on `main` in `D:\Perch\red`. Commit after every small working step (`type(scope): what`), message in a file, `git commit -F <file>`. Push to `main`; never force-push it.
 3. Before pushing, run the full suite:
    ```
-   $env:RED_HOME="D:\RED"; $env:QT_QPA_PLATFORM="offscreen"; $env:QT_QPA_FONTDIR="C:\Windows\Fonts"
-   D:\RED\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider --basetemp=D:\RED\cache\pytest-tmp
+   $env:RED_HOME="D:\Perch"; $env:QT_QPA_PLATFORM="offscreen"; $env:QT_QPA_FONTDIR="C:\Windows\Fonts"
+   D:\Perch\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider --basetemp=D:\Perch\cache\pytest-tmp
    ```
    `tests/test_google.py` has 5 calendar tests that fail on today's date; they fail on the base commit too.
 4. Tick the part and add one line under it: the date, the commits, the numbers measured against its exit check, and what the user should try.
@@ -31,8 +31,8 @@ The full v1 plan (the 10 days, every finished part with its numbers, the design 
 6. **One heavy session at a time.** Heavy = anything on the real model (`red.sim run`, `red score`, evals, `bench`), avatar renders, voice renders, training, model downloads. Take the lock: `python scripts\heavy.py run <name> "<what>" -- <command>` (`status` says who has it).
 
 ## Never do these
-- Never edit `D:\RED\config\.env`, start a second Ollama, or delete the user's files, memory, recordings or models.
-- Never put anything on drive C. Downloads, caches, models and training output go under `D:\RED`.
+- Never edit `D:\Perch\config\.env`, start a second Ollama, or delete the user's files, memory, recordings or models.
+- Never put anything on drive C. Downloads, caches, models and training output go under `D:\Perch`.
 - Never commit secrets, voice recordings (including misheard clips), memory or the wake corpus.
 - Never use Bash heredocs for code (`python - <<'EOF'`): they mangle backslashes and have crashed Claude Code. Write scripts with the Write tool and run them.
 - Never play sound through the speakers or use the real microphone, windows or hotkeys in tests.

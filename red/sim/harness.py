@@ -192,7 +192,7 @@ class SimWorld:
         import os
         for var in ("RED_COMPANION",):
             os.environ.pop(var, None)
-        self.real_home = Path(real_home or os.environ.get("RED_HOME") or r"D:\RED")
+        self.real_home = Path(real_home or os.environ.get("RED_HOME") or r"D:\Perch")
         self.home = Path(tempfile.mkdtemp(prefix="red-sim-"))
         self._keep_home = keep_home
         self._seed_home()

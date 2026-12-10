@@ -173,7 +173,7 @@ For the package later (`perch-companion.nuspec`, written on Day 9):
 | summary | the one line above |
 | description | the 150-word description |
 
-After signing up, **Account → API key** gives a key for `choco push`. Keep it in `D:\RED\config\secrets\chocolatey.txt`,
+After signing up, **Account → API key** gives a key for `choco push`. Keep it in `D:\Perch\config\secrets\chocolatey.txt`,
 never in the repo.
 
 ---

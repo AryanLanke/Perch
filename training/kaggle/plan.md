@@ -7,11 +7,11 @@ No paid service is involved at any point.
 
 | Item | State |
 | --- | --- |
-| Chat data | 785 usable turns in `D:\RED\cache\kaggle-run\data\red-chats.jsonl` |
-| Kaggle dataset | deleted after the 2026-12-08 run (re-upload `D:\RED\cache\kaggle-run\data` as private to train again) |
-| Notebook | deleted after the run; push `D:\RED\cache\kaggle-run\kernel` again (it is this notebook) |
+| Chat data | 785 usable turns in `D:\Perch\cache\kaggle-run\data\red-chats.jsonl` |
+| Kaggle dataset | deleted after the 2026-12-08 run (re-upload `D:\Perch\cache\kaggle-run\data` as private to train again) |
+| Notebook | deleted after the run; push `D:\Perch\cache\kaggle-run\kernel` again (it is this notebook) |
 | Bugs fixed | dataset found at `/kaggle/input/datasets/redischarmander/red-chats/`; `trl` pinned to Unsloth's supported range; loss masked to Red's replies only; fp16 on T4 (training precision and, since 2026-12-09, the loaded weights); merged model freed before quantizing; adapter-only zip; `--no-mtp` |
-| Tuned model | `red-qwen3.5-4b-lora` in Red's Ollama, from `D:\RED\cache\kaggle-run\out\red-q4_k_m-ollama.gguf`. **It fails the persona gate** (see below). The user switched Red to it anyway on 2026-12-09 (`RED_LLM_TAG=red-qwen3.5-4b-lora` in `config\.env`); deleting that line goes back to the stock model |
+| Tuned model | `red-qwen3.5-4b-lora` in Red's Ollama, from `D:\Perch\cache\kaggle-run\out\red-q4_k_m-ollama.gguf`. **It fails the persona gate** (see below). The user switched Red to it anyway on 2026-12-09 (`RED_LLM_TAG=red-qwen3.5-4b-lora` in `config\.env`); deleting that line goes back to the stock model |
 
 ## Time estimates
 
@@ -70,7 +70,7 @@ The export cells write to `/kaggle/working`:
 - `red-lora.zip` — the adapter, keep it (~50–100 MB)
 - `red-f16.gguf`, `merged-16bit/` — intermediates, safe to skip downloading
 
-Download via the Output tab (batch) or the session file browser (interactive) and tell me the folder. I will move them into `D:\RED\cache\kaggle-run\out\` and verify the GGUF header and size.
+Download via the Output tab (batch) or the session file browser (interactive) and tell me the folder. I will move them into `D:\Perch\cache\kaggle-run\out\` and verify the GGUF header and size.
 
 ## Step 5 — install it into Ollama (my job, after files land)
 
@@ -93,7 +93,7 @@ Send me: the cell number and the last ~40 lines of the traceback. The three know
   batch version, so an interactive session's `red-q4_k_m.gguf` needs a click in the Output panel. To
   get the model with nobody at the PC, leave the batch run queued.
 - **The Kaggle CLI writes upload state to `%TEMP%`** (drive C). Set `TMP` and `TEMP` to
-  `D:\RED\cache\tmp` for the upload, and run `kaggle datasets create -p .` from inside the folder:
+  `D:\Perch\cache\tmp` for the upload, and run `kaggle datasets create -p .` from inside the folder:
   a `-p D:/...` path with forward slashes breaks the CLI's state-file name (`No such file or directory`).
 - **Red's Ollama (0.40.11) cannot load the export as it comes.** Current llama.cpp writes Qwen3.5
   with fused `attn_qkv_gate` / `ssm_beta_alpha` tensors and a NextN block; Ollama fails with

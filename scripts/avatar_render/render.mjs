@@ -1,5 +1,5 @@
 // Renders a VRM into the sprite frames listed in frames.js, using the PC's own Edge in headless mode.
-//   node render.mjs --vrm D:\RED\config\companion\avatar.vrm --out D:\RED\models\companion\raw
+//   node render.mjs --vrm D:\Perch\config\companion\avatar.vrm --out D:\Perch\models\companion\raw
 // Then run finish.py to crop, scale and make the contact sheet.
 import http from 'node:http';
 import fs from 'node:fs';

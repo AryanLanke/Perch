@@ -102,7 +102,7 @@ COMPANIONS = ("red", "remy", "asha")
 
 
 def home() -> Path:
-    return Path(os.environ.get("RED_HOME", r"D:\RED"))
+    return Path(os.environ.get("RED_HOME", r"D:\Perch"))
 
 
 def work() -> Path:

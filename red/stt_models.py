@@ -82,7 +82,7 @@ COMPUTE_TYPE = {"cuda": "float16", "cpu": "int8"}
 GPU_COMPUTE_TYPE = {"large-v3-turbo": "int8_float16", "distil-large-v3": "int8_float16"}
 
 
-# Measured on the user's own voice (A2e, scripts/voice_bench.py, D:\RED\cache\voice-bench\a2e-*.jsonl):
+# Measured on the user's own voice (A2e, scripts/voice_bench.py, D:\Perch\cache\voice-bench\a2e-*.jsonl):
 # - the large-v3 family loops with the short encoder window ("Herod. Herod. Herod.", 343% word errors
 #   on "Hey Red"), so it always reads the full 30 s (0.26 s a sentence on the RTX 4050 all the same);
 # - beam 5 costs nothing there and heard the most; base.en and tiny.en stay greedy (beam 5 was worse on

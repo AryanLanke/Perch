@@ -18,7 +18,7 @@
   Exit code 0 = every check passed. result.json lists each check with ok/fail and a detail line.
 
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File installer\sandbox_test.ps1 -Mode auto -Results D:\RED\cache\installer\test
+  powershell -ExecutionPolicy Bypass -File installer\sandbox_test.ps1 -Mode auto -Results D:\Perch\cache\installer\test
   powershell -File installer\sandbox_test.ps1 -Mode guest -Setup .\Perch-Setup.exe -Results .\result
 #>
 param(

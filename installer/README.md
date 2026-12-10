@@ -9,7 +9,7 @@ them, checked against their checksums.
 ```powershell
 powershell -ExecutionPolicy Bypass -File installer\build.ps1
 # or, with a Python that has pip (only used to fetch wheels) and a work folder of your choice:
-powershell -File installer\build.ps1 -Python D:\RED\.venv\Scripts\python.exe -Work D:\RED\cache\installer-work
+powershell -File installer\build.ps1 -Python D:\Perch\.venv\Scripts\python.exe -Work D:\Perch\cache\installer-work
 ```
 
 Output: `installer\out\Perch-Setup.exe` and its `.sha256`. What the build does:

@@ -25,7 +25,7 @@ STALE_SECONDS = 2 * 3600
 
 
 def lock_path() -> Path:
-    home = Path(os.environ.get("RED_HOME") or r"D:\RED")
+    home = Path(os.environ.get("RED_HOME") or r"D:\Perch")
     return home / "cache" / "tracks" / "heavy.lock"
 
 

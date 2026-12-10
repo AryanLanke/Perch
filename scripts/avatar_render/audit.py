@@ -107,7 +107,7 @@ def main() -> None:
     ap.add_argument("companions", nargs="+")
     ap.add_argument("--write", action="store_true", help="flag the cut frames in frames.json")
     args = ap.parse_args()
-    home = Path(os.environ.get("RED_HOME", r"D:\RED"))
+    home = Path(os.environ.get("RED_HOME", r"D:\Perch"))
     for c in args.companions:
         folder = Path(c) if (Path(c) / "frames.json").is_file() else home / "models" / "companion" / c
         r = audit(folder, args.write)

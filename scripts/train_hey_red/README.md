@@ -3,10 +3,10 @@
 Red's default "Hey Red" detector (`red/wakeword.py`) needs no training. This folder trains an openWakeWord model for the same phrase instead. It runs on Windows, uses only the Piper voices Red already pins, and downloads no datasets.
 
 ```powershell
-$env:RED_HOME = "D:\RED"
+$env:RED_HOME = "D:\Perch"
 pip install -r requirements-train.txt
 python scripts\train_hey_red\hey_red.py all          # or: generate, train, evaluate
-$env:RED_WAKEWORD = "D:\RED\models\wakeword\hey_red_v0.1.onnx"   # to try the trained model
+$env:RED_WAKEWORD = "D:\Perch\models\wakeword\hey_red_v0.1.onnx"   # to try the trained model
 ```
 
 ## What it does

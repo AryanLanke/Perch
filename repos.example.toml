@@ -8,6 +8,6 @@
 # never pulls, pushes, commits or changes files.
 
 [repos]
-red = 'D:\RED\red'
+red = 'D:\Perch\red'
 # website = 'D:\Projects\website'
 # notes = '%USERPROFILE%\Documents\notes'

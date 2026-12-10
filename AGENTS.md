@@ -13,7 +13,7 @@ Perch is a local companion for Windows: a friend with a personality that lives o
 
 ## Commands
 
-Windows and PowerShell only. Python 3.11 or newer. On this machine `RED_HOME` is `D:\RED`, the venv is `D:\RED\.venv`, the repo is `D:\RED\red`. Set `$env:RED_HOME = "D:\RED"` first; otherwise Perch uses `%LOCALAPPDATA%\Red` and downloads a second copy of Ollama and the model (about 6 GB).
+Windows and PowerShell only. Python 3.11 or newer. On this machine `RED_HOME` is `D:\Perch`, the venv is `D:\Perch\.venv`, the repo is `D:\Perch\red`. Set `$env:RED_HOME = "D:\Perch"` first; otherwise Perch uses `%LOCALAPPDATA%\Red` and downloads a second copy of Ollama and the model (about 6 GB).
 
 ```powershell
 pip install -r requirements-dev.txt   # core + voice + ui + pytest

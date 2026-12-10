@@ -74,7 +74,7 @@ def main() -> None:
 
     p = argparse.ArgumentParser()
     p.add_argument("cands")
-    p.add_argument("--dl", default=r"D:\RED\cache\sound-work\dl")
+    p.add_argument("--dl", default=r"D:\Perch\cache\sound-work\dl")
     p.add_argument("--limit", type=int, default=0)
     p.add_argument("--no-whisper", action="store_true", help="skip the slow read-back (do it later with --heard)")
     p.add_argument("--heard", nargs="*", help="only add what Whisper hears to these ids (already measured)")
@@ -85,9 +85,9 @@ def main() -> None:
     meas = json.loads(meas_path.read_text(encoding="utf-8")) if meas_path.is_file() else {}
     dl = Path(args.dl)
     dl.mkdir(parents=True, exist_ok=True)
-    whisper = None if args.no_whisper else Transcriber(Path(r"D:\RED\models\whisper"), "base.en", "cpu", beam_size=1)
+    whisper = None if args.no_whisper else Transcriber(Path(r"D:\Perch\models\whisper"), "base.en", "cpu", beam_size=1)
     if args.heard is not None:
-        whisper = Transcriber(Path(r"D:\RED\models\whisper"), "base.en", "cpu", beam_size=1)
+        whisper = Transcriber(Path(r"D:\Perch\models\whisper"), "base.en", "cpu", beam_size=1)
         for sid in args.heard:
             audio = decode(dl / f"{sid}.mp3")
             meas.setdefault(sid, {})["heard"] = whisper.transcribe(resample(audio, RATE, 16_000)).strip()
